@@ -6,7 +6,7 @@ import (
 )
 
 // Muñecos: cada persona del equipo tiene uno que camina al pie de la pantalla y engorda
-// según la cantidad de pedidos que hizo en el mes. El conteo vuelve a cero cada mes.
+// según la cantidad de artículos que pidió en el mes. El conteo vuelve a cero cada mes.
 
 const munecosPath = "/equipo/munecos"
 
@@ -14,11 +14,11 @@ func (s *Server) routesMunecos(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+munecosPath, s.RequireUser(s.munecos))
 }
 
-// MunecoPerson es una persona del equipo con sus pedidos del mes.
+// MunecoPerson es una persona del equipo con los artículos que pidió en el mes.
 type MunecoPerson struct {
-	ID     int64  `json:"id" db:"id"`
-	Name   string `json:"name" db:"name"`
-	Orders int64  `json:"orders" db:"orders"`
+	ID    int64  `json:"id" db:"id"`
+	Name  string `json:"name" db:"name"`
+	Items int64  `json:"items" db:"items"`
 }
 
 type munecosData struct {
@@ -26,19 +26,20 @@ type munecosData struct {
 	People []MunecoPerson `json:"people"`
 }
 
-// MonthOrders cuenta los pedidos vigentes de cada persona en recepciones no canceladas del mes.
-func (s *Server) MonthOrders(r *http.Request, now time.Time) ([]MunecoPerson, error) {
+// MonthItems suma las unidades de artículos de los pedidos vigentes de cada persona en
+// recepciones no canceladas del mes.
+func (s *Server) MonthItems(r *http.Request, now time.Time) ([]MunecoPerson, error) {
 	month := now.In(Asuncion).Format("2006-01")
 	var people []MunecoPerson
 	err := s.DB.SelectContext(r.Context(), &people, `SELECT u.id,u.name,
-		(SELECT COUNT(*) FROM orders o JOIN rounds r ON r.id=o.round_id
-			WHERE o.user_id=u.id AND o.status='active' AND r.status<>'cancelled' AND substr(r.created_at,1,7)=?) orders
+		(SELECT COALESCE(SUM(i.quantity),0) FROM order_items i JOIN orders o ON o.id=i.order_id JOIN rounds r ON r.id=o.round_id
+			WHERE o.user_id=u.id AND o.status='active' AND r.status<>'cancelled' AND substr(r.created_at,1,7)=?) items
 		FROM users u WHERE u.approval_status='approved' ORDER BY sort_key(u.name)`, month)
 	return people, err
 }
 
 func (s *Server) munecos(w http.ResponseWriter, r *http.Request) error {
-	people, err := s.MonthOrders(r, time.Now())
+	people, err := s.MonthItems(r, time.Now())
 	if err != nil {
 		return err
 	}

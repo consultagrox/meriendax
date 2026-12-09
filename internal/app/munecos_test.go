@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-func TestMunecosMonthOrders(t *testing.T) {
+func TestMunecosMonthItems(t *testing.T) {
 	a := newTestApp(t)
 	carla := a.login("Carla", true)
 	collector := a.opsUserID("Carla")
@@ -20,13 +20,16 @@ func TestMunecosMonthOrders(t *testing.T) {
 		return id
 	}
 	r1, r2, r3 := round("closed", month), round("open", month), round("closed", month)
-	a.opsOrder(r1, ana, "", "active", 0)
-	a.opsOrder(r2, ana, "", "active", 0)
-	a.opsOrder(r3, ana, "", "cancelled", 0)                                  // cancelado: no cuenta
-	a.opsOrder(round("cancelled", month), ana, "", "active", 0)              // recepción cancelada: no cuenta
-	a.opsOrder(round("closed", "2000-01-05 10:00:00"), ana, "", "active", 0) // otro mes
-	a.opsOrder(r1, beto, "", "active", 0)
-	a.opsOrder(r1, nil, "Invitada", "active", 0) // invitados sin cuenta: no tienen muñeco
+	chipa := func(q int64) opsItem { return opsItem{product: 1, name: "Chipa", price: 3000, quantity: q} }
+	cocido := func(q int64) opsItem { return opsItem{product: 2, name: "Cocido", price: 2500, quantity: q} }
+	a.opsOrder(r1, ana, "", "active", 0, chipa(3), cocido(1))
+	a.opsOrder(r2, ana, "", "active", 0, chipa(2))
+	a.opsOrder(r3, ana, "", "cancelled", 0, chipa(9))                                  // cancelado: no cuenta
+	a.opsOrder(round("cancelled", month), ana, "", "active", 0, chipa(9))              // recepción cancelada: no cuenta
+	a.opsOrder(round("closed", "2000-01-05 10:00:00"), ana, "", "active", 0, chipa(9)) // otro mes
+	a.opsOrder(r1, beto, "", "active", 0, cocido(1))
+	a.opsOrder(r2, beto, "", "active", 0)                  // pedido sin artículos
+	a.opsOrder(r1, nil, "Invitada", "active", 0, chipa(4)) // invitados sin cuenta: no tienen muñeco
 
 	res := carla.get(munecosPath)
 	if res.Code != http.StatusOK || res.Header.Get("Content-Type") != "application/json" {
@@ -39,13 +42,13 @@ func TestMunecosMonthOrders(t *testing.T) {
 	if got.Me != collector {
 		t.Fatalf("cuenta actual: %d", got.Me)
 	}
-	want := map[string]int64{"Ana": 2, "Beto": 1, "Carla": 0}
+	want := map[string]int64{"Ana": 6, "Beto": 1, "Carla": 0}
 	if len(got.People) != len(want) {
 		t.Fatalf("personas: %+v", got.People)
 	}
 	for _, p := range got.People {
-		if want[p.Name] != p.Orders {
-			t.Fatalf("pedidos del mes de %s: %d, se esperaban %d", p.Name, p.Orders, want[p.Name])
+		if want[p.Name] != p.Items {
+			t.Fatalf("artículos del mes de %s: %d, se esperaban %d", p.Name, p.Items, want[p.Name])
 		}
 	}
 

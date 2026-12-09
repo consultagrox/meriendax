@@ -1,5 +1,5 @@
 'use strict';
-// Muñecos del equipo: cada persona camina al pie de la pantalla y engorda con los pedidos del mes.
+// Muñecos del equipo: cada persona camina al pie de la pantalla y engorda con los artículos que pidió en el mes.
 // El botón de la esquina los hace entrar caminando o salir corriendo; la elección queda en este dispositivo.
 (() => {
   const T = [2, 5, 9, 14, 20, 27, 35, 42, 50];
@@ -129,7 +129,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     const used = new Set(ws.map(o => o.color));
     let ci = h % COLORS.length;
     for (let i = 0; i < COLORS.length && used.has(COLORS[ci]); i++) ci = (ci + 1) % COLORS.length;
-    const w = { id: p.id, name: p.name, orders: p.orders, el, color: COLORS[ci], hat: HATS[(h >>> 8) % HATS.length], c: cx, dir, dirS: dir,
+    const w = { id: p.id, name: p.name, items: p.items, el, color: COLORS[ci], hat: HATS[(h >>> 8) % HATS.length], c: cx, dir, dirS: dir,
       bub: el.querySelector('.muneco-bub'), inf: el.querySelector('.muneco-inf'), tag: el.querySelector('.muneco-tag'),
       p: Math.random() * 6, a: 1, y: 0, j: 0, jv: 0, hl: 0, hv: 0, pl: 0, ang: 0, land: 0, talk: 0, cool: 0, chew: 0, bt: 60 + Math.random() * 200, bf: 0, ppx: 0, ppy: 0, half: 0, state: 'walk', st: 0, pend: null };
     el.style.setProperty('--c', w.color);
@@ -140,7 +140,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     return w;
   }
   function rebuild(w) {
-    w.s = stageOf(w.orders);
+    w.s = stageOf(w.items);
     w.g = geo(w.s);
     w.inf.innerHTML = `<div class="muneco-body">${draw(w.color, w.hat, w.s)}</div>`;
     const q = k => w.inf.querySelector('.' + k);
@@ -347,7 +347,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     let people = data.people || [];
     if (people.length > MAX_PEOPLE) {
       const mine = people.find(p => p.id === me);
-      people = people.filter(p => p.id !== me).sort((a, b) => b.orders - a.orders).slice(0, MAX_PEOPLE - (mine ? 1 : 0));
+      people = people.filter(p => p.id !== me).sort((a, b) => b.items - a.items).slice(0, MAX_PEOPLE - (mine ? 1 : 0));
       if (mine) people.push(mine);
     }
     const W = stage.clientWidth, ids = new Set(people.map(p => p.id));
@@ -362,9 +362,9 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
         continue;
       }
       if (w.name !== p.name) { w.name = p.name; w.tag.textContent = p.name; }
-      if (p.orders !== w.orders) {
-        const old = w.s; w.orders = p.orders;
-        if (stageOf(p.orders) !== old) {
+      if (p.items !== w.items) {
+        const old = w.s; w.items = p.items;
+        if (stageOf(p.items) !== old) {
           rebuild(w);
           if (!reduce && visible) {
             w.inf.animate([{ transform: `scale(${RX(old) / RX(w.s)},${RY(old) / RY(w.s)})` }, { transform: 'scale(1,1)' }], { duration: 650, easing: 'cubic-bezier(.3,1.7,.5,1)' });
