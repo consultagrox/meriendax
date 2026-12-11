@@ -8,7 +8,7 @@
 {{define "search"}}<form method="get" action="{{.Action}}" class="inline-form list-filter" data-search hx-sync="this:replace"
  hx-get="{{.Action}}" hx-trigger="input changed delay:400ms from:find input[name=q], search from:find input[name=q], submit" hx-target="#results" hx-select="#results" hx-swap="outerHTML show:none" hx-replace-url="true">
 {{range $k, $v := .Hidden}}<input type="hidden" name="{{$k}}" value="{{$v}}">{{end}}
-<label>{{.Label}}<input type="search" id="search-q" name="q" value="{{.Q}}" maxlength="100" placeholder="Escribí para buscar…"></label><button class="sr-only">Buscar</button>{{if .Q}}<a data-clear-search href="{{.ClearURL}}">Limpiar búsqueda</a>{{end}}</form>{{end}}
+<label><span class="filter-label">{{.Label}}</span><input type="search" id="search-q" name="q" value="{{.Q}}" maxlength="100" placeholder="Escribí para buscar…"></label><button class="sr-only">Buscar</button>{{if .Q}}<a data-clear-search href="{{.ClearURL}}">Limpiar búsqueda</a>{{end}}</form>{{end}}
 
 {{/* Miniatura de la foto de un artículo. Recibe un Product (o algo con ID, Name, HasPhoto). */}}
 {{define "photo-thumb"}}{{if .HasPhoto}}<button type="button" class="photo-thumbnail" data-photo-preview="/fotos/{{.ID}}" data-photo-title="{{.Name}}" aria-label="Ver foto de {{.Name}}"><img src="/fotos/{{.ID}}" alt="{{.Name}}" loading="lazy" width="64" height="64"></button>{{else}}<span class="photo-placeholder" aria-label="Sin foto">Sin foto</span>{{end}}{{end}}
@@ -16,9 +16,9 @@
 {{/* Formulario de pago. Recibe dict: View, Order (BillingOrder u Order con ID, RoundID, PaidAmount, PaymentMethod), Hidden (map opcional). */}}
 {{define "payment-form"}}{{$o := .Order}}{{$v := .View}}{{$h := .Hidden}}{{template "payment-figures" $o}}<form method="post" action="/recepciones/{{$o.RoundID}}/pedidos/{{$o.ID}}/pago" class="payment-form" data-total="{{$o.Total}}" data-paid="{{$o.PaidAmount}}" hx-target="#main" hx-select="#main" hx-swap="outerHTML show:none">{{template "csrf" $v}}{{range $k, $val := $h}}<input type="hidden" name="{{$k}}" value="{{$val}}">{{end}}<input type="hidden" name="payment_mode" value="add">
 <label>Recibí (G.)<input name="received" inputmode="numeric" pattern="[0-9]+|[0-9]{1,3}(\.[0-9]{3})+" maxlength="13" autocomplete="off" required data-amount></label>
-<label>Forma de pago<input name="payment_method" value="{{$o.PaymentMethod}}" maxlength="80" placeholder="Efectivo, transferencia…"></label>
+<label>Forma de pago<input name="payment_method" value="{{$o.PaymentMethod}}" maxlength="80" list="pay-methods-{{$o.ID}}" autocomplete="off"></label><datalist id="pay-methods-{{$o.ID}}"><option value="Efectivo"><option value="Transferencia"></datalist>
 <output class="payment-after" aria-live="polite"></output>
-<div class="modal-actions"><button type="button" class="secondary" data-modal-close>Cancelar</button><button class="primary">Registrar pago</button></div></form>{{end}}
+<div class="modal-actions"><button type="button" class="secondary" data-modal-close>Cancelar</button><button class="primary">Cobrar</button></div></form>{{end}}
 
 {{/* Corrección de lo cobrado. Recibe el mismo dict que payment-form. */}}
 {{define "payment-fix-form"}}{{$o := .Order}}{{$v := .View}}{{$h := .Hidden}}{{template "payment-figures" $o}}<form method="post" action="/recepciones/{{$o.RoundID}}/pedidos/{{$o.ID}}/pago" class="payment-form" data-total="{{$o.Total}}" data-paid="{{$o.PaidAmount}}" hx-target="#main" hx-select="#main" hx-swap="outerHTML show:none">{{template "csrf" $v}}{{range $k, $val := $h}}<input type="hidden" name="{{$k}}" value="{{$val}}">{{end}}<input type="hidden" name="payment_mode" value="amount"><input type="hidden" name="payment_method" value="{{$o.PaymentMethod}}">

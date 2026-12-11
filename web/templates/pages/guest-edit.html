@@ -1,6 +1,6 @@
 {{define "content"}}{{$v := .}}{{$d := .Data}}{{template "order-heading" .}}{{template "order-tabs" .}}
-<section class="card editor" id="order-editor"><h1>Pedido de {{$d.EditName}}</h1>
+<section class="card editor" id="order-editor"><h2 class="editor-title">Pedido de {{$d.EditName}}</h2>
 {{template "search" $d.Editor.Search}}
 <form method="post" action="/recepciones/{{$d.Round.ID}}/invitados/{{$d.EditOrder.ID}}" class="order-form">{{template "csrf" $v}}<input type="hidden" name="quantity_scope" value="page">
-<label class="order-notes">Observaciones del pedido<textarea name="notes" maxlength="500" rows="1">{{$d.EditOrder.Notes}}</textarea></label><div id="results">{{template "article-picker" $d.Editor}}</div>
-<div class="editor-save">{{template "order-draft" $d.Editor}}<button class="primary">Guardar pedido</button></div></form></section>{{end}}
+<div id="results">{{template "article-picker" $d.Editor}}</div>
+<div class="editor-save">{{template "order-draft" $d.Editor}}<details class="order-notes"{{if $d.EditOrder.Notes}} open{{end}}><summary>Observaciones</summary><textarea name="notes" maxlength="500" rows="2" aria-label="Observaciones del pedido">{{$d.EditOrder.Notes}}</textarea></details><button class="primary">Guardar pedido</button></div></form></section>{{end}}

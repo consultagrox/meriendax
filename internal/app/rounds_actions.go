@@ -132,6 +132,10 @@ func (s *Server) finishRound(action string) HandlerFunc {
 			return err
 		}
 		s.notifyRoundFinished(id, CurrentUser(r).ID, action == "cancel")
+		if action == "close" {
+			// Lo siguiente es controlar lo que entrega el local.
+			return s.done(w, r, "Recepción cerrada. Ya podés recibir la entrega.", roundPath(id)+"/entrega")
+		}
 		return s.saved(w, r, roundPath(id))
 	}
 }

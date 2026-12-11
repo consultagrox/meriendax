@@ -71,6 +71,7 @@ function renderOrder(form) {
     output.classList.add('tick');
   }
   unsavedOrder = Object.keys(draft).length > 0 || form.dataset.notesChanged === '1';
+  form.querySelector('[data-unsaved]')?.toggleAttribute('hidden', !unsavedOrder);
 }
 
 document.addEventListener('click', e => {
@@ -484,7 +485,7 @@ document.addEventListener('change', event => {
 });
 document.addEventListener('input', event => {
   if (event.target.matches('form.order-form [data-price]')) rememberQuantity(event.target);
-  if (event.target.matches('form.order-form textarea')) { event.target.form.dataset.notesChanged = '1'; unsavedOrder = true; }
+  if (event.target.matches('form.order-form textarea')) { event.target.form.dataset.notesChanged = '1'; unsavedOrder = true; event.target.form.querySelector('[data-unsaved]')?.removeAttribute('hidden'); }
   if (event.target.closest('form.payment-form')) syncPaymentFields(event.target.form);
 });
 // Importes: se avisa mientras se escribe si el valor no sirve, y al salir del campo se agrega

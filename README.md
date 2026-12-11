@@ -22,7 +22,7 @@ El primer administrador se crea al arrancar con `MERIENDAX_ADMIN_NAME` y `MERIEN
 docker compose exec -e MERIENDAX_PASSWORD='una-clave-segura' meriendax meriendax set-admin --name Carla
 ```
 
-Después, desde **Equipo**, el administrador agrega a cada persona con su nombre. Con **Restablecer contraseña** la cuenta vuelve a la contraseña inicial y se quitan sus huellas.
+Después, desde **Equipo**, el administrador agrega a cada persona con su nombre. Con **Volver a la contraseña inicial** la cuenta vuelve a la contraseña inicial y se quitan sus huellas.
 
 ### Avisos en el celular (Web Push)
 

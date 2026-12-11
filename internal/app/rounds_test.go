@@ -32,7 +32,7 @@ func roundsOK(c *client, path string, form url.Values) response {
 	if res.Code != http.StatusSeeOther {
 		c.a.t.Fatalf("POST %s: %d", path, res.Code)
 	}
-	if page := c.get(res.Location); !strings.Contains(page.Body, "Cambios guardados.") && !strings.Contains(page.Body, "Cobraste ") && !strings.Contains(page.Body, "Devolviste ") && !strings.Contains(page.Body, "Corregiste lo cobrado") && !strings.Contains(page.Body, "Sin cambios en el pago") {
+	if page := c.get(res.Location); !strings.Contains(page.Body, "Cambios guardados.") && !strings.Contains(page.Body, "Recepción cerrada.") && !strings.Contains(page.Body, "Cobraste ") && !strings.Contains(page.Body, "Devolviste ") && !strings.Contains(page.Body, "Corregiste lo cobrado") && !strings.Contains(page.Body, "Sin cambios en el pago") {
 		c.a.t.Fatalf("POST %s no guardó: %s", path, roundsAlert(page.Body))
 	}
 	return res
@@ -141,7 +141,7 @@ func TestRoundsLifecycle(t *testing.T) {
 	roundsOK(admin, "/recepciones/1/pedidos/2/pago", url.Values{"payment_mode": {"pending"}})
 	roundsExpect(t, a.roundsInt("SELECT paid_amount FROM orders WHERE id=2") == 0, "marcar pendiente")
 
-	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/cerrar", nil), "Cambios guardados."), "cierre")
+	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/cerrar", nil), "Recepción cerrada."), "cierre")
 	roundsExpect(t, a.roundsStr("SELECT status FROM rounds WHERE id=1") == "closed", "recepción cerrada")
 	roundsExpect(t, strings.Contains(roundsMsg(person, "/recepciones/1", "/recepciones/1/personas/2", roundsQty("1", "1")), "ya no admite cambios"), "formulario anterior al cierre rechazado")
 	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/cerrar", nil), "Este pedido ya terminó."), "no se cierra dos veces")
@@ -155,7 +155,7 @@ func TestRoundsLifecycle(t *testing.T) {
 	roundsOK(person, "/recepciones/2/personas/2", roundsQty("1", "1"))
 	roundsExpect(t, strings.Contains(admin.get("/recepciones/2").Body, `action="/recepciones/2/cerrar"`), "otro administrador ve Cerrar pedido")
 	roundsExpect(t, strings.Contains(roundsMsg(person, "/recepciones/2", "/recepciones/2/cerrar", nil), "Solo el receptor de este pedido puede realizar esta acción."), "una persona no cierra recepciones")
-	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/2", "/recepciones/2/cerrar", nil), "Cambios guardados."), "cualquier administrador cierra una recepción ajena")
+	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/2", "/recepciones/2/cerrar", nil), "Recepción cerrada."), "cualquier administrador cierra una recepción ajena")
 	roundsExpect(t, a.roundsStr("SELECT status FROM rounds WHERE id=2") == "closed", "recepción ajena cerrada por otro administrador")
 	roundsOK(admin, "/recepciones/2/cancelar", nil)
 	roundsExpect(t, a.roundsStr("SELECT status FROM rounds WHERE id=2") == "cancelled", "el administrador cancela una recepción cerrada ajena")
@@ -224,7 +224,7 @@ func TestRoundsClosedPayments(t *testing.T) {
 	roundsOK(collector, "/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"amount"}, "paid_amount": {"3000"}})
 	roundsOK(collector, "/recepciones/1/cerrar", nil)
 	for _, c := range []*client{collector, admin} {
-		roundsExpect(t, strings.Contains(c.get("/recepciones/1").Body, "Registrar pago"), "organizador y administrador ven el pago después del cierre")
+		roundsExpect(t, strings.Contains(c.get("/recepciones/1").Body, "Cobrar a "), "organizador y administrador ven el pago después del cierre")
 	}
 	roundsOK(collector, "/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"paid"}})
 	roundsExpect(t, paid(1) == 10000, "marca pagado después del cierre")
@@ -232,7 +232,7 @@ func TestRoundsClosedPayments(t *testing.T) {
 	roundsExpect(t, paid(1) == 0, "vuelve a pendiente")
 	roundsOK(admin, "/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"amount"}, "paid_amount": {"4000"}, "payment_method": {"Transferencia"}})
 	roundsExpect(t, paid(1) == 4000, "administrador registra pago en recepción ajena cerrada")
-	roundsExpect(t, !strings.Contains(person.get("/recepciones/1").Body, "Registrar pago"), "participante sin controles de cobro")
+	roundsExpect(t, !strings.Contains(person.get("/recepciones/1").Body, "Cobrar a "), "participante sin controles de cobro")
 	roundsExpect(t, strings.Contains(roundsMsg(person, "/recepciones/1", "/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"pending"}, "is_admin": {"1"}}), "Solo el receptor") && paid(1) == 4000, "no se falsifica el rol")
 	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"amount"}, "paid_amount": {"-1"}}), "«Cobrado en total» no puede ser negativo.") && paid(1) == 4000, "rechaza importes negativos")
 	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"otro"}}), "Estado de pago inválido."), "rechaza modos desconocidos")
@@ -247,7 +247,7 @@ func TestRoundsClosedPayments(t *testing.T) {
 	roundsExpect(t, res.Location == "/recepciones/1/cobranzas?status=all" && paid(1) == 0, "conserva filtro y recepción al volver a cobranzas")
 
 	a.S.DB.Exec("UPDATE users SET is_admin=0 WHERE id=4")
-	roundsExpect(t, !strings.Contains(admin.get("/recepciones/1").Body, "Registrar pago"), "revocar administración retira controles de pago")
+	roundsExpect(t, !strings.Contains(admin.get("/recepciones/1").Body, "Cobrar a "), "revocar administración retira controles de pago")
 	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"paid"}}), "Solo el receptor") && paid(1) == 0, "el permiso se comprueba en cada guardado")
 	a.S.DB.Exec("UPDATE users SET is_admin=1 WHERE id=4")
 	roundsOK(admin, "/recepciones/1/pedidos/1/cancelar", nil)
@@ -257,7 +257,7 @@ func TestRoundsClosedPayments(t *testing.T) {
 	roundsExpect(t, paid(1) == 0, "devolver lo cobrado salda un pedido cancelado")
 	roundsOK(admin, "/recepciones/2/cancelar", nil)
 	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/2", "/recepciones/2/pedidos/2/pago", url.Values{"payment_mode": {"amount"}, "paid_amount": {"5000"}}), "pedido cancelado") && paid(2) == 0, "recepción cancelada bloquea pagos al administrador")
-	roundsExpect(t, !strings.Contains(admin.get("/recepciones/2").Body, "Registrar pago"), "sin controles de pago en recepción cancelada")
+	roundsExpect(t, !strings.Contains(admin.get("/recepciones/2").Body, "Cobrar a "), "sin controles de pago en recepción cancelada")
 	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/2", "/recepciones/2/cancelar", nil), "Este pedido ya terminó."), "no se cancela dos veces")
 }
 

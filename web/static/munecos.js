@@ -156,6 +156,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     render(w);
   }
   function fitScale() {
+    SW = stage.clientWidth;
     const maxS = ws.reduce((m, w) => Math.max(m, w.s), 0);
     const avail = stage.clientHeight - parseFloat(getComputedStyle(stage).paddingBottom || 0) - 30;
     const k = Math.min(.62, avail / (195 - topOf(maxS)));
@@ -263,6 +264,11 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     if (chewing) { const mt = g.my - 2, ck = .3 + .7 * Math.abs(Math.sin(w.st * .28)); r.mC.setAttribute('transform', `translate(0 ${mt}) scale(1 ${ck}) translate(0 ${-mt})`); }
     const tilt = rolling ? 0 : sp * Math.min(3 + s * 1.4, 10) * a;
     w.el.style.transform = `translate(${w.c - 150 * K}px,${-w.y}px)`;
+    // El nombre no se corta en los bordes de la franja: la etiqueta se corre hacia adentro.
+    if (!w.tw) w.tw = w.tag.offsetWidth;
+    const half = w.tw / 2;
+    const shift = w.c > 0 && w.c < SW ? Math.round(Math.max(0, half + 4 - w.c) + Math.min(0, SW - 4 - half - w.c)) : 0;
+    if (shift !== w.ts) { w.ts = shift; w.tag.style.transform = `translateX(calc(-50% + ${shift}px))`; }
     r.div.style.transform = `scaleX(${w.dirS}) rotate(${tilt}deg)`;
   }
 
@@ -299,7 +305,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
   function loop(g) {
     if (g !== gen) return;
     if (!root || !root.isConnected) { running = false; return; }
-    const W = stage.clientWidth;
+    const W = stage.clientWidth; SW = W;
     ws.forEach(w => step(w, W));
     if (visible) { collide(); chat(); }
     else if (ws.every(w => w.c < -rpx(w.s) - 20 || w.c > W + rpx(w.s) + 20)) { document.documentElement.classList.remove('munecos-on'); running = false; return; }
@@ -332,6 +338,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     btn.setAttribute('aria-pressed', String(v));
     const label = v ? 'Ocultar muñecos' : 'Mostrar muñecos';
     btn.setAttribute('aria-label', label); btn.title = label;
+    liftToggle();
     if (save) try { localStorage.setItem(KEY, v ? '1' : '0'); } catch { /* sin almacenamiento */ }
     if (v) {
       document.documentElement.classList.add('munecos-on');
@@ -392,7 +399,16 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
   function soon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, 400); }
 
   // El botón es la cabeza del muñeco propio: se asoma por la esquina un rato y vuelve a esconderse.
-  let peekTimer = 0;
+  let peekTimer = 0, SW = 0;
+  // Con la barra de Guardar fija abajo, la cabecita queda detrás de la barra, asomada por encima.
+  function liftToggle() {
+    if (!btn) return;
+    const bar = visible ? null : document.querySelector('.editor-save');
+    const r = bar && bar.getBoundingClientRect();
+    const lift = r && r.top < innerHeight && r.bottom >= innerHeight - 2 ? Math.round(innerHeight - r.top) : 0;
+    btn.classList.toggle('is-behind', lift > 0);
+    btn.style.setProperty('--lift', lift + 'px');
+  }
   function peek(ms) {
     if (!btn || document.hidden) return;
     btn.classList.add('is-peek');
@@ -427,6 +443,9 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
   document.addEventListener('visibilitychange', () => { if (!document.hidden && root && Date.now() - lastFetch > 15000) refresh(); });
   setInterval(() => { if (!document.hidden && root) refresh(); }, 60000);
   setInterval(() => { if (root && Math.random() < .4) peek(3000); }, 45000);
+  addEventListener('scroll', () => { if (root) liftToggle(); }, { passive: true });
+  addEventListener('resize', () => { if (root) liftToggle(); });
+  document.addEventListener('htmx:afterSettle', () => { if (root) liftToggle(); });
   window.addEventListener('resize', () => { if (root && visible) fitScale(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
 })();

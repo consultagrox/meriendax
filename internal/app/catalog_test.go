@@ -203,8 +203,9 @@ func TestCatalogSearchAndPagination(t *testing.T) {
 	a := newTestApp(t)
 	c := a.login("ANGEL", true)
 	page := c.get("/catalogo?venue=2")
-	if !strings.Contains(page.Body, "resultados · Página 1 de") || !strings.Contains(page.Body, "Siguiente") {
-		t.Fatal("falta la paginación del catálogo")
+	// El catálogo de un local entra en una página; cada categoría tiene su ancla.
+	if strings.Contains(page.Body, "Página 1 de") || !strings.Contains(page.Body, `id="categoria-1"`) {
+		t.Fatal("el catálogo debe mostrarse en una página, con anclas por categoría")
 	}
 	page = c.get("/catalogo?venue=2&q=batido+de+chocolate")
 	if !strings.Contains(page.Body, "Batido de Chocolate") || strings.Contains(page.Body, "Açaí de Frutas") {

@@ -45,7 +45,7 @@ Usar siempre estas palabras, en singular o plural según la cantidad:
 - **Artículo**: cada producto del catálogo de un local; las variantes de tamaño se escriben "Sabor - Tamaño".
 - **Catálogo**: locales y artículos. **Equipo**: las personas que eligen su nombre. **Historial**: recepciones anteriores.
 - **Entrega**: lo recibido del local, artículo por artículo.
-- Cifras: **Total**, **Pagado**, **Saldo** (lo que falta cobrar), **A cobrar** (suma de saldos), **A devolver** (pagos de más o de pedidos cancelados). Acciones: **Cobrar**, **Registrar pago**, **Corregir lo cobrado**.
+- Cifras: **Total**, **Pagado**, **Saldo** (lo que falta cobrar), **A cobrar** (suma de saldos), **A devolver** (pagos de más o de pedidos cancelados). Acciones: **Cobrar** (el saldo en un toque o «Otro importe»), **Corregir lo cobrado**. Contraseñas en Equipo: **Volver a la contraseña inicial** y **Poner contraseña nueva** (administradores).
 - Pedidos sin nombre del sistema anterior: "¿De quién es este pedido?", con "Es de X" y "No es de nadie del equipo".
 
 ## Rutas

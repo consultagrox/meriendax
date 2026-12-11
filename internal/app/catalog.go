@@ -55,6 +55,7 @@ func (s *Server) catalogPage(w http.ResponseWriter, r *http.Request) error {
 		Search   Search
 		Products []catalogProduct
 		Pager    Pager
+		Groups   []PickerGroup // categorías de la página, para saltar entre ellas
 	}{}
 	if err := s.DB.SelectContext(ctx, &data.Venues, "SELECT id,name,active FROM venues ORDER BY name,id"); err != nil {
 		return err
@@ -87,8 +88,13 @@ func (s *Server) catalogPage(w http.ResponseWriter, r *http.Request) error {
 		args = append(args, data.Search.Q)
 	}
 	var err error
-	if data.Pager, err = s.Paginate(r, &data.Products, q+" ORDER BY p.category='',sort_key(p.category),sort_key(p.name),p.id", args, 15, "p"); err != nil {
+	if data.Pager, err = s.Paginate(r, &data.Products, q+" ORDER BY p.category='',sort_key(p.category),sort_key(p.name),p.id", args, 200, "p"); err != nil {
 		return err
+	}
+	for i, p := range data.Products {
+		if i == 0 || p.Category != data.Products[i-1].Category {
+			data.Groups = append(data.Groups, PickerGroup{Name: p.Category, Anchor: "categoria-" + strconv.Itoa(len(data.Groups)+1)})
+		}
 	}
 	return s.Render(w, r, "maintenance", "Catálogo", "maintenance", data)
 }
