@@ -51,8 +51,8 @@ func TestPersonalCredentials(t *testing.T) {
 	if p := change(visitor, "mala", "nuevaClave1", "nuevaClave1"); !strings.Contains(p.Body, "La contraseña actual no es correcta.") {
 		t.Fatal("se aceptó una contraseña actual incorrecta")
 	}
-	if p := change(visitor, "Ana123", "corta", "corta"); !strings.Contains(p.Body, "8 caracteres") {
-		t.Fatal("se aceptó una contraseña corta")
+	if p := change(visitor, "Ana123", "", ""); !strings.Contains(p.Body, "Escribí la nueva contraseña.") {
+		t.Fatal("se aceptó una contraseña vacía")
 	}
 	if p := change(visitor, "Ana123", "nuevaClave1", "otraClave1"); !strings.Contains(p.Body, "La confirmación de contraseña no coincide.") {
 		t.Fatal("se aceptó una confirmación distinta")

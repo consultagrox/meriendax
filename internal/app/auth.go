@@ -39,11 +39,11 @@ func HashPassword(password string) (string, error) {
 }
 
 // PasswordProblem devuelve el motivo por el que una contraseña nueva no sirve, o "":
-// al menos 8 caracteres y hasta 72 bytes (límite de bcrypt).
+// no vacía y hasta 72 bytes (límite de bcrypt). Sin largo mínimo: cada equipo elige.
 func PasswordProblem(p string) string {
 	switch {
-	case utf8.RuneCountInString(p) < 8:
-		return "La nueva contraseña debe tener al menos 8 caracteres."
+	case p == "":
+		return "Escribí la nueva contraseña."
 	case len(p) > 72:
 		return "La nueva contraseña es demasiado larga."
 	case !utf8.ValidString(p) || strings.ContainsFunc(p, unicode.IsControl):

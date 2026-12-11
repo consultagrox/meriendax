@@ -14,7 +14,7 @@ func TestEnsureInitialAdmin(t *testing.T) {
 	if done, err := EnsureInitialAdmin(ctx, a.S.DB, "", ""); done != "" || err != nil {
 		t.Fatalf("sin variables no hace nada: %q %v", done, err)
 	}
-	for _, c := range [][2]string{{"Carla", ""}, {"", "claveSegura9"}, {"Carla", "corta"}, {"Ca\x07rla", "claveSegura9"}} {
+	for _, c := range [][2]string{{"Carla", ""}, {"", "claveSegura9"}, {"Ca\x07rla", "claveSegura9"}} {
 		if _, err := EnsureInitialAdmin(ctx, a.S.DB, c[0], c[1]); err == nil {
 			t.Fatalf("debía rechazar %q", c)
 		}
