@@ -783,6 +783,13 @@
   .munecos-on .editor-save { bottom: calc(var(--munecos-h) + env(safe-area-inset-bottom)); }
   /* Solo el dibujo recibe clics, no la caja entera del muñeco. */
   .muneco svg * { pointer-events: visiblePainted; }
+  /* Se agarran y se arrastran: el dedo no desplaza la página al tomar un muñeco. */
+  .muneco svg { touch-action: none; cursor: grab; }
+  .muneco { user-select: none; -webkit-user-select: none; }
+  .muneco.is-held { z-index: 40 !important; }
+  .muneco.is-held svg { cursor: grabbing; }
+  /* Mientras alguien vuela, la franja lo deja ver por encima (a los costados sigue recortada). */
+  .munecos-stage.is-flying { overflow: clip visible; }
   .muneco { position: absolute; left: 0; bottom: calc(1.375rem + env(safe-area-inset-bottom)); pointer-events: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .muneco-inf, .muneco-body { width: 100%; height: 100%; transform-origin: 50% 96%; }
   .muneco svg { overflow: visible; display: block; }

@@ -84,7 +84,14 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     planet: ['¡Soy un planeta!'],
     enter: ['¡Llegué!', '¿Qué hay de merienda?', '¡Hola, equipo!', 'Vine por las medialunas'],
     leave: ['¡Chau!', '¡Me voy a merendar!', 'Nos vemos en la panadería', '¡Fuga!'],
-    click: ['¡Eso hace cosquillas!', 'No toques la panza, que está ocupada', '¿Me trajiste algo?', 'Pinchame y sale dulce de leche']
+    click: ['¡Eso hace cosquillas!', 'No toques la panza, que está ocupada', '¿Me trajiste algo?', 'Pinchame y sale dulce de leche'],
+    // Arrastrar y soltar, de flaco a planeta.
+    grab: [['¡Wiii!', '¡Puedo volar!', '¡Más alto!', '¡Soy un avioncito!'], ['¡Bajame!', 'Cuidado con la panza', 'Me estoy mareando', 'Despacito, que tengo medialunas adentro'],
+      ['¡Me vas a romper la espalda!', 'Uf, soy pesadito', 'Agarrame bien, que me resbalo', '¿Hiciste el calentamiento?'], ['¿Con grúa me levantás?', '¡Houston, me levantaron!', 'Pesa más mi sombra', 'Cuidado, que tengo satélites']],
+    land: [['¡Aterrizaje perfecto!', '¡Otra vez, otra vez!', '¡Boing!', 'Diez puntos'], ['¡Uf!', 'Caí de panza, por suerte tengo', 'Eso dolió un poquito', 'Amortiguó la merienda'],
+      ['¡PUM!', 'Creo que rompí el piso', 'Hice un pozo', 'El piso empezó'], ['¡Impacto de meteorito!', 'Perdón por el terremoto', 'Se me cayó el planeta', 'Abrí un cráter']],
+    thrown: ['¡Terremoto!', '¡Aaaah!', '¡Me voló la onda expansiva!', '¿Quién soltó el planeta?'],
+    ceiling: ['¡El techo!', '¡Ay, mi gorro!']
   };
   const chats = [['¡{otro}, convidame!', 'Ni en sueños, {otro}'], ['{otro}, ¿bajaste de peso?', 'Sí, se me cayó una miga'], ['¿Viste lo que pidió {otro3}?', 'Lo vi... y me lo comí'], ['{otro}, tenés algo en la cara', 'Es el postre de ayer'],
     ['¿Me convidás?', 'Ni en sueños'], ['¿Viste el pedido de hoy?', 'Lo vi, lo pedí y lo comí'], ['¿Hacemos dieta juntos?', 'Dale, después de la merienda'], ['¿Pedimos para compartir?', 'Compartir es pedir dos'], ['¿Quién paga hoy?', 'El último que llega a la medialuna'], ['Te veo cambiado', 'Es la luz... y los bollos'], ['¿Corremos una carrera?', 'Solo si la meta es la panadería'], ['¿Cuántas comiste?', 'Contando esta... ¿o sin contar esta?']];
@@ -131,11 +138,12 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     for (let i = 0; i < COLORS.length && used.has(COLORS[ci]); i++) ci = (ci + 1) % COLORS.length;
     const w = { id: p.id, name: p.name, items: p.items, el, color: COLORS[ci], hat: HATS[(h >>> 8) % HATS.length], c: cx, dir, dirS: dir,
       bub: el.querySelector('.muneco-bub'), inf: el.querySelector('.muneco-inf'), tag: el.querySelector('.muneco-tag'),
-      p: Math.random() * 6, a: 1, y: 0, j: 0, jv: 0, hl: 0, hv: 0, pl: 0, ang: 0, land: 0, talk: 0, cool: 0, chew: 0, bt: 60 + Math.random() * 200, bf: 0, ppx: 0, ppy: 0, half: 0, state: 'walk', st: 0, pend: null };
+      p: Math.random() * 6, a: 1, y: 0, j: 0, jv: 0, hl: 0, hv: 0, pl: 0, ang: 0, land: 0, talk: 0, cool: 0, chew: 0, bt: 60 + Math.random() * 200, bf: 0, ppx: 0, ppy: 0, half: 0, state: 'walk', st: 0, pend: null, amp: 1, dragged: 0, sw: 0, vx: 0, vy: 0, tx: 0, ty: 0 };
     el.style.setProperty('--c', w.color);
     w.tag.textContent = p.name;
     stage.appendChild(el);
-    el.addEventListener('click', () => { w.jv += 3.5; w.land = 8; if (w.s >= 8) quake(6); talk(w, Math.random() < .5 ? pick(J.click) : say(w.s)); });
+    el.addEventListener('pointerdown', e => startDrag(w, e));
+    el.addEventListener('click', () => { if (performance.now() - w.dragged < 400) return; w.jv += 3.5; w.land = 8; if (w.s >= 8) quake(6); talk(w, Math.random() < .5 ? pick(J.click) : say(w.s)); });
     rebuild(w);
     return w;
   }
@@ -190,13 +198,35 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
       case 'hop': move = 1.8; w.y = Math.sin(Math.PI * Math.min(1, w.st / 40)) * 60 * K / .8; if (w.st >= 40) { w.y = 0; w.land = 12; w.jv += 2; dust(w, 5); setState(w, 'walk'); } break;
       case 'enter': ta = 1; move = 2.4 * w.a; if (w.c > R && w.c < W - R && Math.abs(w.c - w.goal) < 4) setState(w, 'walk'); break;
       case 'leave': ta = 1; move = s >= 6 ? 3.4 : 3; if (s >= 6) w.ang += move * 360 / (2 * Math.PI * R); break;
+      case 'drag': {
+        // Los más gordos siguen al cursor con más pereza y se balancean más.
+        const f = Math.max(.08, .5 - s * .05), oc = w.c, oy = w.y;
+        w.c += (Math.max(R, Math.min(W - R, w.tx)) - w.c) * f; w.y += (w.ty - w.y) * f;
+        w.vx = w.vx * .5 + (w.c - oc) * .5; w.vy = w.vy * .5 + (w.y - oy) * .5;
+        w.sw += (Math.max(-40, Math.min(40, -w.vx * (3 + s * .6))) - w.sw) * .15;
+        break;
+      }
+      case 'fall': {
+        // Cuanto más pesa, más rápido cae.
+        w.vy -= .55 + s * .07; w.y += w.vy; w.c += w.vx; w.vx *= .995;
+        w.sw += (Math.max(-30, Math.min(30, -w.vx * 2.5)) - w.sw) * .1;
+        const top = maxY(w);
+        if (w.y > top) { w.y = top; w.vy = -Math.abs(w.vy) * .4; if (!w.talk) talk(w, pick(J.ceiling)); }
+        if (w.c < R || w.c > W - R) {
+          w.c = Math.max(R, Math.min(W - R, w.c)); w.vx = -w.vx * Math.max(.1, .6 - s * .06); w.land = 6;
+          if (Math.random() < .5) talk(w, pick(J.wall));
+          if (s >= 6) { dust(w, 3); quake(3); }
+        }
+        if (w.y <= 0) land(w);
+        break;
+      }
     }
     if (w.state !== 'roll' && w.state !== 'leave' && w.ang) { const tg = Math.round(w.ang / 360) * 360; w.ang += (tg - w.ang) * .12; if (Math.abs(tg - w.ang) < .5) w.ang = 0; }
     w.a += (ta - w.a) * .1;
     w.p += (.17 - s * .009) * (w.state === 'leave' || w.state === 'enter' ? 1.6 : 1);
     w.c += w.dir * move;
     if (w.state === 'enter') w.dir = w.goal > w.c ? 1 : -1;
-    else if (w.state !== 'leave' && (w.c < R || w.c > W - R)) {
+    else if (w.state !== 'leave' && w.state !== 'drag' && w.state !== 'fall' && (w.c < R || w.c > W - R)) {
       w.dir = w.c < R ? 1 : -1; w.c = Math.max(R, Math.min(W - R, w.c)); w.land = Math.max(w.land, 6); w.jv += 2;
       if (s >= 6 || Math.random() < .3) talk(w, pick(J.wall));
       if (s >= 6) dust(w, 3);
@@ -213,15 +243,19 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     const lift = Math.abs(sp) * Math.max(1, 5 - s * .45) * a, contact = Math.pow(1 - Math.abs(sp), 6) * a;
     let k = contact * (.05 + s * .012);
     if (w.state === 'crouch') k += Math.min(1, w.st / 18) * .2;
-    if (w.land > 0) { k += w.land / 12 * .24; w.land--; }
-    let sx = 1 + k, sy = 1 - k;
+    if (w.land > 0) { k += w.land / 12 * .24 * w.amp; if (--w.land === 0) w.amp = 1; }
+    let sx = 1 + k, sy = Math.max(.28, 1 - k);
+    const air = w.state === 'drag' || w.state === 'fall';
+    // Colgado, el peso lo estira hacia abajo; cayendo, se alarga con la velocidad.
+    if (w.state === 'drag') { sy = 1.05 + s * .025; sx = 1 - .03 - s * .012; }
+    if (w.state === 'fall') { const v = Math.min(.18, Math.abs(w.vy) * .012); sy = 1 + v; sx = 1 - v * .6; }
     if (w.state === 'hop') { const u = Math.sin(Math.PI * Math.min(1, w.st / 40)); sy = 1 + .14 * u; sx = 1 - .08 * u; }
     const dl = lift - w.pl; w.pl = lift;
     w.jv += (-dl * (.8 + s * .25) - w.j) * .18; w.jv *= .84; w.j = Math.max(-5, Math.min(5, w.j + w.jv));
     w.hv += (-dl * 2.2 - w.hl) * .2; w.hv *= .78; w.hl += w.hv;
     const bounce = rolling ? Math.abs(Math.sin(w.ang * Math.PI / 90)) * 3 : 0;
     r.body.setAttribute('transform', `translate(0 ${-lift - bounce}) rotate(${w.ang} ${X} ${g.cy}) translate(${X} ${FL}) scale(${sx} ${sy}) translate(${-X} ${-FL})`);
-    const legA = sp * 26 * a, lo = rolling || (w.state === 'crouch' && w.st > 14) ? 0 : 1;
+    const legA = air ? Math.sin(w.st * (w.state === 'drag' ? .35 : .7)) * (w.state === 'drag' ? 24 : 14) : sp * 26 * a, lo = rolling || (w.state === 'crouch' && w.st > 14) ? 0 : 1;
     r.lL.setAttribute('transform', `rotate(${legA} 145 180)`); r.lR.setAttribute('transform', `rotate(${-legA} 155 180)`);
     r.lL.setAttribute('opacity', lo); r.lR.setAttribute('opacity', lo);
     const bb = g.cy + g.ry;
@@ -239,14 +273,17 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     if (w.state === 'idle' && w.action === 'pat') armF = 55 + Math.sin(w.st * .45) * 14;
     if (rolling || w.state === 'crouch') armF = -40;
     if (w.state === 'leave' && !rolling) armF = -60 + sp * 30;
+    if (air) armF = -130 + Math.sin(w.st * .5) * 18;
     r.aF.setAttribute('transform', `rotate(${armF} ${g.fx} ${g.fy})`);
-    r.aB.setAttribute('transform', `rotate(${rolling ? 40 : -sp * 28 * a} ${g.bx} ${g.fy})`);
+    r.aB.setAttribute('transform', `rotate(${air ? 130 - Math.sin(w.st * .5 + 1) * 18 : rolling ? 40 : -sp * 28 * a} ${g.bx} ${g.fy})`);
     r.food.setAttribute('transform', `translate(${fdx} ${fdy}) translate(${fx} ${fy}) rotate(${frot}) scale(${fsc}) translate(${-fx} ${-fy})`);
     let px = 1.6, py = 0;
     if (w.state === 'idle' && w.action === 'look') { px = Math.sin(w.st * .06) * 2.6; py = -.6; }
     if (bite && w.st < 28) { px = 1.2; py = -1.6; }
     if (w.state === 'dizzy') { px = Math.cos(w.st * .35) * 2.3; py = Math.sin(w.st * .35) * 2.3; }
     if (w.state === 'hop') { px = 0; py = -2; }
+    if (w.state === 'drag') { px = 0; py = 2.2; }
+    if (w.state === 'fall') { px = 0; py = w.vy > 0 ? -2 : 2.2; }
     w.ppx += (px - w.ppx) * .3; w.ppy += (py + w.hl * .35 - w.ppy) * .3;
     const L = Math.hypot(w.ppx, w.ppy), m = L > 2.5 ? 2.5 / L : 1;
     r.pups.forEach(p => p.setAttribute('transform', `translate(${w.ppx * m} ${w.ppy * m})`));
@@ -258,11 +295,11 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     if (w.state === 'crouch') lid = Math.max(lid, .3);
     const lt = g.ey - 5.1;
     r.lids.setAttribute('transform', `translate(0 ${lt}) scale(1 ${lid}) translate(0 ${-lt})`);
-    const chewing = w.chew > 0 || (s >= 4 && !reduce);
+    const chewing = air || w.chew > 0 || (s >= 4 && !reduce);
     if (w.chew > 0) w.chew--;
     r.mN.setAttribute('opacity', chewing ? 0 : 1); r.mC.setAttribute('opacity', chewing ? 1 : 0);
-    if (chewing) { const mt = g.my - 2, ck = .3 + .7 * Math.abs(Math.sin(w.st * .28)); r.mC.setAttribute('transform', `translate(0 ${mt}) scale(1 ${ck}) translate(0 ${-mt})`); }
-    const tilt = rolling ? 0 : sp * Math.min(3 + s * 1.4, 10) * a;
+    if (chewing) { const mt = g.my - 2, ck = air ? .9 + .1 * Math.sin(w.st * .6) : .3 + .7 * Math.abs(Math.sin(w.st * .28)); r.mC.setAttribute('transform', `translate(0 ${mt}) scale(1 ${ck}) translate(0 ${-mt})`); }
+    const tilt = air ? w.sw : rolling ? 0 : sp * Math.min(3 + s * 1.4, 10) * a;
     w.el.style.transform = `translate(${w.c - 150 * K}px,${-w.y}px)`;
     // El nombre no se corta en los bordes de la franja: la etiqueta se corre hacia adentro.
     if (!w.tw) w.tw = w.tag.offsetWidth;
@@ -275,7 +312,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
   }
 
   function collide() {
-    const ms = ws.filter(w => w.state !== 'hop' && w.state !== 'enter' && w.state !== 'leave').sort((a, b) => a.c - b.c);
+    const ms = ws.filter(w => !['hop', 'enter', 'leave', 'drag', 'fall'].includes(w.state)).sort((a, b) => a.c - b.c);
     for (let i = 0; i < ms.length - 1; i++) {
       const a = ms[i], b = ms[i + 1];
       if (b.c - a.c < (rpx(a.s) + rpx(b.s)) * .9 && !a.cool && !b.cool) {
@@ -288,6 +325,71 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
         if (Math.random() < .7) bg.pend = { t: 60, txt: pick(J.sorry).replace('{otro}', sm.name) };
       }
     }
+  }
+  // Arrastrar y soltar: con el mouse o el dedo se levanta un muñeco; al soltarlo cae según su peso.
+  const tier = s => s < 3 ? 0 : s < 6 ? 1 : s < 8 ? 2 : 3;
+  const maxY = w => Math.max(0, stage.getBoundingClientRect().top + floorY() - (FL - topOf(w.s)) * K - 8);
+  let drag = null;
+  function startDrag(w, e) {
+    if (reduce || !visible || e.button > 0 || drag || w.state === 'enter' || w.state === 'leave') return;
+    drag = { w, id: e.pointerId, x0: e.clientX, y0: e.clientY, c0: w.c, h0: w.y, moved: false };
+    document.addEventListener('pointermove', moveDrag);
+    document.addEventListener('pointerup', endDrag);
+    document.addEventListener('pointercancel', endDrag);
+  }
+  function moveDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const w = drag.w, dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+    if (!drag.moved) {
+      if (Math.hypot(dx, dy) < 6) return;
+      drag.moved = true; w.pend = null; w.vx = w.vy = w.sw = 0; w.ang = 0;
+      setState(w, 'drag'); w.el.classList.add('is-held');
+      talk(w, pick(J.grab[tier(w.s)]));
+      if (w.s >= 6) { dust(w, 4); quake(2); }
+    }
+    w.tx = drag.c0 + dx; w.ty = Math.max(0, Math.min(maxY(w), drag.h0 - dy));
+    e.preventDefault();
+  }
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { w, moved } = drag;
+    drag = null;
+    document.removeEventListener('pointermove', moveDrag);
+    document.removeEventListener('pointerup', endDrag);
+    document.removeEventListener('pointercancel', endDrag);
+    w.el.classList.remove('is-held');
+    if (!moved || w.state !== 'drag') return;
+    w.dragged = performance.now(); // el click que sigue al soltar no cuenta como toque
+    // Lo que trae del arrastre es el impulso del tiro.
+    w.vx = Math.max(-18, Math.min(18, w.vx)); w.vy = Math.max(-10, Math.min(16, w.vy));
+    setState(w, 'fall');
+  }
+  // Al tocar el piso: los flacos rebotan, los medianos se aplastan, los gordos hacen temblar todo
+  // y los planetas largan una onda que hace volar a los más livianos.
+  function land(w) {
+    const t = tier(w.s), hit = -w.vy, bounce = [.55, .32, .1, 0][t];
+    w.y = 0;
+    w.amp = [1, 1.7, 2.5, 3.3][t] * Math.min(1.3, .35 + hit / 14);
+    w.land = 12; w.jv += Math.min(5, hit * .4);
+    dust(w, Math.round([2, 5, 10, 18][t] * Math.min(1.6, .3 + hit / 10)));
+    if (t >= 2) quake(Math.min(16, hit * (t === 3 ? 1.1 : .6)));
+    if (hit * bounce > 2.5) { w.vy = hit * bounce; w.vx *= .7; return; }
+    w.vx = 0; w.vy = 0; w.sw = 0;
+    if (t >= 2 && hit > 6) shockwave(w, hit * (t === 3 ? 1 : .45));
+    talk(w, pick(J.land[t]));
+    setState(w, t >= 2 && hit > 8 ? 'dizzy' : 'walk');
+  }
+  function shockwave(w, hit) {
+    const W = stage.clientWidth;
+    ws.forEach(o => {
+      if (o === w || !['walk', 'idle', 'dizzy', 'crouch', 'roll', 'hop'].includes(o.state)) return;
+      const near = Math.max(0, 1 - Math.abs(o.c - w.c) / (W * .7));
+      const up = hit * near * Math.max(0, 1 - o.s / 9);
+      if (up > 3) {
+        o.y = Math.max(o.y, .1); o.vy = Math.min(14, up); o.vx = (o.c < w.c ? -1 : 1) * near * 3; o.sw = 0;
+        setState(o, 'fall'); talk(o, pick(J.thrown));
+      } else if (near > 0) { o.jv += 4 * near; o.land = 10; }
+    });
   }
   function chat() {
     if (Math.random() > .004) return;
@@ -309,6 +411,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     if (!root || !root.isConnected) { running = false; return; }
     const W = stage.clientWidth; SW = W;
     ws.forEach(w => step(w, W));
+    stage.classList.toggle('is-flying', ws.some(w => w.state === 'drag' || w.state === 'fall'));
     if (visible) { collide(); chat(); }
     else if (ws.every(w => w.c < -rpx(w.s) - 20 || w.c > W + rpx(w.s) + 20)) { document.documentElement.classList.remove('munecos-on'); running = false; return; }
     requestAnimationFrame(() => loop(g));
