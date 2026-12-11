@@ -33,7 +33,7 @@ Producto: [PRODUCT.md](../PRODUCT.md).
   - Búsquedas en vivo: el formulario actualiza solo `#results` (`hx-target="#results" hx-select="#results"`), nunca el campo de búsqueda, y usa `hx-sync="this:replace"` para que gane la última búsqueda. Toda pantalla con buscador envuelve su lista y su paginación en `<div id="results">`.
   - El servidor devuelve siempre la página completa y htmx elige la parte con `hx-select`; por eso no se usa el encabezado `HX-Request` ni hace falta `Vary`.
   - Configuración en `<meta name="htmx-config">` (compatible con la CSP): `allowEval:false`, `allowScriptTags:false`, `selfRequestsOnly:true`, `historyCacheSize:0`, `refreshOnHistoryMiss:true`, `historyRestoreAsHxRequest:false`, `includeIndicatorStyles:false`. No usar `hx-on`, filtros de eventos (`keyup[...]`) ni `js:` en `hx-vals`: requieren eval.
-  - Doble envío: `hx-disabled-elt` en `<body>` deshabilita el botón del formulario mientras la petición está en curso.
+  - Doble envío: `app.js` deshabilita los botones de envío del formulario entre `htmx:beforeSend` y `htmx:afterRequest` (no se usa `hx-disabled-elt` en `<body>` porque lo heredan los enlaces).
 
 ## Glosario de la interfaz
 

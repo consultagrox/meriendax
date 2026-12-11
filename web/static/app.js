@@ -524,6 +524,23 @@ document.addEventListener('htmx:beforeRequest', event => {
   window.location.assign(config.path);
 });
 
+// Mientras se envía un formulario, sus botones de envío quedan deshabilitados (evita el doble envío).
+// Se hace acá y no con hx-disabled-elt en <body>: ese atributo lo heredan también los enlaces,
+// que no tienen botones, y htmx lo informa como error en cada navegación.
+const sendingButtons = new WeakMap();
+document.addEventListener('htmx:beforeSend', event => {
+  const form = event.detail.elt;
+  if (!(form instanceof HTMLFormElement)) return;
+  const buttons = [...form.querySelectorAll('button[type="submit"], button:not([type])')].filter(b => !b.disabled);
+  buttons.forEach(b => { b.disabled = true; });
+  sendingButtons.set(form, buttons);
+});
+document.addEventListener('htmx:afterRequest', event => {
+  const form = event.detail.elt;
+  sendingButtons.get(form)?.forEach(b => { b.disabled = false; });
+  sendingButtons.delete(form);
+});
+
 // Barra de carga mientras hay pedidos al servidor en curso.
 // Se sigue cada pedido hasta su fin (loadend llega también si se aborta o si el
 // elemento que lo hizo ya no está en la página).

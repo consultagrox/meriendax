@@ -158,7 +158,7 @@
   input::placeholder, textarea::placeholder { color: #6e7386; }
   input:focus, select:focus, textarea:focus { outline: 3px solid #c9cffa; outline-offset: 0; border-color: var(--color-ballpoint); }
   input[type="number"] { font-variant-numeric: tabular-nums; }
-  input[type="checkbox"] { width: 1.125rem; height: 1.125rem; margin: 0 .5rem 0 0; accent-color: var(--color-carbon); vertical-align: -3px; }
+  input[type="checkbox"] { width: 1.125rem; height: 1.125rem; margin: 0 .5rem 0 0; accent-color: var(--color-ink); vertical-align: -3px; }
   input[type="file"] { padding: .5rem; background: var(--color-paper); }
   select { appearance: none; padding-right: 2.25rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231e2a4a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .75rem center; }
   /* Listas desplegables propias (app.js reemplaza la vista de select e input con sugerencias). */
@@ -246,7 +246,7 @@
   .rail-role { display: block; color: var(--color-rail-text); font-size: .8125rem; }
   .full { width: 100%; }
   .compact { padding: .3125rem .625rem; font-size: .8125rem; }
-  button:disabled, .button[aria-disabled="true"] { cursor: not-allowed; background: #ece8de; border-color: #d4cdbd; color: #6e7386; box-shadow: none; }
+  button:disabled, .button[aria-disabled="true"], button.primary:disabled { cursor: not-allowed; background: #ece8de; border-color: #d4cdbd; color: #5b6074; box-shadow: none; }
   .toolbar { display: flex; gap: .625rem; flex-wrap: wrap; align-items: center; }
   .toolbar form { margin: 0; }
 
@@ -325,6 +325,7 @@
   .home-mine { max-width: 30rem; margin-top: .5rem; }
   .home-mine .slip-lines { margin: 0; }
   .home-status-link { align-self: flex-end; margin-left: auto; font-weight: 600; }
+  .home-status-link a { display: inline-block; padding: .625rem .25rem; margin: -.625rem -.25rem; }
   @media (max-width: 699px) { .active-order .toolbar { flex-direction: column; } .active-order .toolbar .button { width: 100%; } }
   .action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
   .action-card { display: flex; flex-direction: column; align-items: flex-start; }
@@ -648,7 +649,7 @@
   .notice-kinds { list-style: none; margin: 0 0 1rem; padding: 0; }
   .notice-kinds li + li { border-top: 1px dashed var(--color-rule); }
   .notice-kinds .check { gap: .75rem; padding: .5rem 0; }
-  .notice-kinds input { width: 1.125rem; height: 1.125rem; flex: none; accent-color: var(--color-carbon); }
+  .notice-kinds input { width: 1.125rem; height: 1.125rem; flex: none; accent-color: var(--color-ink); }
   .notice-kinds span { display: flex; flex-direction: column; }
   .notice-kinds small { font-size: .8125rem; font-weight: 400; }
   .notice-test { margin: 1rem 0 0; padding-top: 1rem; border-top: 1px dashed var(--color-rule); }
@@ -762,7 +763,10 @@
   html { --munecos-h: 9.5rem; }
   .munecos-stage { position: fixed; z-index: 15; left: 15.5rem; right: 0; bottom: 0; height: calc(var(--munecos-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); overflow: hidden; pointer-events: none; display: none; background: linear-gradient(to top, rgb(242 238 228 / .96) 70%, rgb(242 238 228 / 0)); }
   .munecos-on .munecos-stage { display: block; }
-  .munecos-on body { padding-bottom: calc(var(--munecos-h) + env(safe-area-inset-bottom)); }
+  /* El alto de la franja se reserva en el contenido (no en body), así la barra lateral llega hasta abajo. */
+  .munecos-on main { padding-bottom: calc(var(--munecos-h) + 1.5rem + env(safe-area-inset-bottom)); }
+  /* En el editor los muñecos se ven pero no reciben toques: los contadores quedan libres. */
+  html:has(#order-editor) .muneco { pointer-events: none; }
   .munecos-on .editor-save { bottom: calc(var(--munecos-h) + env(safe-area-inset-bottom)); }
   .muneco { position: absolute; left: 0; bottom: calc(1.375rem + env(safe-area-inset-bottom)); pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .muneco-inf, .muneco-body { width: 100%; height: 100%; transform-origin: 50% 96%; }
@@ -784,6 +788,8 @@
   .munecos-toggle { position: fixed; z-index: 16; right: max(1.25rem, env(safe-area-inset-right)); bottom: 0; width: 3.5rem; height: 3.25rem; min-height: 0; padding: 0; border: 0; border-radius: 1.5rem 1.5rem 0 0; background: none; box-shadow: none; color: inherit; transform: translateY(68%); transition: transform .5s cubic-bezier(.3,1.5,.5,1), bottom .25s ease; }
   /* Sobre una barra fija (Guardar pedido) se asoma desde atrás de la barra, sin taparla. */
   .munecos-toggle.is-behind { z-index: 1; bottom: var(--lift, 0px); }
+  /* Sin mouse no hay hover: en pantallas táctiles queda más cabeza a la vista para tocarla. */
+  @media (hover: none) { .munecos-toggle { transform: translateY(55%); } }
   .munecos-toggle:hover, .munecos-toggle:focus-visible, .munecos-toggle.is-peek { background: none; transform: translateY(4%) rotate(-7deg); }
   .munecos-toggle.is-peek-r { transform: translateY(4%) rotate(7deg); }
   .munecos-toggle svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -799,6 +805,8 @@
     .munecos-stage { left: 0; }
     .munecos-on .alert.success { bottom: auto; }
   }
+  /* En celular se ve solo la etiqueta propia: las demás se pisan. */
+  @media (max-width: 699px) { .muneco:not(.is-me) .muneco-tag { display: none; } }
   @media (prefers-reduced-motion: reduce) { .munecos-toggle { transition: none; } .munecos-toggle .peek-eyes, .munecos-toggle .peek-lids { animation: none; } }
-  @media print { .munecos-stage, .munecos-toggle { display: none !important; } .munecos-on body { padding-bottom: 0; } }
+  @media print { .munecos-stage, .munecos-toggle { display: none !important; } .munecos-on main { padding-bottom: 0; } }
 }

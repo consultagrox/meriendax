@@ -329,7 +329,11 @@ func (s *Server) editPage(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	d.EditorData.Search.Label = "Buscar por nombre de artículo"
-	return s.Render(w, r, "edit", "Elegir mi merienda", "edit", d)
+	title := "Pedido de " + d.EditName
+	if editID == CurrentUser(r).ID {
+		title = "Mi pedido"
+	}
+	return s.Render(w, r, "edit", title, "edit", d)
 }
 
 // ---------- Pedido para otra persona ----------

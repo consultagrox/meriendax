@@ -405,7 +405,8 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     if (!btn) return;
     const bar = visible ? null : document.querySelector('.editor-save');
     const r = bar && bar.getBoundingClientRect();
-    const lift = r && r.top < innerHeight && r.bottom >= innerHeight - 2 ? Math.round(innerHeight - r.top) : 0;
+    // La barra puede quedar unos píxeles arriba del borde (relleno, área segura): alcanza con que esté abajo y a la vista.
+    const lift = r && r.top < innerHeight && r.bottom > innerHeight - 48 ? Math.round(innerHeight - r.top) : 0;
     btn.classList.toggle('is-behind', lift > 0);
     btn.style.setProperty('--lift', lift + 'px');
   }

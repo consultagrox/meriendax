@@ -1,6 +1,6 @@
 {{define "content"}}{{$d := .Data}}{{template "order-heading" .}}{{template "order-tabs" .}}
 {{if $d.PreviousCancelled}}<div class="alert note" role="status">El pedido anterior está cancelado; podés elegir artículos para uno nuevo.</div>{{end}}
-<section class="card editor" id="order-editor"><h2 class="editor-title">Pedido de {{$d.EditName}}</h2>
+<section class="card editor" id="order-editor"><h2 class="editor-title">{{if eq $d.EditID .User.ID}}Mi pedido{{else}}Pedido de {{$d.EditName}}{{end}}</h2>
 {{template "search" $d.EditorData.Search}}
 <form method="post" action="/recepciones/{{$d.Round.ID}}/personas/{{$d.EditID}}" class="order-form">{{template "csrf" .}}<input type="hidden" name="quantity_scope" value="page">
 <div id="results">{{template "article-picker" $d.EditorData}}</div>

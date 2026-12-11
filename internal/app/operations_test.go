@@ -455,8 +455,8 @@ func TestOpsSummaryReportFailure(t *testing.T) {
 	}
 }
 
-// roundMark es la numeración visible de una recepción: "Recepción 001".
-func roundMark(id int64) string { return fmt.Sprintf("Recepción %03d", id) }
+// roundMark es la numeración visible de una recepción: "Recepción N.º 001".
+func roundMark(id int64) string { return fmt.Sprintf("Recepción N.º %03d", id) }
 
 func TestOpsDeliveryEverything(t *testing.T) {
 	a := newTestApp(t)

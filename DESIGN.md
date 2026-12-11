@@ -231,7 +231,7 @@ Tres tintas de mostrador sobre papel y azul tinta; cada tinta tiene un significa
 ### Named Rules
 **The Tabular Ledger Rule.** Toda cifra (montos en G., cantidades, fechas, paginación) usa números tabulares; los totales destacados van en Barlow Condensed. Una columna de montos que baila es un defecto.
 
-**The Three-Digit Mark Rule.** La numeración de comandas y recepciones siempre se escribe "N.º " más el ID con tres dígitos (`%03d`).
+**The Three-Digit Mark Rule.** La numeración de comandas y recepciones siempre se escribe "N.º " más el ID con tres dígitos (`%03d`). Las recepciones llevan delante su nombre: "Recepción N.º 001".
 
 ## Layout
 
@@ -291,7 +291,7 @@ Teclas de caja registradora: compactas y con canto.
 - **Focus:** borde azul bolígrafo más contorno de 3px halo bolígrafo.
 - **Cantidades:** campo numérico centrado, azul bolígrafo 700, tabular; la fila con cantidad se tiñe (#f6f7fe) y el nombre del artículo pasa a bolígrafo.
 - **Select:** sin apariencia nativa, chevron en tinta.
-- **Checkbox:** acento carbónico.
+- **Checkbox:** acento tinta (el rojo queda para deuda y acción principal).
 - **Error:** aviso con fondo #fbecee, borde #edb9c1, texto #8d0a20. Éxito: #e9f3ec / #a9d0b6 / #1f5a38, y se estampa al aparecer.
 
 ### Navigation
@@ -318,7 +318,7 @@ Todos los artículos del local en una sola página, agrupados por categoría (ca
 Siempre en el mismo orden: Total, Pagado, A cobrar, A devolver (esta última solo si hay). Las cobranzas de una recepción viven en su pestaña, con la cabecera de la recepción.
 
 ### Entrega
-Sin sello mientras no se recibió nada de un artículo; "Faltan N" cuando la entrega es parcial y COMPLETO en verde al terminar. La franja de progreso dice "N de M recibidas". "Cerrar recepción" está arriba a la derecha tanto en Pedidos como en Entrega; al cerrar, la app lleva a Entrega con el aviso "Recepción cerrada. Ya podés recibir la entrega."
+Sin sello mientras no se recibió nada de un artículo; "Faltan N" cuando la entrega es parcial y COMPLETO en verde al terminar. La franja de progreso dice "N de M recibidas". "Cerrar recepción" está arriba a la derecha en todas las pestañas de la recepción mientras está abierta; al cerrar, la app lleva a Entrega con el aviso "Recepción cerrada. Ya podés recibir la entrega."
 
 ### Avisos
 Los avisos de éxito flotan: abajo a la derecha en escritorio y arriba, bajo la barra, en celular (26rem máx.), sin empujar el contenido ni tapar la tira de totales. Los errores quedan en la página, pegajosos arriba. Las notas informativas que no son resultado de una acción (pedido anterior cancelado) usan el aviso neutro en hoja con regla, nunca el verde de éxito.
@@ -349,8 +349,8 @@ Transiciones de vista entre páginas (salida 120ms, entrada 260ms subiendo 10px,
 
 ### Muñecos del equipo
 
-- **Franja de muñecos** (`#munecos`, `munecos.js`): fija al pie, a la derecha de la barra lateral (todo el ancho en celulares), con `hx-preserve` para que sigan caminando entre pantallas. Reserva su alto con `padding-bottom` en el cuerpo, así nunca tapa botones; el aviso de éxito sube por encima. Cada persona: color y accesorio derivados del nombre (sin repetir color), etiqueta con el nombre bajo los pies (la propia, rellena), diez etapas de gordura según las unidades de artículos pedidas en el mes. Animación por resortes en JavaScript; con movimiento reducido quedan quietos.
-- **Botón de muñecos** (`.munecos-toggle`): la cabeza del muñeco propio (copete en su color), escondida en la esquina inferior derecha con solo el copete a la vista. Se asoma unos segundos al cargar, de vez en cuando y al pasar el mouse o enfocarla, mirando a los costados y parpadeando; después vuelve a esconderse. Los muñecos empiezan ocultos hasta tocarla; `aria-pressed` y "Mostrar muñecos" / "Ocultar muñecos". Sobre la barra de guardado del editor se asoma desde atrás de la barra, sin taparla. La etiqueta del muñeco propio va sobre su color oscurecido para que el nombre se lea; los nombres largos se recortan con puntos suspensivos y la etiqueta se corre hacia adentro en los bordes. Al mostrar entran caminando desde los costados; al ocultar salen corriendo (los más gordos, rodando) y recién entonces se libera el espacio.
+- **Franja de muñecos** (`#munecos`, `munecos.js`): fija al pie, a la derecha de la barra lateral (todo el ancho en celulares), con `hx-preserve` para que sigan caminando entre pantallas. Reserva su alto con `padding-bottom` en `main` (no en el cuerpo, así la barra lateral llega hasta abajo), así nunca tapa botones; el aviso de éxito sube por encima. Cada persona: color y accesorio derivados del nombre (sin repetir color), etiqueta con el nombre bajo los pies (la propia, rellena), diez etapas de gordura según las unidades de artículos pedidas en el mes. Animación por resortes en JavaScript; con movimiento reducido quedan quietos.
+- **Botón de muñecos** (`.munecos-toggle`): la cabeza del muñeco propio (copete en su color), escondida en la esquina inferior derecha con solo el copete a la vista. Se asoma unos segundos al cargar, de vez en cuando y al pasar el mouse o enfocarla, mirando a los costados y parpadeando; después vuelve a esconderse. Los muñecos empiezan ocultos hasta tocarla; `aria-pressed` y "Mostrar muñecos" / "Ocultar muñecos". Sobre la barra de guardado del editor (cuando está abajo y a la vista) se asoma desde atrás de la barra, sin taparla. En pantallas táctiles queda más cabeza a la vista para poder tocarla. En el editor los muñecos no reciben toques, para no robárselos a los contadores; en celular solo se ve la etiqueta propia. La etiqueta del muñeco propio va sobre su color oscurecido para que el nombre se lea; los nombres largos se recortan con puntos suspensivos y la etiqueta se corre hacia adentro en los bordes. Al mostrar entran caminando desde los costados; al ocultar salen corriendo (los más gordos, rodando) y recién entonces se libera el espacio.
 
 **The No Duplicate Path Rule.** Cada destino tiene una sola entrada visible por pantalla: si existe la pestaña o el ítem de la barra lateral, no se repite como botón "Volver…" ni en la cabecera.
 

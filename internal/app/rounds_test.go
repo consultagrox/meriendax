@@ -98,7 +98,7 @@ func TestRoundsLifecycle(t *testing.T) {
 
 	a.S.DB.Exec("UPDATE rounds SET created_at='2026-11-19 15:54:12' WHERE id=1")
 	home := admin.get("/").Body
-	roundsExpect(t, strings.Contains(home, ">Historial</a>") && strings.Contains(home, "Recepción 001") && strings.Contains(home, "19/11/2026 15:54"), "inicio con recepción activa y fecha")
+	roundsExpect(t, strings.Contains(home, ">Historial</a>") && strings.Contains(home, "Recepción N.º 001") && strings.Contains(home, "19/11/2026 15:54"), "inicio con recepción activa y fecha")
 	roundsExpect(t, strings.Contains(person.get("/").Body, "Elegir mi merienda"), "inicio de la persona con la recepción activa")
 	roundsExpect(t, person.get("/recepciones/nueva").Code == http.StatusForbidden, "una persona no organiza recepciones")
 	roundsExpect(t, strings.Contains(admin.get("/recepciones/nueva").Body, "Ver pedido activo"), "organizar indica la recepción activa")
@@ -172,9 +172,9 @@ func TestRoundsLifecycle(t *testing.T) {
 	roundsExpect(t, a.roundsStr("SELECT status FROM rounds WHERE id=1") == "cancelled", "el administrador cancela una recepción cerrada")
 
 	hist := admin.get("/historial?status=cancelled").Body
-	roundsExpect(t, strings.Contains(hist, "Recepción 001") && strings.Contains(hist, "Recepción 002") && strings.Contains(hist, "Cancelada"), "historial filtra por estado")
-	roundsExpect(t, !strings.Contains(admin.get("/historial?status=open").Body, "Recepción 001"), "historial excluye otros estados")
-	roundsExpect(t, strings.Contains(admin.get("/historial?q=otro").Body, "Recepción 002") && !strings.Contains(admin.get("/historial?q=otro").Body, "Recepción 001"), "historial busca por organizador")
+	roundsExpect(t, strings.Contains(hist, "Recepción N.º 001") && strings.Contains(hist, "Recepción N.º 002") && strings.Contains(hist, "Cancelada"), "historial filtra por estado")
+	roundsExpect(t, !strings.Contains(admin.get("/historial?status=open").Body, "Recepción N.º 001"), "historial excluye otros estados")
+	roundsExpect(t, strings.Contains(admin.get("/historial?q=otro").Body, "Recepción N.º 002") && !strings.Contains(admin.get("/historial?q=otro").Body, "Recepción N.º 001"), "historial busca por organizador")
 }
 
 func TestRoundsRepeatOrders(t *testing.T) {
