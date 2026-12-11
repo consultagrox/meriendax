@@ -154,7 +154,7 @@ func TestCatalogVenuesAndProducts(t *testing.T) {
 	// Validaciones de precio y nombre.
 	for price, msg := range map[string]string{
 		"-1":      "«Precio unitario» no puede ser negativo.",
-		"1000001": "«Precio unitario» no puede superar G. 1.000.000.",
+		"1000001": "«Precio unitario» no puede superar G.\u00a01.000.000.",
 		"abc":     "«Precio unitario» debe ser un importe en guaraníes",
 		"4.5":     "«Precio unitario» debe ser un importe en guaraníes",
 		"3,500":   "«Precio unitario» debe ser un importe en guaraníes",

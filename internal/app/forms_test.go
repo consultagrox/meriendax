@@ -30,7 +30,7 @@ func TestFormValidation(t *testing.T) {
 		"+5":                   "sin decimales",
 		"1e3":                  "sin decimales",
 		"١٢":                   "sin decimales", // dígitos arábigos
-		"1000001":              "no puede superar G. 1.000.000",
+		"1000001":              "no puede superar G.\u00a01.000.000",
 		"99999999999999999999": "no puede superar",
 		"":                     "Completá",
 	}

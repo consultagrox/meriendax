@@ -1,5 +1,5 @@
-{{define "content"}}{{$v := .}}{{$d := .Data}}<div class="page-heading"><h1>Equipo</h1></div>
-<section class="card add-person-card"><form method="post" action="/usuarios" class="inline-form add-person">{{template "csrf" $v}}<label>Agregar persona<input name="name" maxlength="80" required autocomplete="off" placeholder="Nombre"></label><button class="primary">Agregar persona</button></form></section>
+{{define "content"}}{{$v := .}}{{$d := .Data}}<div class="page-heading"><h1>Equipo</h1><div class="toolbar">{{template "modal-open" (dict "ID" "person-new" "Label" "Agregar persona" "Class" "primary")}}</div></div>
+{{template "modal-start" (dict "ID" "person-new" "Title" "Agregar persona")}}<form method="post" action="/usuarios" class="add-person">{{template "csrf" $v}}<label>Nombre<input name="name" maxlength="80" required autocomplete="off"></label><div class="modal-actions"><button type="button" class="secondary" data-modal-close>Cancelar</button><button class="primary">Agregar persona</button></div></form>{{template "modal-end"}}
 
 <div class="list-toolbar"><span></span>{{template "quick-search" $d.Search}}</div>
 <div id="results">

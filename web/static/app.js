@@ -2,7 +2,7 @@
 // htmx (hx-boost) hace las navegaciones parciales.
 'use strict';
 
-const money = n => 'G. ' + Math.abs(n).toLocaleString('es-PY');
+const money = n => 'G.\u00a0' + Math.abs(n).toLocaleString('es-PY');
 
 let unsavedOrder = false;
 
@@ -45,6 +45,8 @@ function renderOrder(form) {
   form.querySelectorAll('[data-product-id]').forEach(card => {
     const input = card.querySelector('[data-price]');
     card.classList.toggle('has-qty', Boolean(input && Number(input.value) > 0));
+    // En cero no hay nada que quitar: el «−» queda deshabilitado de verdad.
+    card.querySelectorAll('.step[data-step="-1"]').forEach(b => { b.disabled = !(input && Number(input.value) > 0); });
   });
   const chosen = [...lines.values()].filter(l => l.qty > 0).sort((x, y) => x.name.localeCompare(y.name, 'es'));
   form.querySelector('[data-order-lines]').replaceChildren(...chosen.map(l => {

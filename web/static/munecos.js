@@ -156,7 +156,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     render(w);
   }
   function fitScale() {
-    SW = stage.clientWidth;
+    SW = stage.clientWidth; BW = btn ? btn.offsetWidth + 24 : 4;
     const maxS = ws.reduce((m, w) => Math.max(m, w.s), 0);
     const avail = stage.clientHeight - parseFloat(getComputedStyle(stage).paddingBottom || 0) - 30;
     const k = Math.min(.62, avail / (195 - topOf(maxS)));
@@ -267,7 +267,9 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     // El nombre no se corta en los bordes de la franja: la etiqueta se corre hacia adentro.
     if (!w.tw) w.tw = w.tag.offsetWidth;
     const half = w.tw / 2;
-    const shift = w.c > 0 && w.c < SW ? Math.round(Math.max(0, half + 4 - w.c) + Math.min(0, SW - 4 - half - w.c)) : 0;
+    // A la derecha queda la cabecita del botón: el nombre no se mete debajo.
+    const right = SW - BW;
+    const shift = w.c > 0 && w.c < SW ? Math.round(Math.max(0, half + 4 - w.c) + Math.min(0, right - half - w.c)) : 0;
     if (shift !== w.ts) { w.ts = shift; w.tag.style.transform = `translateX(calc(-50% + ${shift}px))`; }
     r.div.style.transform = `scaleX(${w.dirS}) rotate(${tilt}deg)`;
   }
@@ -352,6 +354,8 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
   function sync(data) {
     me = data.me;
     let people = data.people || [];
+    // Mientras la persona elige su pedido, solo la acompaña su propio muñeco.
+    if (document.getElementById('order-editor')) people = people.filter(p => p.id === me);
     if (people.length > MAX_PEOPLE) {
       const mine = people.find(p => p.id === me);
       people = people.filter(p => p.id !== me).sort((a, b) => b.items - a.items).slice(0, MAX_PEOPLE - (mine ? 1 : 0));
@@ -399,7 +403,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
   function soon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, 400); }
 
   // El botón es la cabeza del muñeco propio: se asoma por la esquina un rato y vuelve a esconderse.
-  let peekTimer = 0, SW = 0;
+  let peekTimer = 0, SW = 0, BW = 4;
   // Con la barra de Guardar fija abajo, la cabecita queda detrás de la barra, asomada por encima.
   function liftToggle() {
     if (!btn) return;

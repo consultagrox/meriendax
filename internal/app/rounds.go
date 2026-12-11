@@ -152,11 +152,16 @@ func (s *Server) historyPage(w http.ResponseWriter, r *http.Request) error {
 		Q        string
 		Status   string
 		Statuses []struct{ Value, Label string }
+		Search   Search
 		Rounds   []historyRound
 		Pager    Pager
-	}{Q: QueryText(r, "q"), Status: QueryText(r, "status")}
-	for _, v := range []string{"open", "closed", "cancelled"} {
-		data.Statuses = append(data.Statuses, struct{ Value, Label string }{v, RoundStatusLabels[v]})
+	}{Q: QueryText(r, "q"), Status: QueryText(r, "status"), Search: NewSearch(r, "Buscar local u organizador")}
+	// Filtro por estado como pestañas; el buscador conserva el estado elegido.
+	for _, st := range [][2]string{{"", "Todas"}, {"open", "Abiertas"}, {"closed", "Cerradas"}, {"cancelled", "Canceladas"}} {
+		data.Statuses = append(data.Statuses, struct{ Value, Label string }{st[0], st[1]})
+	}
+	if _, ok := RoundStatusLabels[data.Status]; ok {
+		data.Search.Hidden["status"] = data.Status
 	}
 	q := "SELECT r.*,u.name collector_name," +
 		"(SELECT COUNT(*) FROM orders o WHERE o.round_id=r.id AND o.status='active') order_count," +

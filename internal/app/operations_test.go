@@ -93,7 +93,7 @@ func TestOpsSummary(t *testing.T) {
 	if res.Code != 200 {
 		t.Fatalf("resumen: %d", res.Code)
 	}
-	mustContain(t, res.Body, "Resumen para el local", "Açaí con frutas", `<td class="amount">5</td>`, "G. 25.000", "Empanada de carne", "G. 4.000",
+	mustContain(t, res.Body, "Resumen para el local", "Açaí con frutas", `<td class="amount">5</td>`, "G.\u00a025.000", "Empanada de carne", "G.\u00a04.000",
 		`href="/recepciones/`+itoa(round)+`/reporte.pdf" target="_blank" rel="noopener" hx-boost="false"`, `aria-current="page">Resumen<span class="tab-long"> de artículos`)
 	mustNotContain(t, res.Body, "NO_DEBE_SALIR_CANCELADO")
 
@@ -240,7 +240,7 @@ func TestOpsCollections(t *testing.T) {
 	}
 	b := res.Body
 	mustContain(t, b, "Participante", "Jo el Pérez", "Parcial", "Pendiente", "Cerrada",
-		`2 ×</span> Empanada de jamón`, "G. 12.000", "G. 13.000", `Con saldo <span class="count">2</span>`, `Todos <span class="count">3</span>`,
+		`2 ×</span> Empanada de jamón`, "G.\u00a012.000", "G.\u00a013.000", `Con saldo <span class="count">2</span>`, `Todos <span class="count">3</span>`,
 		`name="return_to" value="collections"`, `name="collection_round" value="`+itoa(r1)+`"`, `name="collection_status" value="pending"`,
 		`action="/recepciones/`+itoa(r1)+`/pedidos/`+itoa(partial)+`/pago"`)
 	mustNotContain(t, b, "<strong>Organizador</strong>", "Cancelado</strong>")
@@ -257,7 +257,7 @@ func TestOpsCollections(t *testing.T) {
 	mustContain(t, b, "<strong>Otro organizador</strong>", "Pendiente")
 	mustNotContain(t, b, "/pago\"", "Otro importe", "Cobrar G.")
 	b = person.get("/recepciones/" + itoa(r1) + "/cobranzas").Body
-	mustContain(t, b, "<strong>Participante</strong>", "Jo el Pérez", "G. 13.000")
+	mustContain(t, b, "<strong>Participante</strong>", "Jo el Pérez", "G.\u00a013.000")
 	mustNotContain(t, b, "/pago\"", "Otro importe", "Cobrar G.")
 	if page := person.follow(person.post("/recepciones/"+itoa(r1)+"/pedidos/"+itoa(partial)+"/pago", url.Values{"payment_mode": {"paid"}})); page.Code == 200 && strings.Contains(page.Body, "Pago registrado") {
 		t.Fatal("un participante registró un pago")
@@ -283,12 +283,12 @@ func TestOpsCollections(t *testing.T) {
 	// Pagado de más: queda a devolver, sin signo menos.
 	a.S.DB.MustExec("UPDATE orders SET paid_amount=12000 WHERE id=?", partial)
 	b = collector.get("/cobranzas?round=" + itoa(r1)).Body
-	mustContain(t, b, "A devolver", "Devolver G. 2.000")
-	mustNotContain(t, b, "G. -2.000")
+	mustContain(t, b, "A devolver", "Devolver G.\u00a02.000")
+	mustNotContain(t, b, "G.\u00a0-2.000")
 	// Un pedido cancelado con pagos aparece a devolver y se salda devolviendo todo.
 	cancelled := a.opsOrder(r1, nil, "Devuelto", "cancelled", 4000, opsItem{1, "Empanada de jamón", 5000, 1})
 	b = collector.get("/cobranzas?round=" + itoa(r1)).Body
-	mustContain(t, b, "Devuelto", `<span class="badge cancelled">Cancelado</span>`, "Devolver G. 4.000", "G. 6.000")
+	mustContain(t, b, "Devuelto", `<span class="badge cancelled">Cancelado</span>`, "Devolver G.\u00a04.000", "G.\u00a06.000")
 	collector.post("/recepciones/"+itoa(r1)+"/pedidos/"+itoa(cancelled)+"/pago", url.Values{"payment_mode": {"paid"}})
 	var refunded int64
 	a.S.DB.Get(&refunded, "SELECT paid_amount FROM orders WHERE id=?", cancelled)
@@ -313,7 +313,7 @@ func TestOpsPending(t *testing.T) {
 	a.opsOrder(cancelled, personID, "", "active", 0, opsItem{1, "Empanada de jamón", 5000, 4})
 
 	b := person.get("/pendientes").Body
-	mustContain(t, b, `id="my-pending-orders"`, "19/11/2026 15:54", `2 ×</span> Empanada de jamón`, "G. 7.000", roundMark(round))
+	mustContain(t, b, `id="my-pending-orders"`, "19/11/2026 15:54", `2 ×</span> Empanada de jamón`, "G.\u00a07.000", roundMark(round))
 	mustNotContain(t, b, roundMark(cancelled), "4 × Empanada")
 	a.S.DB.MustExec("UPDATE orders SET paid_amount=10000 WHERE id=?", order)
 	mustNotContain(t, person.get("/pendientes").Body, `id="my-pending-orders"`)

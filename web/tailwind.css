@@ -454,6 +454,14 @@
   @media (max-width: 699px) {
     h1 { font-size: 1.625rem; }
     .round-heading h1 { font-size: 1.625rem; }
+    /* Editor en celular: la cabecera de la recepción se achica para que los artículos aparezcan antes.
+       "Cerrar recepción" sigue en las demás pestañas; el título "Mi pedido" ya lo dice la pestaña. */
+    .round-heading.is-editing { margin-bottom: .75rem; }
+    .round-heading.is-editing h1 { font-size: 1.25rem; }
+    .round-heading.is-editing .badge { font-size: .75rem; }
+    .round-heading.is-editing p { font-size: .8125rem; }
+    .round-heading.is-editing .toolbar { display: none; }
+    .editor-title.is-own { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .card { padding: 1.125rem; }
     .collection-stats > div { padding: .75rem; }
     .collection-stats span { font-size: .6875rem; }
@@ -637,6 +645,8 @@
   .danger-zone { max-width: 46rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
   .danger-zone h2 { font-size: 1rem; margin: 0; }
   .danger-zone p, .danger-zone form { margin: 0; }
+  /* Cancelar la recepción: un botón peligroso suelto al pie, lejos de lo cotidiano. */
+  .order-danger { display: flex; justify-content: flex-end; margin: 2.5rem 0 0; padding-top: 1.25rem; border-top: 1px dashed var(--color-rule-strong); }
   @media (max-width: 699px) { .product-form { grid-template-columns: minmax(0, 1fr); } }
   /* Objetivos táctiles de 44px en celular. */
   @media (max-width: 699px) {
@@ -655,8 +665,6 @@
   .notice-test { margin: 1rem 0 0; padding-top: 1rem; border-top: 1px dashed var(--color-rule); }
 
   /* ---------- Equipo ---------- */
-  .add-person-card { padding: 1.25rem 1.5rem; }
-  .add-person-card label { flex: 1; }
   .team-section h2 { margin-bottom: .75rem; }
   .team-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--color-ink); }
   .team-row { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem 1rem; flex-wrap: wrap; padding: .875rem .25rem; border-bottom: 1px solid var(--color-rule-soft); }
@@ -699,6 +707,8 @@
   .menu-card.variants { grid-column: 1 / -1; flex-direction: row; }
   .menu-card.variants .menu-photo { width: 11rem; flex: none; aspect-ratio: auto; }
   .variant-rows { list-style: none; margin: .625rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .5rem 2rem; }
+  /* Cuatro tamaños van de a dos, para que el último no quede solo en otra fila. */
+  @media (min-width: 700px) { .variant-rows:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .variant-row { display: grid; grid-template-columns: minmax(3.5rem, 1fr) auto auto; align-items: center; gap: .75rem; padding: .25rem 0; border-bottom: 1px dashed var(--color-rule); }
   .variant-size { font-weight: 600; white-space: nowrap; font-size: .9375rem; }
   .variant-row .menu-price { font-size: 1.0625rem; }
@@ -717,7 +727,8 @@
   .stepper { display: inline-flex; align-items: stretch; border: 1px solid #c9c1ae; border-radius: 8px; overflow: hidden; background: #fff; }
   .stepper .step { width: 2.75rem; min-height: 2.75rem; padding: 0; border: 0; border-radius: 0; font-size: 1.25rem; font-weight: 700; line-height: 1; color: var(--color-ink); background: #f4f2ec; box-shadow: none; }
   .stepper .step:hover { background: #e9e5da; }
-  [data-product-id]:not(.has-qty) .step[data-step="-1"] { color: var(--color-ink-muted); opacity: .5; }
+  .stepper .step:disabled { color: var(--color-ink-muted); opacity: .5; cursor: default; }
+  .stepper .step:disabled:hover { background: #f4f2ec; }
   .skip-link { position: fixed; z-index: 30; left: 1rem; top: -4rem; padding: .625rem 1rem; border-radius: 6px; background: var(--color-sheet); color: var(--color-ink); font-weight: 700; box-shadow: 0 8px 20px -12px rgb(30 42 74 / .45); transition: top .15s ease; }
   .skip-link:focus { top: 1rem; }
   .stepper .step:active { transform: none; background: #ddd8cb; }
@@ -766,9 +777,13 @@
   /* El alto de la franja se reserva en el contenido (no en body), así la barra lateral llega hasta abajo. */
   .munecos-on main { padding-bottom: calc(var(--munecos-h) + 1.5rem + env(safe-area-inset-bottom)); }
   /* En el editor los muñecos se ven pero no reciben toques: los contadores quedan libres. */
-  html:has(#order-editor) .muneco { pointer-events: none; }
+  html:has(#order-editor) .muneco svg * { pointer-events: none; }
+  /* En el editor la franja es más baja: acompaña sin quitarle lugar a la lista. */
+  html:has(#order-editor) { --munecos-h: 6.5rem; }
   .munecos-on .editor-save { bottom: calc(var(--munecos-h) + env(safe-area-inset-bottom)); }
-  .muneco { position: absolute; left: 0; bottom: calc(1.375rem + env(safe-area-inset-bottom)); pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  /* Solo el dibujo recibe clics, no la caja entera del muñeco. */
+  .muneco svg * { pointer-events: visiblePainted; }
+  .muneco { position: absolute; left: 0; bottom: calc(1.375rem + env(safe-area-inset-bottom)); pointer-events: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .muneco-inf, .muneco-body { width: 100%; height: 100%; transform-origin: 50% 96%; }
   .muneco svg { overflow: visible; display: block; }
   .muneco svg * { transform-box: view-box; }
@@ -788,6 +803,8 @@
   .munecos-toggle { position: fixed; z-index: 16; right: max(1.25rem, env(safe-area-inset-right)); bottom: 0; width: 3.5rem; height: 3.25rem; min-height: 0; padding: 0; border: 0; border-radius: 1.5rem 1.5rem 0 0; background: none; box-shadow: none; color: inherit; transform: translateY(68%); transition: transform .5s cubic-bezier(.3,1.5,.5,1), bottom .25s ease; }
   /* Sobre una barra fija (Guardar pedido) se asoma desde atrás de la barra, sin taparla. */
   .munecos-toggle.is-behind { z-index: 1; bottom: var(--lift, 0px); }
+  /* En celular, del lado izquierdo de la barra: a la derecha están «Guardar» y los «+». */
+  @media (max-width: 699px) { .munecos-toggle.is-behind { right: auto; left: max(1rem, env(safe-area-inset-left)); } }
   /* Sin mouse no hay hover: en pantallas táctiles queda más cabeza a la vista para tocarla. */
   @media (hover: none) { .munecos-toggle { transform: translateY(55%); } }
   .munecos-toggle:hover, .munecos-toggle:focus-visible, .munecos-toggle.is-peek { background: none; transform: translateY(4%) rotate(-7deg); }

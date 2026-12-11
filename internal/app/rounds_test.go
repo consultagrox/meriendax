@@ -112,9 +112,9 @@ func TestRoundsLifecycle(t *testing.T) {
 	roundsOK(admin, "/recepciones/1/personas/1", own)
 	roundsOK(person, "/recepciones/1/personas/2", roundsQty("1", "2"))
 	roundsExpect(t, a.roundsInt("SELECT SUM(quantity*unit_price) FROM order_items") == 20000, "totales calculados")
-	roundsExpect(t, regexp.MustCompile(`(?s)id="my-pending-orders".*?Empanada de jamón.*?G\. 10\.000`).MatchString(person.get("/pendientes").Body), "saldo personal con detalle")
+	roundsExpect(t, regexp.MustCompile(`(?s)id="my-pending-orders".*?Empanada de jamón.*?G\.\x{a0}10\.000`).MatchString(person.get("/pendientes").Body), "saldo personal con detalle")
 	home = person.get("/").Body
-	roundsExpect(t, !strings.Contains(home, `id="my-pending-orders"`) && regexp.MustCompile(`(?s)class="home-mine".*?Saldo</span><strong class="owed">G\. 10\.000`).MatchString(home), "inicio muestra el saldo de la recepción activa una sola vez")
+	roundsExpect(t, !strings.Contains(home, `id="my-pending-orders"`) && regexp.MustCompile(`(?s)class="home-mine".*?Saldo</span><strong class="owed">G\.\x{a0}10\.000`).MatchString(home), "inicio muestra el saldo de la recepción activa una sola vez")
 
 	roundsOK(person, "/recepciones/1/personas/2", roundsQty("1", "2", "2", "1"))
 	roundsOK(person, "/recepciones/1/personas/2", roundsQty("1", "2"))
@@ -126,7 +126,7 @@ func TestRoundsLifecycle(t *testing.T) {
 
 	res = roundsOK(admin, "/recepciones/1/pedidos/2/pago", url.Values{"payment_mode": {"amount"}, "paid_amount": {"3000"}, "payment_method": {"Efectivo"}})
 	roundsExpect(t, res.Location == "/recepciones/1" && a.roundsInt("SELECT paid_amount FROM orders WHERE id=2") == 3000, "pago parcial")
-	roundsExpect(t, regexp.MustCompile(`(?s)id="my-pending-orders".*?G\. 7\.000`).MatchString(person.get("/pendientes").Body), "saldo personal descuenta el pago parcial")
+	roundsExpect(t, regexp.MustCompile(`(?s)id="my-pending-orders".*?G\.\x{a0}7\.000`).MatchString(person.get("/pendientes").Body), "saldo personal descuenta el pago parcial")
 
 	byCollector := roundsQty("1", "3")
 	byCollector.Set("notes", "Modificado por receptor")
@@ -147,8 +147,8 @@ func TestRoundsLifecycle(t *testing.T) {
 	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/cerrar", nil), "Este pedido ya terminó."), "no se cierra dos veces")
 	roundsOK(admin, "/recepciones/1/pedidos/2/pago", url.Values{"payment_mode": {"amount"}, "paid_amount": {"12000"}, "payment_method": {"Efectivo"}})
 	home = person.get("/").Body
-	roundsExpect(t, strings.Contains(home, "A devolver G. 2.000") && !strings.Contains(home, `<strong class="debt-total">`), "un saldo a favor se ve como a devolver, no como deuda")
-	roundsExpect(t, strings.Contains(admin.get("/recepciones/1").Body, "Devolver G. 2.000"), "muestra el saldo a devolver")
+	roundsExpect(t, strings.Contains(home, "A devolver G.\u00a02.000") && !strings.Contains(home, `<strong class="debt-total">`), "un saldo a favor se ve como a devolver, no como deuda")
+	roundsExpect(t, strings.Contains(admin.get("/recepciones/1").Body, "Devolver G.\u00a02.000"), "muestra el saldo a devolver")
 
 	otherAdmin := a.login("Otro admin", true)
 	roundsOK(otherAdmin, "/recepciones", url.Values{"venue_id": {"1"}})
@@ -167,7 +167,7 @@ func TestRoundsLifecycle(t *testing.T) {
 	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/pedidos/2/cancelar", nil), "El pedido ya está cancelado."), "no se cancela dos veces")
 	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/pedidos/2/pago", url.Values{"payment_mode": {"amount"}, "paid_amount": {"1"}}), "pedido cancelado"), "pedido cancelado bloquea pagos")
 	page = admin.get("/recepciones/1").Body
-	roundsExpect(t, strings.Contains(page, "A devolver") && strings.Contains(page, "Cancelado el") && strings.Contains(page, "Devolver G. 12.000") && !strings.Contains(page, "G. -12.000"), "vista indica cancelación e importe a devolver")
+	roundsExpect(t, strings.Contains(page, "A devolver") && strings.Contains(page, "Cancelado el") && strings.Contains(page, "Devolver G.\u00a012.000") && !strings.Contains(page, "G.\u00a0-12.000"), "vista indica cancelación e importe a devolver")
 	roundsOK(admin, "/recepciones/1/cancelar", nil)
 	roundsExpect(t, a.roundsStr("SELECT status FROM rounds WHERE id=1") == "cancelled", "el administrador cancela una recepción cerrada")
 
@@ -190,7 +190,7 @@ func TestRoundsRepeatOrders(t *testing.T) {
 	roundsExpect(t, a.roundsStr("SELECT status FROM rounds WHERE id=1") == "open", "la recepción permanece abierta")
 	screen := person.get("/recepciones/1/personas/2")
 	roundsExpect(t, screen.Code == 200 && strings.Contains(screen.Body, "podés elegir artículos para uno nuevo"), "editor abierto aunque haya un cancelado")
-	roundsExpect(t, strings.Contains(screen.Body, `<output id="order-total">G. 0</output>`), "el nuevo pedido no arrastra el total cancelado")
+	roundsExpect(t, strings.Contains(screen.Body, "<output id=\"order-total\">G.\u00a00</output>"), "el nuevo pedido no arrastra el total cancelado")
 	roundsExpect(t, other.get("/recepciones/1/personas/3").Code == 200, "la cancelación no bloquea a los demás")
 	form := roundsQty("1", "2")
 	form.Set("quantity_scope", "page")
@@ -420,7 +420,7 @@ func TestRoundsPaymentReceivedAndUndo(t *testing.T) {
 	page = admin.follow(admin.post("/recepciones/1/pedidos/1/pago", url.Values{"undo": {"1"}, "payment_mode": {"amount"}, "paid_amount": {"5000"}}))
 	roundsExpect(t, strings.Contains(page.Body, " deshecho.") && a.roundsInt("SELECT paid_amount FROM orders WHERE id=1") == 5000, "deshacer restituye lo cobrado")
 	page = admin.follow(admin.post("/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"add"}, "received": {"1.000"}}))
-	roundsExpect(t, strings.Contains(page.Body, "Cobraste G. 1.000 a Ana.") && a.roundsInt("SELECT paid_amount FROM orders WHERE id=1") == 6000, "importe con separador y aviso con lo recién cobrado")
+	roundsExpect(t, strings.Contains(page.Body, "Cobraste G.\u00a01.000 a Ana.") && a.roundsInt("SELECT paid_amount FROM orders WHERE id=1") == 6000, "importe con separador y aviso con lo recién cobrado")
 }
 
 func TestRoundsRepeatLastOrder(t *testing.T) {
@@ -437,5 +437,5 @@ func TestRoundsRepeatLastOrder(t *testing.T) {
 	a.S.DB.MustExec("INSERT INTO orders(id,round_id,user_id) VALUES(2,2,?)", uid)
 	a.S.DB.MustExec("INSERT INTO order_items(order_id,product_id,product_name,unit_price,quantity) VALUES(2,2,'Empanada de carne',5000,1)")
 	roundsExpect(t, !strings.Contains(person.get("/recepciones/2/personas/"+itoa(uid)).Body, "Repetir mi último pedido"), "no lo ofrece si ya hay pedido")
-	roundsExpect(t, regexp.MustCompile(`(?s)Total</span><strong>G\. 5\.000.*?Cambiar mi pedido`).MatchString(person.get("/").Body), "inicio muestra mi pedido y su total")
+	roundsExpect(t, regexp.MustCompile(`(?s)Total</span><strong>G\.\x{a0}5\.000.*?Cambiar mi pedido`).MatchString(person.get("/").Body), "inicio muestra mi pedido y su total")
 }

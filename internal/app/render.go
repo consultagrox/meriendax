@@ -126,13 +126,13 @@ func (s *Server) renderError(w http.ResponseWriter, r *http.Request, e *HTTPErro
 	if sess := sessionFrom(r); sess != nil && e.Message != "" {
 		sess.FlashError = e.Message
 	}
-	if err := s.RenderStatus(w, r, e.Status, "message", "MeriendaX", "", nil); err != nil {
+	if err := s.RenderStatus(w, r, e.Status, "message", "No se puede abrir", "message", nil); err != nil {
 		s.Log.Error("no se pudo mostrar el mensaje de error", "err", err)
 		http.Error(w, e.Message, e.Status)
 	}
 }
 
-// Money da formato de guaraníes: G. 12.500
+// Money da formato de guaraníes: G. 12.500, con espacio duro para que "G." no quede solo al final de una línea.
 func Money(v any) string {
 	n := toInt64(v)
 	neg := n < 0
@@ -148,9 +148,9 @@ func Money(v any) string {
 		b.WriteRune(c)
 	}
 	if neg {
-		return "G. -" + b.String()
+		return "G.\u00a0-" + b.String()
 	}
-	return "G. " + b.String()
+	return "G.\u00a0" + b.String()
 }
 
 // FormatDateTime convierte "2026-11-27 12:00:00" en "27/11/2026 12:00:00"; vacío o inválido da "—".
@@ -195,7 +195,7 @@ func toInt64(v any) int64 {
 
 var templateFuncs = template.FuncMap{
 	"money":    Money,
-	"amount":   func(v any) string { return strings.TrimPrefix(Money(v), "G. ") },
+	"amount":   func(v any) string { return strings.TrimPrefix(Money(v), "G.\u00a0") },
 	"datetime": FormatDateTime,
 	"now":      func() string { return time.Now().In(Asuncion).Format("02/01/2006 15:04") },
 	"add":      func(a, b any) int64 { return toInt64(a) + toInt64(b) },

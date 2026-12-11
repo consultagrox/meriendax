@@ -86,7 +86,7 @@ func TestFullCircuit(t *testing.T) {
 
 	// Ana ve los pedidos, los montos, el resumen y las cobranzas, sin acciones de cobro.
 	page := ana.get(rp).Body
-	mustContain(t, page, "Beto", "G. 15.000", "G. 18.000")
+	mustContain(t, page, "Beto", "G.\u00a015.000", "G.\u00a018.000")
 	mustNotContain(t, page, `personas/`+itoa(betoID)+`"`)
 	mustContain(t, ana.get(rp+"/resumen").Body, "Empanada", "Café")
 	for _, path := range []string{"/cobranzas", rp + "/cobranzas"} {
@@ -113,7 +113,7 @@ func TestFullCircuit(t *testing.T) {
 	if got := id("SELECT SUM(quantity) FROM delivery_received WHERE round_id=?", round); got != 6 {
 		t.Fatalf("entrega recibida: %d", got)
 	}
-	mustContain(t, admin.get("/cobranzas").Body, "Cobrar G. 15.000", "Cobrar G. 18.000")
+	mustContain(t, admin.get("/cobranzas").Body, "Cobrar G.\u00a015.000", "Cobrar G.\u00a018.000")
 	admin.post(rp+"/pedidos/"+itoa(betoOrder)+"/pago", url.Values{"payment_mode": {"paid"}, "return_to": {"collections"}, "collection_round": {"0"}, "collection_status": {"pending"}})
 	if paid := id("SELECT paid_amount FROM orders WHERE id=?", betoOrder); paid != 15000 {
 		t.Fatalf("pago de Beto: %d", paid)
@@ -121,7 +121,7 @@ func TestFullCircuit(t *testing.T) {
 
 	// Cada persona ve su situación y la del equipo.
 	mustContain(t, beto.get("/pendientes").Body, "Estás al día.")
-	mustContain(t, ana.get("/pendientes").Body, "G. 18.000")
+	mustContain(t, ana.get("/pendientes").Body, "G.\u00a018.000")
 	mustContain(t, ana.get("/cobranzas?status=all").Body, "Pagado")
 
 	// Restablecer: cierra la sesión y vuelve a la contraseña inicial, que sigue al nombre.
