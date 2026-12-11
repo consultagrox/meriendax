@@ -374,12 +374,56 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     w.amp = [1, 1.7, 2.5, 3.3][t] * Math.min(1.3, .35 + hit / 14);
     w.land = 12; w.jv += Math.min(5, hit * .4);
     dust(w, Math.round([2, 5, 10, 18][t] * Math.min(1.6, .3 + hit / 10)));
+    if (t >= 1 && hit > 5) blast(w, t, hit);
     if (t >= 2) quake(Math.min(16, hit * (t === 3 ? 1.1 : .6)));
     if (hit * bounce > 2.5) { w.vy = hit * bounce; w.vx *= .7; return; }
     w.vx = 0; w.vy = 0; w.sw = 0;
     if (t >= 2 && hit > 6) shockwave(w, hit * (t === 3 ? 1 : .45));
     talk(w, pick(J.land[t]));
     setState(w, t >= 2 && hit > 8 ? 'dizzy' : 'walk');
+  }
+  // Los golpes fuertes sacuden la página: lo que está cerca salta y, si cae un planeta,
+  // botones, títulos y sellos salen volando y vuelven a caer en su lugar.
+  const FLY = 'main h1, main h2, main h3, main button, main .button, main .badge, main img, main input, main select, main .count, main .slip-number, main .round-number, main .segmented a, main .menu-sections a, main dt, main dd, main li, .rail-nav a, .rail-actions button, .brand';
+  const SHAKE = 'main .card, main .page-heading, main .list-toolbar, main .collection-stats > div';
+  let blastAt = 0;
+  function blast(w, t, hit) {
+    const now = performance.now();
+    if (now - blastAt < 300) return;
+    blastAt = now;
+    const sr = stage.getBoundingClientRect(), ox = sr.left + w.c, oy = sr.top + floorY();
+    const reach = [0, 300, 750, 2600][t], power = Math.min(1.6, .4 + hit / 14) * [0, .45, 1, 2][t];
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    if (t === 3) document.querySelector('main')?.animate([{ transform: 'none' }, { transform: 'translate(-9px,6px) rotate(-.6deg)' }, { transform: 'translate(8px,-5px) rotate(.5deg)' }, { transform: 'translate(-5px,3px)' }, { transform: 'none' }], { duration: 480 });
+    let n = 0;
+    for (const el of document.querySelectorAll(FLY + ',' + SHAKE)) {
+      if (n > 140) break;
+      if (el.closest('dialog, #munecos') || el.getAnimations().length) continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width || r.bottom < 0 || r.top > innerHeight) continue;
+      const d = Math.hypot(r.left + r.width / 2 - ox, (r.top + r.height / 2 - oy) * .8);
+      if (d > reach || getComputedStyle(el).display === 'inline') continue;
+      n++;
+      const near = 1 - d / reach, delay = d / 1.8, side = r.left + r.width / 2 < ox ? -1 : 1;
+      if (el.matches(SHAKE)) {
+        // Lo grande no vuela: da un salto y se acomoda torcido un instante.
+        const up = (6 + 22 * near) * power, rot = rnd(-2.5, 2.5) * power;
+        el.animate([{ transform: 'none' }, { transform: `translateY(${-up}px) rotate(${rot}deg)`, offset: .3 }, { transform: `translateY(${up * .12}px) rotate(${-rot * .4}deg)`, offset: .6 }, { transform: 'none' }],
+          { duration: 520 + 260 * power, delay, easing: 'cubic-bezier(.2,.7,.3,1)' });
+      } else if (t === 3 && Math.random() < .3 + .6 * near) {
+        // Planeta: sale volando, gira y vuelve a caer en su lugar con un rebote.
+        const up = rnd(140, 460) * (.4 + near), dx = side * rnd(20, 220) * (.3 + near), spin = rnd(180, 900) * (Math.random() < .5 ? -1 : 1);
+        el.animate([{ transform: 'none' }, { transform: `translate(${dx}px,${-up}px) rotate(${spin}deg) scale(${rnd(.9, 1.25)})`, offset: .45, easing: 'cubic-bezier(.5,0,.9,.6)' },
+          { transform: 'translate(0,0) rotate(0deg)', offset: .78 }, { transform: `translateY(${-up * .08}px) rotate(${side * 4}deg)`, offset: .88 }, { transform: 'none' }],
+          { duration: rnd(1300, 2000), delay: delay * .6, easing: 'cubic-bezier(.2,.8,.4,1)' });
+      } else {
+        // Lo chico pega un salto, tanto más alto cuanto más cerca cayó.
+        const up = (10 + 60 * near) * power, rot = rnd(-12, 12) * power;
+        el.animate([{ transform: 'none' }, { transform: `translate(${side * near * 8 * power}px,${-up}px) rotate(${rot}deg)`, offset: .35, easing: 'cubic-bezier(.3,0,.7,.6)' },
+          { transform: 'none', offset: .7 }, { transform: `translateY(${-up * .15}px)`, offset: .85 }, { transform: 'none' }],
+          { duration: 560 + 240 * power, delay, easing: 'cubic-bezier(.2,.8,.3,1)' });
+      }
+    }
   }
   function shockwave(w, hit) {
     const W = stage.clientWidth;
