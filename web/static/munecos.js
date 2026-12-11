@@ -304,9 +304,11 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     // El nombre no se corta en los bordes de la franja: la etiqueta se corre hacia adentro.
     if (!w.tw) w.tw = w.tag.offsetWidth;
     const half = w.tw / 2;
-    // A la derecha queda la cabecita del botón: el nombre no se mete debajo.
-    const right = SW - BW;
-    const shift = w.c > 0 && w.c < SW ? Math.round(Math.max(0, half + 4 - w.c) + Math.min(0, right - half - w.c)) : 0;
+    // Abajo a la derecha queda la cabecita del botón: en el piso el nombre se corre para no meterse debajo.
+    // Nunca se aleja más de medio nombre del muñeco, así no queda flotando lejos en la esquina.
+    const right = w.y > 4 ? SW : SW - BW;
+    const raw = w.c > 0 && w.c < SW ? Math.max(0, half + 4 - w.c) + Math.min(0, right - half - w.c) : 0;
+    const shift = Math.round(Math.max(-half, Math.min(half, raw)));
     if (shift !== w.ts) { w.ts = shift; w.tag.style.transform = `translateX(calc(-50% + ${shift}px))`; }
     r.div.style.transform = `scaleX(${w.dirS}) rotate(${tilt}deg)`;
   }
