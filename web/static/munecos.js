@@ -174,16 +174,20 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     stage.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${a * .5}px,${a}px)` }, { transform: `translate(${-a * .5}px,${-a * .5}px)` }, { transform: 'translate(0,0)' }], { duration: 170 });
   }
   function talk(w, txt, other) {
+    // Pocos globitos a la vez (dos en un celular): si ya hablan varios, este se calla.
+    const busy = ws.filter(o => o !== w && o.talk > 0).length;
+    if (!w.talk && w.state !== 'drag' && w.state !== 'fall' && busy >= Math.max(2, Math.round(SW / 190))) return;
     txt = txt.replace('{otro}', other || pick(others(w)) || 'che').replace('{yo}', w.name);
     w.bub.textContent = txt;
     w.bub.classList.add('on');
+    w.bw = w.bub.offsetWidth;
     w.talk = 110 + txt.length * 3;
   }
 
   // El corral ocupa la izquierda de la franja y crece con la cantidad (y el tamaño) de los encerrados.
   function penTarget(W) {
     const j = ws.filter(w => w.debt);
-    return j.length ? Math.min(W * .55, Math.max(130, j.reduce((t, w) => t + rpx(w.s) * 2.6, 0) + 60)) : 0;
+    return j.length ? Math.min(W * (W < 500 ? .42 : .55), Math.max(W < 500 ? 100 : 130, j.reduce((t, w) => t + rpx(w.s) * 2.6, 0) + (W < 500 ? 36 : 60))) : 0;
   }
   function paintPen(W, instant) {
     const t = penTarget(W);
@@ -309,7 +313,9 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     const maxS = ws.reduce((m, w) => Math.max(m, w.s), 0);
     const avail = stage.clientHeight - parseFloat(getComputedStyle(stage).paddingBottom || 0) - 30;
     // Más chicos que el alto disponible, para que no se encimen.
-    const k = Math.min(.44, avail / (195 - topOf(maxS)) * .75);
+    // En pantallas angostas también según el ancho que ocupan todos juntos.
+    const wide = ws.reduce((t, w) => t + 2 * RX(w.s), 0);
+    const k = Math.min(.44, avail / (195 - topOf(maxS)) * .75, wide ? SW * .8 / wide : 1);
     if (Math.abs(k - K) > .001) { K = k; ws.forEach(size); }
   }
 
@@ -504,6 +510,11 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     const raw = w.c > 0 && w.c < SW ? Math.max(0, half + 4 - w.c) + Math.min(0, right - half - w.c) : 0;
     const shift = Math.round(Math.max(-half, Math.min(half, raw)));
     if (shift !== w.ts) { w.ts = shift; w.tag.style.transform = `translateX(calc(-50% + ${shift}px))`; }
+    // El globito tampoco se sale de la franja.
+    if (w.talk > 0 && w.bw) {
+      const bh = w.bw / 2, bx = Math.round(Math.max(0, bh + 12 - w.c) + Math.min(0, SW - 12 - bh - w.c)); // margen para el rebote al aparecer
+      if (bx !== w.bx) { w.bx = bx; w.bub.style.setProperty('--bx', `${bx}px`); }
+    }
     r.div.style.transform = `scaleX(${w.dirS}) rotate(${tilt}deg)`;
   }
 
