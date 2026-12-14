@@ -1,0 +1,17 @@
+{{define "content"}}
+<div class="page-heading"><h1>Pase de BatallaX</h1></div>
+<section class="card battle-pass" data-battle-pass data-src="/pase-de-batallax/datos" data-battle-data="{{json .Data}}">
+  <div class="battle-heading"><div><p class="battle-count"><strong data-battle-orders>{{.Data.Orders}}</strong> pedidos acumulados</p><p class="muted" data-battle-summary role="status"></p></div><a class="button secondary" href="/cuenta/contrasena">Mi personaje</a></div>
+  <div class="battle-tools" data-battle-tools {{if not .Data.Rewards}}hidden{{end}}>
+    <button type="button" class="secondary compact" data-battle-zoom-out aria-label="Alejar barra">−</button>
+    <label class="battle-zoom-label">Zoom<input type="range" min="25" max="400" step="5" value="100" data-battle-zoom></label>
+    <output data-battle-zoom-value>100%</output>
+    <button type="button" class="secondary compact" data-battle-zoom-in aria-label="Acercar barra">+</button>
+    <button type="button" class="secondary compact" data-battle-reset>Restablecer zoom</button>
+  </div>
+  <p class="empty" data-battle-empty {{if .Data.Rewards}}hidden{{end}}>Todavía no hay recompensas disponibles.</p>
+  <ol class="battle-fallback" data-battle-fallback>{{range .Data.Rewards}}<li><strong>{{.Name}}</strong> · {{.RequiredOrders}} pedidos{{if .Available}} · ✓ Obtenido{{end}}</li>{{end}}</ol>
+  <div class="battle-viewport" data-battle-viewport tabindex="0" role="region" aria-label="Barra de recompensas por pedidos" {{if not .Data.Rewards}}hidden{{end}}><div class="battle-surface" data-battle-surface><div class="battle-chart" data-battle-chart></div></div></div>
+  <p class="battle-error" data-battle-error role="status" hidden></p>
+</section>
+{{end}}

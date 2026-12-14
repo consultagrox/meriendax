@@ -21,6 +21,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 	s.routesOperations(mux)
 	s.routesNotify(mux)
 	s.routesMunecos(mux)
+	s.routesBattlePass(mux)
 }
 
 // home: con la sesión iniciada, el inicio; si no, la pantalla de ingreso.

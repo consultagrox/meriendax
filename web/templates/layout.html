@@ -22,6 +22,7 @@
 <script src="/static/character-graphics.js?v={{.Assets}}" defer></script>
 <script src="/static/munecos.js?v={{.Assets}}" defer></script>
 <script src="/static/character-editor.js?v={{.Assets}}" defer></script>
+<script src="/static/battle-pass.js?v={{.Assets}}" defer></script>
 </head>
 <body hx-boost="true">
 <div class="loading-bar" aria-hidden="true"></div>
@@ -32,6 +33,7 @@
 {{if .User}}<nav id="main-nav" class="rail-nav" popover aria-label="Navegación principal">
 {{if .User.Ready}}<a href="/" {{if eq .Nav "home"}}aria-current="page"{{end}}>Inicio</a>
 <a href="/historial" {{if eq .Nav "history"}}aria-current="page"{{end}}>Historial</a>
+<a href="/pase-de-batallax" {{if eq .Nav "battle-pass"}}aria-current="page"{{end}}>Pase de BatallaX</a>
 {{if .CanViewCollections}}<a href="/cobranzas" data-tour="nav-collections" {{if eq .Nav "collections"}}aria-current="page"{{end}}>Cobranzas</a>{{end}}
 {{if .User.IsAdmin}}<a href="/catalogo" data-tour="nav-catalog" {{if eq .Nav "maintenance"}}aria-current="page"{{end}}>Catálogo</a>
 <a href="/usuarios" data-tour="nav-team" {{if eq .Nav "users"}}aria-current="page"{{end}}>Equipo</a>
