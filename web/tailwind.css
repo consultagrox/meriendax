@@ -1063,3 +1063,6 @@
 .edit-sections.page-tabs > .page-tablist { margin-bottom: .75rem; }
 .edit-sections.page-tabs > section + section { margin-top: 0; padding-top: 0; border-top: 0; }
 .page-tabs > .team-section > .team-list:first-child { border-top: 0; }
+.design-anchor { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: .375rem .75rem; }
+.design-anchor .design-label { font-size: .875rem; font-weight: 600; color: var(--color-ink); }
+.design-anchor .design-choice { min-width: min(100%, 24rem); }

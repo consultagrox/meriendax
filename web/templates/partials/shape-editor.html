@@ -1,5 +1,11 @@
 {{define "shape-editor"}}<div class="shape-editor" x-data="shapeEditor" :class="{'is-drawing': drawing}">
 <input type="hidden" name="design" value="{{.}}" x-ref="design" :value="json">
+<div class="design-anchor" x-show="drawing"><span class="design-label">Va en</span><div class="design-choice" role="radiogroup" aria-label="Va en">
+<label><input type="radio" name="design_anchor" value="head" x-model="design.anchor"><span>Cabeza</span></label>
+<label><input type="radio" name="design_anchor" value="torso" x-model="design.anchor"><span>Pecho</span></label>
+<label><input type="radio" name="design_anchor" value="waist" x-model="design.anchor"><span>Cintura</span></label>
+<label><input type="radio" name="design_anchor" value="feet" x-model="design.anchor"><span>Pies</span></label>
+</div></div>
 <div class="designer-stage">
 <div class="designer-tools" role="toolbar" aria-label="Agregar forma" x-show="drawing">
 <button type="button" @click="add('ellipse')" :disabled="design.shapes.length >= 64" title="Elipse"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="6.5"/></svg><span>Elipse</span></button>
@@ -52,12 +58,6 @@
 </fieldset></template>
 <fieldset class="design-group">
 <legend>Todo el dibujo</legend>
-<div class="design-row"><span class="design-label">Va en</span><div class="design-choice" role="radiogroup" aria-label="Va en">
-<label><input type="radio" name="design_anchor" value="head" x-model="design.anchor"><span>Cabeza</span></label>
-<label><input type="radio" name="design_anchor" value="torso" x-model="design.anchor"><span>Pecho</span></label>
-<label><input type="radio" name="design_anchor" value="waist" x-model="design.anchor"><span>Cintura</span></label>
-<label><input type="radio" name="design_anchor" value="feet" x-model="design.anchor"><span>Pies</span></label>
-</div></div>
 <div class="design-row"><span class="design-label">Capa</span><div class="design-choice" role="radiogroup" aria-label="Capa">
 <label><input type="radio" name="design_layer" value="front" x-model="design.layer"><span>Delante</span></label>
 <label><input type="radio" name="design_layer" value="back" x-model="design.layer"><span>Detrás</span></label>
