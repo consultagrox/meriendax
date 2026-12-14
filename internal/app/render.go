@@ -234,6 +234,7 @@ var templateFuncs = template.FuncMap{
 		return v
 	},
 	// dict arma un mapa para pasar varios valores a una plantilla parcial.
+	"shapeName": shapeName,
 	"dict": func(kv ...any) (map[string]any, error) {
 		if len(kv)%2 != 0 {
 			return nil, fmt.Errorf("dict necesita pares clave/valor")

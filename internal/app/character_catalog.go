@@ -14,6 +14,20 @@ const configurationPath = "/ajustes/configuracion"
 var hairShapes = []string{"corto", "largo", "rizado", "cresta", "rapado", "cola", "trenzas", "afro"}
 var accessoryShapes = []string{"ninguno", "anteojos", "gorro", "moño", "vincha", "corona", "auriculares", "estrella"}
 
+// shapeNames da el nombre visible de cada forma base del catálogo.
+var shapeNames = map[string]string{
+	"corto": "Corto", "largo": "Largo", "rizado": "Rizado", "cresta": "Cresta", "rapado": "Sin cabello",
+	"cola": "Cola", "trenzas": "Trenzas", "afro": "Afro", "ninguno": "Ninguno", "anteojos": "Anteojos",
+	"gorro": "Gorro", "moño": "Moño", "vincha": "Vincha", "corona": "Corona", "auriculares": "Auriculares", "estrella": "Estrella",
+}
+
+func shapeName(shape string) string {
+	if name, ok := shapeNames[shape]; ok {
+		return name
+	}
+	return shape
+}
+
 type characterItem struct {
 	ID             int64  `db:"id" json:"id"`
 	Kind           string `db:"kind" json:"kind"`

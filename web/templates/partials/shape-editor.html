@@ -1,20 +1,79 @@
-{{define "shape-editor"}}<details class="shape-editor" data-shape-editor><summary>Editor de formas</summary>
-<input type="hidden" name="design" value="{{.}}">
-<div class="shape-palette" aria-label="Agregar forma"><button type="button" data-add-shape="ellipse">Elipse</button><button type="button" data-add-shape="rect">Rectángulo</button><button type="button" data-add-shape="triangle">Triángulo</button><button type="button" data-add-shape="diamond">Rombo</button><button type="button" data-add-shape="star">Estrella</button><button type="button" data-add-shape="arc">Arco</button><button type="button" data-add-shape="line">Línea</button></div>
-<div class="shape-editor-layout"><div class="designer-canvas" tabindex="0" role="group" aria-label="Lienzo de formas" data-design-canvas></div>
-<div class="design-controls"><div class="design-control-grid"><label>Anclaje<select data-picker data-design-prop="anchor"><option value="head">Cabeza</option><option value="torso">Torso</option></select></label><label>Capa<select data-picker data-design-prop="layer"><option value="front">Delante</option><option value="back">Detrás</option></select></label></div>
-<details><summary>Transformar conjunto</summary><div class="design-control-grid">
-<label>Posición X<input type="number" data-design-prop="x" min="-100" max="100" step="0.1"></label><label>Posición Y<input type="number" data-design-prop="y" min="-100" max="100" step="0.1"></label>
-<label>Escala horizontal<input type="number" data-design-prop="scale_x" min="0.1" max="5" step="0.1"></label><label>Escala vertical<input type="number" data-design-prop="scale_y" min="0.1" max="5" step="0.1"></label>
-<label>Rotación<input type="number" data-design-prop="rotation" min="-180" max="180" step="1"></label><label>Inclinación X<input type="number" data-design-prop="skew_x" min="-75" max="75" step="1"></label><label>Inclinación Y<input type="number" data-design-prop="skew_y" min="-75" max="75" step="1"></label>
-<label class="design-check"><input type="checkbox" data-design-prop="mirror_x">Espejar horizontal</label><label class="design-check"><input type="checkbox" data-design-prop="mirror_y">Espejar vertical</label></div></details>
-<label>Forma seleccionada<select data-picker data-shape-selection aria-label="Forma seleccionada"></select></label>
-<div class="toolbar"><button type="button" data-shape-action="duplicate">Duplicar</button><button type="button" data-shape-action="back">Bajar capa</button><button type="button" data-shape-action="front">Subir capa</button><button type="button" data-shape-action="delete">Quitar forma</button></div>
-<div class="design-control-grid" data-shape-properties>
-<label>Posición X<input type="number" data-shape-prop="x" min="-100" max="100" step="0.1"></label><label>Posición Y<input type="number" data-shape-prop="y" min="-100" max="100" step="0.1"></label>
-<label>Ancho<input type="number" data-shape-prop="width" min="0.1" max="100" step="0.1"></label><label>Alto<input type="number" data-shape-prop="height" min="0.1" max="100" step="0.1"></label>
-<label>Rotación<input type="number" data-shape-prop="rotation" min="-180" max="180" step="1"></label><label>Inclinación X<input type="number" data-shape-prop="skew_x" min="-75" max="75" step="1"></label><label>Inclinación Y<input type="number" data-shape-prop="skew_y" min="-75" max="75" step="1"></label><label>Redondeo<input type="number" data-shape-prop="radius" min="0" max="50" step="0.1"></label>
-<label class="design-check"><input type="checkbox" data-shape-prop="mirror_x">Espejar horizontal</label><label class="design-check"><input type="checkbox" data-shape-prop="mirror_y">Espejar vertical</label>
-<label>Relleno<select data-picker data-paint-mode="fill"><option value="primary">Color personalizable</option><option value="fixed">Color fijo</option><option value="none">Sin relleno</option></select></label><label>Color de relleno<input type="color" data-paint-color="fill" value="#222222"></label>
-<label>Borde<select data-picker data-paint-mode="stroke"><option value="none">Sin borde</option><option value="primary">Color personalizable</option><option value="fixed">Color fijo</option></select></label><label>Color de borde<input type="color" data-paint-color="stroke" value="#222222"></label><label>Grosor del borde<input type="number" data-shape-prop="stroke_width" min="0" max="10" step="0.1"></label>
-</div><p data-design-status role="status"></p></div></div></details>{{end}}
+{{define "shape-editor"}}<div class="shape-editor" x-data="shapeEditor" :class="{'is-drawing': drawing}">
+<input type="hidden" name="design" value="{{.}}" x-ref="design" :value="json">
+<div class="designer-stage">
+<div class="designer-tools" role="toolbar" aria-label="Agregar forma" x-show="drawing">
+<button type="button" @click="add('ellipse')" :disabled="design.shapes.length >= 64" title="Elipse"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="6.5"/></svg><span>Elipse</span></button>
+<button type="button" @click="add('rect')" :disabled="design.shapes.length >= 64" title="Rectángulo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6.5" width="16" height="11" rx="1.5"/></svg><span>Rectángulo</span></button>
+<button type="button" @click="add('triangle')" :disabled="design.shapes.length >= 64" title="Triángulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5 20.5 19h-17Z"/></svg><span>Triángulo</span></button>
+<button type="button" @click="add('diamond')" :disabled="design.shapes.length >= 64" title="Rombo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 20 12l-8 8.5L4 12Z"/></svg><span>Rombo</span></button>
+<button type="button" @click="add('star')" :disabled="design.shapes.length >= 64" title="Estrella"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.6 6 .6-4.5 4 1.3 6L12 16.6l-5.4 3.1 1.3-6-4.5-4 6-.6Z"/></svg><span>Estrella</span></button>
+<button type="button" @click="add('arc')" :disabled="design.shapes.length >= 64" title="Arco"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 18C5 8 19 8 20.5 18 16 13 8 13 3.5 18Z"/></svg><span>Arco</span></button>
+<button type="button" @click="add('line')" :disabled="design.shapes.length >= 64" title="Línea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5" class="stroke-only"/></svg><span>Línea</span></button>
+</div>
+<div class="designer-canvas" tabindex="0" role="group" aria-label="Lienzo de formas" x-ref="canvas" x-effect="paint()" @pointerdown="pointerDown($event)" @pointermove="pointerMove($event)" @pointerup="drop()" @pointercancel="drop()" @lostpointercapture="drop()" @keydown="key($event)"></div>
+<div class="designer-inset" x-ref="inset" aria-hidden="true"></div>
+</div>
+<div class="design-controls" x-show="drawing">
+<div class="design-layers" role="listbox" aria-label="Formas"><template x-for="(item, i) in design.shapes" :key="i"><button type="button" role="option" class="design-layer" :aria-selected="i === selected" @click="selected = i"><svg viewBox="0 0 24 24" aria-hidden="true"><use :href="'#shape-icon-' + item.type"></use></svg><span x-text="(i + 1) + '. ' + names[item.type]"></span></button></template></div>
+<div class="design-actions">
+<button type="button" class="icon-button" @click="undo()" :disabled="!history.length" title="Deshacer" aria-label="Deshacer"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 5 3.5 9l4 4"/><path d="M4 9h7.5a5 5 0 0 1 0 10H9"/></svg></button>
+<button type="button" class="icon-button" @click="duplicate()" :disabled="!current || design.shapes.length >= 64" title="Duplicar" aria-label="Duplicar"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M13 4.5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h.5"/></svg></button>
+<button type="button" class="icon-button" @click="move(1)" :disabled="selected >= design.shapes.length - 1" title="Traer adelante" aria-label="Traer adelante"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5"/></svg></button>
+<button type="button" class="icon-button" @click="move(-1)" :disabled="selected <= 0" title="Llevar atrás" aria-label="Llevar atrás"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button>
+<button type="button" class="icon-button danger" @click="remove()" :disabled="!current" title="Quitar forma" aria-label="Quitar forma"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg></button>
+</div>
+<template x-if="current"><fieldset class="design-group">
+<legend>Forma elegida</legend>
+<div class="design-row"><span class="design-label">Relleno</span><div class="segmented" role="radiogroup" aria-label="Relleno">
+<label><input type="radio" name="fill_mode" value="primary" x-model="fillMode"><span>A elección</span></label>
+<label><input type="radio" name="fill_mode" value="fixed" x-model="fillMode"><span>Fijo</span></label>
+<label><input type="radio" name="fill_mode" value="none" x-model="fillMode"><span>Ninguno</span></label>
+</div><input type="color" class="swatch" x-show="fillMode === 'fixed'" x-model="fillColor" aria-label="Color de relleno"></div>
+<div class="design-row"><span class="design-label">Borde</span><div class="segmented" role="radiogroup" aria-label="Borde">
+<label><input type="radio" name="stroke_mode" value="none" x-model="strokeMode"><span>Ninguno</span></label>
+<label><input type="radio" name="stroke_mode" value="primary" x-model="strokeMode"><span>A elección</span></label>
+<label><input type="radio" name="stroke_mode" value="fixed" x-model="strokeMode"><span>Fijo</span></label>
+</div><input type="color" class="swatch" x-show="strokeMode === 'fixed'" x-model="strokeColor" aria-label="Color de borde"></div>
+<label class="design-slider" x-show="strokeMode !== 'none'">Grosor del borde<input type="range" x-model.number="current.stroke_width" min="0" max="10" step="0.5"></label>
+<label class="design-slider">Ancho<input type="range" x-model.number="current.width" min="0.5" max="100" step="0.5"></label>
+<label class="design-slider">Alto<input type="range" x-model.number="current.height" min="0.5" max="100" step="0.5"></label>
+<label class="design-slider">Giro<input type="range" x-model.number="current.rotation" min="-180" max="180" step="1"></label>
+<label class="design-slider" x-show="current.type === 'rect'">Esquinas redondeadas<input type="range" x-model.number="current.radius" min="0" max="50" step="0.5"></label>
+<details class="design-more"><summary>Más ajustes</summary>
+<div class="design-grid">
+<label>Posición X<input type="number" x-model.number="current.x" min="-100" max="100" step="0.5"></label>
+<label>Posición Y<input type="number" x-model.number="current.y" min="-100" max="100" step="0.5"></label>
+<label>Inclinación X<input type="number" x-model.number="current.skew_x" min="-75" max="75" step="1"></label>
+<label>Inclinación Y<input type="number" x-model.number="current.skew_y" min="-75" max="75" step="1"></label>
+<label class="design-check"><input type="checkbox" x-model="current.mirror_x">Espejar horizontal</label>
+<label class="design-check"><input type="checkbox" x-model="current.mirror_y">Espejar vertical</label>
+</div>
+</details>
+</fieldset></template>
+<fieldset class="design-group">
+<legend>Todo el dibujo</legend>
+<div class="design-row"><span class="design-label">Va en</span><div class="segmented" role="radiogroup" aria-label="Va en">
+<label><input type="radio" name="design_anchor" value="head" x-model="design.anchor"><span>Cabeza</span></label>
+<label><input type="radio" name="design_anchor" value="torso" x-model="design.anchor"><span>Cuerpo</span></label>
+</div></div>
+<div class="design-row"><span class="design-label">Capa</span><div class="segmented" role="radiogroup" aria-label="Capa">
+<label><input type="radio" name="design_layer" value="front" x-model="design.layer"><span>Delante</span></label>
+<label><input type="radio" name="design_layer" value="back" x-model="design.layer"><span>Detrás</span></label>
+</div></div>
+<details class="design-more"><summary>Más ajustes</summary>
+<div class="design-grid">
+<label>Tamaño horizontal<input type="number" x-model.number="design.scale_x" min="0.1" max="5" step="0.1"></label>
+<label>Tamaño vertical<input type="number" x-model.number="design.scale_y" min="0.1" max="5" step="0.1"></label>
+<label>Posición X<input type="number" x-model.number="design.x" min="-100" max="100" step="0.5"></label>
+<label>Posición Y<input type="number" x-model.number="design.y" min="-100" max="100" step="0.5"></label>
+<label>Giro<input type="number" x-model.number="design.rotation" min="-180" max="180" step="1"></label>
+<label>Inclinación X<input type="number" x-model.number="design.skew_x" min="-75" max="75" step="1"></label>
+<label>Inclinación Y<input type="number" x-model.number="design.skew_y" min="-75" max="75" step="1"></label>
+<label class="design-check"><input type="checkbox" x-model="design.mirror_x">Espejar horizontal</label>
+<label class="design-check"><input type="checkbox" x-model="design.mirror_y">Espejar vertical</label>
+</div>
+</details>
+</fieldset>
+<p class="design-error" role="alert" x-show="error" x-text="error"></p>
+</div>
+</div>{{end}}

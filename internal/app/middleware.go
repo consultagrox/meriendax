@@ -12,7 +12,7 @@ import (
 // Tamaño máximo de un cuerpo POST: foto de 3 MB más los campos del formulario.
 const maxBodyBytes = 4 << 20
 
-const csp = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+const csp = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self' 'unsafe-eval'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 
 func securityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
