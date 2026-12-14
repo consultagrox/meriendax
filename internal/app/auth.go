@@ -120,7 +120,7 @@ func (s *Server) startUserSession(w http.ResponseWriter, r *http.Request, id int
 	sess.Long = !isAdmin
 	s.setSessionCookie(w, r, sess.token, sess.idle())
 	var incomplete bool
-	if err := s.DB.GetContext(r.Context(), &incomplete, "SELECT nickname='' OR payment_alias='' FROM users WHERE id=?", id); err != nil {
+	if err := s.DB.GetContext(r.Context(), &incomplete, "SELECT nickname='' FROM users WHERE id=?", id); err != nil {
 		return err
 	}
 	if mustChange || incomplete {

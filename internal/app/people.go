@@ -128,15 +128,8 @@ func (s *Server) changeUsername(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	u := CurrentUser(r)
-	current := r.PostForm.Get("current_password")
 	err = db.WithTx(r.Context(), s.DB, func(tx *sqlx.Tx) error {
-		var hash string
-		if err := tx.GetContext(r.Context(), &hash, "SELECT password_hash FROM users WHERE id=?", u.ID); err != nil {
-			return err
-		}
-		if len(current) > 72 || bcrypt.CompareHashAndPassword([]byte(hash), []byte(current)) != nil {
-			return Fail("La contraseña actual no es correcta.")
-		}
+
 		var exists int
 		err := tx.GetContext(r.Context(), &exists, "SELECT 1 FROM users WHERE name=? AND id<>?", name, u.ID)
 		if err == nil {

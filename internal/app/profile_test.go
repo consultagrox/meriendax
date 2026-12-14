@@ -10,7 +10,34 @@ import (
 )
 
 func profileForm(name, nickname, alias string) url.Values {
-	return url.Values{"name": {name}, "nickname": {nickname}, "payment_alias": {alias}, "current_password": {"claveSegura1"}}
+	return url.Values{"name": {name}, "nickname": {nickname}, "payment_alias": {alias}}
+}
+
+func TestOptionalAliasAndProfileWithoutPassword(t *testing.T) {
+	a := newTestApp(t)
+	c := a.login("Ana", false)
+	c.get("/cuenta/contrasena")
+	form := url.Values{"name": {"Ana2"}, "nickname": {"Anita"}}
+	mustContain(t, c.follow(c.post("/cuenta/perfil", form)).Body, "Datos de cuenta guardados.")
+	if c.get("/").Code != http.StatusOK {
+		t.Fatal("un alias vacío bloquea el acceso")
+	}
+	other := a.newClient()
+	if res := other.post("/ingresar", url.Values{"name": {"Ana2"}, "password": {"claveSegura1"}}); res.Location != "/" {
+		t.Fatal("un alias vacío obliga a completar el perfil al ingresar")
+	}
+	form.Set("payment_alias", "ana@example.com")
+	c.get("/cuenta/contrasena")
+	c.post("/cuenta/perfil", form)
+	form.Set("payment_alias", "")
+	c.post("/cuenta/perfil", form)
+	var alias string
+	if err := a.S.DB.Get(&alias, "SELECT payment_alias FROM users WHERE name='Ana2'"); err != nil || alias != "" {
+		t.Fatal("no se pudo borrar el alias", err)
+	}
+	admin := a.login("Admin", true)
+	admin.get("/usuarios")
+	mustContain(t, admin.follow(admin.post("/usuarios", url.Values{"name": {"Nueva"}, "nickname": {"Apodo"}})).Body, "Cambios guardados.")
 }
 
 func TestExistingAccountCompletesProfile(t *testing.T) {
@@ -40,7 +67,7 @@ func TestExistingAccountCompletesProfile(t *testing.T) {
 		t.Fatal("el perfil bloquea los recursos del formulario")
 	}
 	page = c.follow(c.post("/recepciones", url.Values{"venue_id": {"1"}}))
-	mustContain(t, page.Body, "Completá tu apodo y alias")
+	mustContain(t, page.Body, "Completá tu apodo")
 	c.get("/cuenta/contrasena")
 	form := profileForm("LoginAna2", "Ana de la Chipa", "ana.pagos+py@example.com")
 	form.Set("user_id", itoa(collector))
@@ -92,8 +119,8 @@ func TestProfileValidationAndPermissions(t *testing.T) {
 	for _, bad := range []struct{ field, value, message string }{
 		{"name", "Ana Pérez", "sin espacios"}, {"name", "Beto", "Ese nombre ya está en el equipo"},
 		{"nickname", " ", "Apodo"}, {"nickname", "Ana\nPérez", "caracteres no válidos"}, {"nickname", strings.Repeat("ñ", 81), "80 caracteres"},
-		{"payment_alias", "", "Alias para recibir pagos"}, {"payment_alias", strings.Repeat("a", 121), "120 caracteres"}, {"payment_alias", "pay\x00@example.com", "caracteres no válidos"},
-		{"current_password", "incorrecta", "La contraseña actual no es correcta"}, {"csrf", "inválido", "La sesión del formulario venció"},
+		{"payment_alias", strings.Repeat("a", 121), "120 caracteres"}, {"payment_alias", "pay\x00@example.com", "caracteres no válidos"},
+		{"csrf", "inválido", "La sesión del formulario venció"},
 	} {
 		c.get("/cuenta/contrasena")
 		form := profileForm("Ana", "Apodo nuevo", "0981123456")
@@ -106,7 +133,7 @@ func TestProfileValidationAndPermissions(t *testing.T) {
 	if nick != "Ana" {
 		t.Fatal("un formulario inválido alteró los datos")
 	}
-	for _, alias := range []string{"1234567", "0981123456", "CI-1234567", "correo+pagos@example.com"} {
+	for _, alias := range []string{"", "1234567", "0981123456", "CI-1234567", "correo+pagos@example.com"} {
 		c.get("/cuenta/contrasena")
 		mustContain(t, c.follow(c.post("/cuenta/perfil", profileForm("Ana", "Ana Pérez 💜", alias))).Body, "Datos de cuenta guardados.")
 	}
@@ -139,7 +166,7 @@ func TestCreateAndAdministerProfile(t *testing.T) {
 	admin.get("/usuarios")
 	admin.post("/usuarios/"+itoa(id)+"/perfil", url.Values{"nickname": {"Pepito"}, "payment_alias": {"CI1234"}})
 	mustContain(t, c.get("/").Body, "Hola, Pepito")
-	for _, field := range []string{"nickname", "payment_alias"} {
+	for _, field := range []string{"nickname"} {
 		form := url.Values{"name": {"Otro"}, "nickname": {"Otro"}, "payment_alias": {"98765"}}
 		form.Del(field)
 		page = admin.follow(admin.post("/usuarios", form))

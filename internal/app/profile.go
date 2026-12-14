@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/jmoiron/sqlx"
-	"golang.org/x/crypto/bcrypt"
 	"meriendax/internal/db"
 )
 
@@ -16,7 +15,7 @@ func (u User) DisplayName() string {
 	return u.Name
 }
 func (u User) ProfileIncomplete() bool {
-	return strings.TrimSpace(u.Nickname) == "" || strings.TrimSpace(u.PaymentAlias) == ""
+	return strings.TrimSpace(u.Nickname) == ""
 }
 func (u User) Ready() bool          { return !u.MustChange && !u.ProfileIncomplete() }
 func (u User) ValidLoginName() bool { return ValidUsername(u.Name) }
@@ -26,7 +25,7 @@ func profileFields(r *http.Request) (string, string, error) {
 	if err != nil {
 		return "", "", err
 	}
-	alias, err := FormText(r, "payment_alias", 120, true)
+	alias, err := FormText(r, "payment_alias", 120, false)
 	return nickname, alias, err
 }
 
@@ -48,15 +47,8 @@ func (s *Server) saveProfile(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	current := r.PostForm.Get("current_password")
 	err = db.WithTx(r.Context(), s.DB, func(tx *sqlx.Tx) error {
-		var hash string
-		if err := tx.GetContext(r.Context(), &hash, "SELECT password_hash FROM users WHERE id=?", u.ID); err != nil {
-			return err
-		}
-		if len(current) > 72 || bcrypt.CompareHashAndPassword([]byte(hash), []byte(current)) != nil {
-			return Fail("La contraseña actual no es correcta.")
-		}
+
 		var exists bool
 		if err := tx.GetContext(r.Context(), &exists, "SELECT EXISTS(SELECT 1 FROM users WHERE name=? AND id<>?)", name, u.ID); err != nil {
 			return err

@@ -25,7 +25,7 @@ func TestChangeOwnUsername(t *testing.T) {
 				t.Fatal("la cuenta no muestra el formulario de nombre")
 			}
 			page := c.follow(c.post("/cuenta/nombre", url.Values{
-				"name": {"José123"}, "current_password": {"claveSegura1"}, "user_id": {itoa(otherID)},
+				"name": {"José123"}, "user_id": {itoa(otherID)},
 			}))
 			if !strings.Contains(page.Body, "Nombre de usuario cambiado.") || !strings.Contains(page.Body, "José123") {
 				t.Fatal("no se actualizó el nombre en la cuenta y su sesión")
@@ -58,8 +58,6 @@ func TestChangeOwnUsernameValidation(t *testing.T) {
 		{"", "claveSegura1", "Completá"},
 		{strings.Repeat("a", 81), "claveSegura1", "admite hasta"},
 		{"beto", "claveSegura1", "Ese nombre ya está en el equipo."},
-		{"Ana2", "incorrecta", "La contraseña actual no es correcta."},
-		{"Ana2", "", "La contraseña actual no es correcta."},
 	} {
 		c.get("/cuenta/contrasena")
 		page := c.follow(c.post("/cuenta/nombre", url.Values{"name": {tc.name}, "current_password": {tc.password}}))

@@ -73,7 +73,7 @@ func (s *Server) withUser(next http.Handler) http.Handler {
 			if r.Method == http.MethodGet || r.Method == http.MethodHead {
 				redirect(w, r, "/cuenta/contrasena")
 			} else {
-				s.fail(w, r, &UserError{Message: "Completá tu apodo y alias para recibir pagos para continuar.", Back: "/cuenta/contrasena"})
+				s.fail(w, r, &UserError{Message: "Completá tu apodo para continuar.", Back: "/cuenta/contrasena"})
 			}
 			return
 		}
