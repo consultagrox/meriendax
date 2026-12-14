@@ -933,31 +933,43 @@ document.addEventListener('keydown', event => {
 });
 addEventListener('resize', () => { const root = document.getElementById('tour'); if (root && !root.hidden) showStep(); });
 
-// Mi cuenta en pestañas: se abre la del enlace (#personaje) o la del último formulario enviado.
+// Pestañas de página: <div x-data="tabs"> con botones [role=tab][data-tab] y paneles [data-panel] con el mismo nombre.
+// Se abre la pestaña del enlace (#nombre) o la del último formulario enviado; con data-tabs-local
+// (por ejemplo, dentro de una ventana) no se toca la dirección ni se recuerda. Los paneles se ocultan con
+// el atributo hidden (htmx restaura el style de los elementos con el mismo id al cambiar de página).
 document.addEventListener('alpine:init', () => {
-  const KEY = 'cuenta-tab', TABS = ['datos', 'contrasena', 'personaje', 'huella'];
-  window.Alpine.data('accountTabs', () => ({
-    tab: 'datos',
+  window.Alpine.data('tabs', () => ({
+    current: '',
+    local: false,
     init() {
+      this.local = 'tabsLocal' in this.$root.dataset;
+      const key = 'tab:' + location.pathname;
       let saved = '';
-      try { saved = sessionStorage.getItem(KEY) || ''; sessionStorage.removeItem(KEY); } catch { /* sin almacenamiento */ }
-      const wanted = location.hash.slice(1) || saved;
-      if (TABS.includes(wanted) && this.available(wanted)) this.tab = wanted;
+      if (!this.local) try { saved = sessionStorage.getItem(key) || ''; sessionStorage.removeItem(key); } catch { /* sin almacenamiento */ }
+      for (const b of this.buttons()) {
+        b.addEventListener('click', () => this.open(b.dataset.tab, true));
+        b.addEventListener('keydown', e => this.arrows(e));
+      }
+      if (!this.local) this.$root.addEventListener('submit', () => { try { sessionStorage.setItem(key, this.current); } catch { /* sin almacenamiento */ } });
+      const wanted = this.local ? '' : [location.hash.slice(1), saved].find(name => this.usable(name));
+      this.open(wanted || this.buttons().find(b => !b.hidden)?.dataset.tab, false);
     },
-    available(name) { const b = this.$root.querySelector(`#tab-${name}`); return b && !b.hidden; },
-    open(name) {
-      this.tab = name;
-      history.replaceState(history.state, '', `${location.pathname}${location.search}#${name}`);
+    buttons() { return [...this.$root.querySelectorAll(':scope > [role=tablist] [role=tab]')]; },
+    usable(name) { return !!name && this.buttons().some(b => b.dataset.tab === name && !b.hidden); },
+    open(name, push) {
+      if (!name) return;
+      this.current = name;
+      for (const b of this.buttons()) { const on = b.dataset.tab === name; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }
+      for (const p of this.$root.querySelectorAll(':scope > [data-panel]')) p.hidden = p.dataset.panel !== name;
+      if (push && !this.local) history.replaceState(history.state, '', `${location.pathname}${location.search}#${name}`);
     },
     arrows(e) {
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
       e.preventDefault();
-      const tabs = [...this.$root.querySelectorAll('[role=tab]')].filter(b => !b.hidden);
-      const i = tabs.findIndex(b => b.id === `tab-${this.tab}`);
+      const tabs = this.buttons().filter(b => !b.hidden), i = tabs.findIndex(b => b.dataset.tab === this.current);
       const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-      this.open(tabs[next].id.slice(4));
+      this.open(tabs[next].dataset.tab, true);
       tabs[next].focus();
     },
-    remember() { try { sessionStorage.setItem(KEY, this.tab); } catch { /* sin almacenamiento */ } },
   }));
 });

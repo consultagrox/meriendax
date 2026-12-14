@@ -1051,11 +1051,15 @@
 .wardrobe-color { display: flex; align-items: center; justify-content: center; gap: .375rem; margin: 0; font-size: .8125rem; font-weight: 600; cursor: pointer; }
 .wardrobe-color[hidden] { display: none; }
 @media (max-width: 699px) { .wardrobe-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; } }
-/* Mi cuenta: pestañas con el mismo aspecto que las de Historial y Cobranzas. */
-.account-tablist { margin-bottom: 1rem; }
-.account-tablist button { min-height: 0; padding: .4375rem .875rem; border: 0; border-radius: 6px; background: none; box-shadow: none; color: var(--color-ink-muted); font-weight: 600; font-size: .9375rem; white-space: nowrap; }
-.account-tablist button:hover { color: var(--color-ink); background: rgb(255 255 255 / .55); }
-.account-tablist button[aria-selected="true"] { background: #fff; color: var(--color-ink); box-shadow: 0 1px 2px rgb(30 42 74 / .12); }
-.account-tablist button[hidden] { display: none; }
-.account-tabs > [role="tabpanel"] { margin-top: 0; }
-@media (max-width: 599px) { .account-tablist { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .account-tablist button { flex: 1 0 auto; } }
+/* Pestañas de página (componente Alpine "tabs"): mismo aspecto que las de Historial y Cobranzas. */
+.page-tablist { margin-bottom: 1rem; }
+.page-tablist button { min-height: 0; padding: .4375rem .875rem; border: 0; border-radius: 6px; background: none; box-shadow: none; color: var(--color-ink-muted); font-weight: 600; font-size: .9375rem; white-space: nowrap; }
+.page-tablist button:hover { color: var(--color-ink); background: rgb(255 255 255 / .55); }
+.page-tablist button[aria-selected="true"] { background: #fff; color: var(--color-ink); box-shadow: 0 1px 2px rgb(30 42 74 / .12); }
+.page-tablist button[hidden] { display: none; }
+.page-tabs > [role="tabpanel"] { margin-top: 0; }
+@media (max-width: 599px) { .page-tablist { display: flex; flex-wrap: wrap; } .page-tablist button { flex: 1 0 auto; } }
+.page-tablist .count { margin-left: .25rem; font-variant-numeric: tabular-nums; color: var(--color-ink-muted); font-weight: 600; }
+.edit-sections.page-tabs > .page-tablist { margin-bottom: .75rem; }
+.edit-sections.page-tabs > section + section { margin-top: 0; padding-top: 0; border-top: 0; }
+.page-tabs > .team-section > .team-list:first-child { border-top: 0; }
