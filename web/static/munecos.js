@@ -148,7 +148,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
   const chats = [['¡{otro}, convidame!', 'Ni en sueños, {otro}'], ['{otro}, ¿bajaste de peso?', 'Sí, se me cayó una miga'], ['¿Viste lo que pidió {otro3}?', 'Lo vi... y me lo comí'], ['{otro}, tenés algo en la cara', 'Es el postre de ayer'],
     ['¿Me convidás?', 'Ni en sueños'], ['¿Viste el pedido de hoy?', 'Lo vi, lo pedí y lo comí'], ['¿Hacemos dieta juntos?', 'Dale, después de la merienda'], ['¿Pedimos para compartir?', 'Compartir es pedir dos'], ['¿Quién paga hoy?', 'El último que llega a la medialuna'], ['Te veo cambiado', 'Es la luz... y los bollos'], ['¿Corremos una carrera?', 'Solo si la meta es la panadería'], ['¿Cuántas comiste?', 'Contando esta... ¿o sin contar esta?']];
 
-  let Z = 1, zoomBox = null, closeup = null;
+  let Z = 1, closeup = null;
   let pen = null, board = null, penW = -1, PW = 0, tomatoT = 240, tomatoes = 0;
   let gen = 0, root, stage, btn, me = 0, ws = [], K = .6, visible = false, running = false, refreshTimer = 0, lastFetch = 0;
   const others = w => ws.filter(o => o !== w).map(o => o.name);
@@ -297,8 +297,8 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
       w.lastTap = now;
       poke(w);
     });
-    // Con Ctrl (o el pellizco del touchpad) sobre un muñeco se agranda o achica la franja.
-    el.addEventListener('wheel', e => { if (!visible || !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); setZoom(Z * Math.exp(-e.deltaY * .004), true); }, { passive: false });
+    // La ruedita (o el pellizco del touchpad) sobre un muñeco agranda o achica la franja.
+    el.addEventListener('wheel', e => { if (!visible) return; e.preventDefault(); setZoom(Z * Math.exp(-Math.max(-40, Math.min(40, e.deltaY)) * .004), true); }, { passive: false });
     rebuild(w);
     return w;
   }
@@ -324,7 +324,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     render(w);
   }
   function fitScale() {
-    SW = stage.clientWidth; BW = (btn ? btn.offsetWidth + 24 : 4) + (zoomBox ? zoomBox.offsetWidth + 6 : 0);
+    SW = stage.clientWidth; BW = btn ? btn.offsetWidth + 24 : 4;
     const maxS = ws.reduce((m, w) => Math.max(m, w.s), 0);
     const avail = stage.clientHeight - parseFloat(getComputedStyle(stage).paddingBottom || 0) - 30;
     // Más chicos que el alto disponible, para que no se encimen.
@@ -864,24 +864,16 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     svg.replaceChildren(group, ...hands);
   }
 
-  // Tamaño de la franja elegido por la persona: se guarda en cada dispositivo.
+  // Tamaño de la franja elegido con la ruedita o pellizcando: se guarda en cada dispositivo.
   function setZoom(z, save) {
     const per = stage && stage.clientHeight > 40 ? stage.clientHeight / Z : 152;
     const max = Math.max(1.2, Math.min(2.2, innerHeight * .45 / per));
     const next = Math.round(Math.max(.6, Math.min(max, z)) * 100) / 100;
-    if (zoomBox) { zoomBox.querySelector('[data-z="-1"]').disabled = next <= .6; zoomBox.querySelector('[data-z="1"]').disabled = next >= max - .005; }
     if (next === Z) return;
     Z = next;
     document.documentElement.style.setProperty('--munecos-z', String(Z));
     if (save) try { localStorage.setItem(KEY_Z, String(Z)); } catch { /* sin almacenamiento */ }
     if (stage && visible) { fitScale(); paintPen(stage.clientWidth, true); if (!running) ws.forEach(render); }
-  }
-  function zoomControls() {
-    zoomBox = document.createElement('div');
-    zoomBox.className = 'munecos-zoom';
-    zoomBox.innerHTML = '<button type="button" data-z="-1" aria-label="Achicar muñecos" title="Achicar muñecos">−</button><button type="button" data-z="1" aria-label="Agrandar muñecos" title="Agrandar muñecos">+</button>';
-    zoomBox.addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (b) setZoom(Z * (b.dataset.z === '1' ? 1.2 : 1 / 1.2), true); });
-    root.appendChild(zoomBox);
   }
 
   // Vista de cerca: doble toque sobre un muñeco lo muestra grande, en vivo (el dibujo es el mismo, con <use>).
@@ -935,7 +927,6 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     document.documentElement.classList.add('has-munecos');
     btn.hidden = false;
     btn.addEventListener('click', () => { setVisible(!visible, true); peek(1600); });
-    zoomControls();
     let z = 1;
     try { z = Number(localStorage.getItem(KEY_Z)) || 1; } catch { /* sin almacenamiento */ }
     setZoom(z, false);
