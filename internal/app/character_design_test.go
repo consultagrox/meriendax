@@ -1,10 +1,17 @@
 package app
 
 import (
+	"bytes"
+	"encoding/base64"
 	"encoding/json"
+	"image"
+	"image/color"
+	"image/png"
 	"net/url"
 	"strings"
 	"testing"
+
+	"golang.org/x/image/webp"
 )
 
 func testDesign(anchor string) string {
@@ -140,5 +147,93 @@ func TestMigrateLegacyAccessory(t *testing.T) {
 	var shape, color string
 	if err := dst.S.DB.QueryRow("SELECT shape,color FROM user_accessories").Scan(&shape, &color); err != nil || shape != "anteojos" || color != "#223344" {
 		t.Fatalf("accesorio anterior perdido: %s %s %v", shape, color, err)
+	}
+}
+
+func TestCharacterDesignImage(t *testing.T) {
+	pngData := func(w, h int) string {
+		img := image.NewNRGBA(image.Rect(0, 0, w, h))
+		img.Set(0, 0, color.NRGBA{R: 200, A: 255})
+		var b bytes.Buffer
+		_ = png.Encode(&b, img)
+		return "data:image/png;base64," + base64.StdEncoding.EncodeToString(b.Bytes())
+	}
+	design := func(img string) string {
+		d := characterDesign{Anchor: "feet", Layer: "front", ScaleX: 1, ScaleY: 1, Shapes: []designShape{{Type: "image", Width: 30, Height: 20, Fill: "none", Stroke: "none", Image: img}}}
+		b, _ := json.Marshal(d)
+		return string(b)
+	}
+	got, err := validateCharacterDesign(design(pngData(40, 20)))
+	if err != nil || !strings.Contains(got, `"image":"data:image/png;base64,`) {
+		t.Fatalf("PNG válido rechazado: %v", err)
+	}
+	gif := "data:image/gif;base64," + base64.StdEncoding.EncodeToString([]byte("GIF89a"))
+	for name, bad := range map[string]string{
+		"GIF":          gif,
+		"base64 roto":  "data:image/png;base64,@@@",
+		"muy grande":   pngData(designImageMax+1, 10),
+		"vacía":        "",
+		"no es imagen": "data:image/png;base64," + base64.StdEncoding.EncodeToString([]byte("<svg onload=alert(1)>")),
+	} {
+		if _, err := validateCharacterDesign(design(bad)); err == nil {
+			t.Fatalf("%s: aceptada", name)
+		}
+	}
+	if _, err := validateCharacterDesign(strings.Replace(testDesign("head"), `"stroke_width":1`, `"stroke_width":1,"image":"`+pngData(4, 4)+`"`, 1)); err == nil {
+		t.Fatal("imagen en una forma que no es imagen: aceptada")
+	}
+}
+
+// testWebP es un WebP de 4×4 con transparencia y perfil de color, tal como lo genera Chrome.
+const testWebP = "data:image/webp;base64,UklGRj4CAABXRUJQVlA4WAoAAAAwAAAAAwAAAwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZBTFBICwAAAAEPMIAREaIDEf0PAFZQOCA8AAAAEAIAnQEqBAAEAAEAGiWoAnRHAGSAfoADYAD+9r4Hdcr4ydvX69pk7f/NF/+NLK85cv+ff/GllecgAAAA"
+
+func TestDesignImageCompression(t *testing.T) {
+	// WebP: se guarda sin el perfil de color y conserva la transparencia.
+	got, err := designImage(testWebP)
+	if err != nil || len(got) >= len(testWebP) {
+		t.Fatalf("webp: %v (%d → %d)", err, len(testWebP), len(got))
+	}
+	raw, _ := base64.StdEncoding.DecodeString(strings.TrimPrefix(got, "data:image/webp;base64,"))
+	if bytes.Contains(raw, []byte("ICCP")) || raw[20]&0x10 == 0 {
+		t.Fatal("webp: quedó el perfil o se perdió la marca de transparencia")
+	}
+	if img, err := webp.Decode(bytes.NewReader(raw)); err != nil {
+		t.Fatal(err)
+	} else if _, _, _, a := img.At(0, 0).RGBA(); a == 0 || a == 0xffff {
+		t.Fatalf("webp: transparencia perdida (alfa %d)", a)
+	}
+	animated := []byte(strings.Clone(string(raw)))
+	animated[20] |= 0x02
+	if _, err := designImage("data:image/webp;base64," + base64.StdEncoding.EncodeToString(animated)); err == nil {
+		t.Fatal("webp animado: aceptado")
+	}
+
+	// PNG con pocos colores: pasa a paleta, pesa menos y la transparencia sigue igual.
+	src := image.NewNRGBA(image.Rect(0, 0, 200, 200))
+	for y := 0; y < 200; y++ {
+		for x := 0; x < 100; x++ {
+			src.Set(x, y, color.NRGBA{R: 20, G: 120, B: 200, A: uint8(40 + y%3*60)})
+		}
+	}
+	var b bytes.Buffer
+	_ = png.Encode(&b, src)
+	in := "data:image/png;base64," + base64.StdEncoding.EncodeToString(b.Bytes())
+	got, err = designImage(in)
+	if err != nil || len(got) >= len(in) {
+		t.Fatalf("png: %v (%d → %d)", err, len(in), len(got))
+	}
+	raw, _ = base64.StdEncoding.DecodeString(strings.TrimPrefix(got, "data:image/png;base64,"))
+	out, err := png.Decode(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := out.(*image.Paletted); !ok {
+		t.Fatalf("png: sin paleta (%T)", out)
+	}
+	for _, p := range [][2]int{{0, 0}, {50, 1}, {99, 2}, {150, 5}} {
+		want := color.NRGBAModel.Convert(src.At(p[0], p[1]))
+		if gotC := color.NRGBAModel.Convert(out.At(p[0], p[1])); gotC != want {
+			t.Fatalf("png: píxel %v cambió: %v → %v", p, want, gotC)
+		}
 	}
 }
