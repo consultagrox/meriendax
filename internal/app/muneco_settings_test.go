@@ -25,7 +25,7 @@ func TestMunecoThresholdSettings(t *testing.T) {
 		t.Fatalf("rangos originales: %v", got)
 	}
 	page := admin.get(munecoSettingsPath)
-	mustContain(t, page.Body, "Tamaño según los artículos del mes", "Nivel 10", "Restaurar originales")
+	mustContain(t, page.Body, "Tamaños", "Nivel 10", "Restaurar originales")
 	if n := strings.Count(page.Body, "data-muneco-level="); n != 10 {
 		t.Fatalf("debe haber una vista previa por nivel: %d", n)
 	}

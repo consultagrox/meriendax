@@ -19,6 +19,10 @@ type designTransform struct {
 	MirrorX  bool    `json:"mirror_x"`
 	MirrorY  bool    `json:"mirror_y"`
 }
+
+// designAnchors son los lugares del muñeco donde se pega un dibujo: cabeza, pecho, cintura (crece con la panza) y pies (se repite en cada pie).
+var designAnchors = []string{"head", "torso", "waist", "feet"}
+
 type characterDesign struct {
 	Anchor string `json:"anchor"`
 	Layer  string `json:"layer"`
@@ -64,7 +68,7 @@ func validateCharacterDesign(raw string) (string, error) {
 		return "", fail
 	}
 	var d characterDesign
-	if strictJSON(raw, &d) != nil || !slices.Contains([]string{"head", "torso"}, d.Anchor) || !slices.Contains([]string{"front", "back"}, d.Layer) || !validDesignTransform(d.designTransform) || !bounded(d.ScaleX, .1, 5) || !bounded(d.ScaleY, .1, 5) || len(d.Shapes) < 1 || len(d.Shapes) > 64 {
+	if strictJSON(raw, &d) != nil || !slices.Contains(designAnchors, d.Anchor) || !slices.Contains([]string{"front", "back"}, d.Layer) || !validDesignTransform(d.designTransform) || !bounded(d.ScaleX, .1, 5) || !bounded(d.ScaleY, .1, 5) || len(d.Shapes) < 1 || len(d.Shapes) > 64 {
 		return "", fail
 	}
 	for _, p := range d.Shapes {

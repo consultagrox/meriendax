@@ -965,13 +965,13 @@
 .design-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .25rem .5rem; }
 .design-row .design-label { grid-column: 1 / -1; }
 .design-label { font-size: .8125rem; font-weight: 600; color: var(--color-ink-muted); }
-.segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--color-rule-strong); border-radius: 6px; overflow: hidden; }
-.segmented label { position: relative; margin: 0; }
-.segmented input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
-.segmented span { display: block; height: 100%; padding: .375rem .5rem; font-size: .8125rem; font-weight: 600; text-align: center; white-space: nowrap; cursor: pointer; }
-.segmented label + label span { border-left: 1px solid var(--color-rule-strong); }
-.segmented input:checked + span { background: var(--color-ballpoint); color: #fff; }
-.segmented input:focus-visible + span { outline: 2px solid var(--color-ballpoint); outline-offset: -4px; }
+.design-choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--color-rule-strong); border-radius: 6px; overflow: hidden; }
+.design-choice label { position: relative; margin: 0; }
+.design-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.design-choice span { display: block; height: 100%; padding: .375rem .5rem; font-size: .8125rem; font-weight: 600; text-align: center; white-space: nowrap; cursor: pointer; }
+.design-choice label + label span { border-left: 1px solid var(--color-rule-strong); }
+.design-choice input:checked + span { background: var(--color-ballpoint); color: #fff; }
+.design-choice input:focus-visible + span { outline: 2px solid var(--color-ballpoint); outline-offset: -4px; }
 .swatch { width: 2rem; height: 2rem; margin: 0; padding: 0; border: 1px solid var(--color-rule-strong); border-radius: 50%; background: none; cursor: pointer; overflow: hidden; }
 .swatch::-webkit-color-swatch-wrapper { padding: 0; }
 .swatch::-webkit-color-swatch { border: 0; border-radius: 50%; }
@@ -1054,3 +1054,18 @@
 
 .style-fields .style-field { min-width: 0; display: grid; align-content: start; gap: .375rem; }
 .style-fields .style-field .picker-select { min-width: 0; margin-top: 0; }
+/* Pestañas de página (componente Alpine "tabs"): mismo aspecto que las de Historial y Cobranzas. */
+.page-tablist { margin-bottom: 1rem; }
+.page-tablist button { min-height: 0; padding: .4375rem .875rem; border: 0; border-radius: 6px; background: none; box-shadow: none; color: var(--color-ink-muted); font-weight: 600; font-size: .9375rem; white-space: nowrap; }
+.page-tablist button:hover { color: var(--color-ink); background: rgb(255 255 255 / .55); }
+.page-tablist button[aria-selected="true"] { background: #fff; color: var(--color-ink); box-shadow: 0 1px 2px rgb(30 42 74 / .12); }
+.page-tablist button[hidden] { display: none; }
+.page-tabs > [role="tabpanel"] { margin-top: 0; }
+@media (max-width: 599px) { .page-tablist { display: flex; flex-wrap: wrap; } .page-tablist button { flex: 1 0 auto; } }
+.page-tablist .count { margin-left: .25rem; font-variant-numeric: tabular-nums; color: var(--color-ink-muted); font-weight: 600; }
+.edit-sections.page-tabs > .page-tablist { margin-bottom: .75rem; }
+.edit-sections.page-tabs > section + section { margin-top: 0; padding-top: 0; border-top: 0; }
+.page-tabs > .team-section > .team-list:first-child { border-top: 0; }
+.design-anchor { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: .375rem .75rem; }
+.design-anchor .design-label { font-size: .875rem; font-weight: 600; color: var(--color-ink); }
+.design-anchor .design-choice { min-width: min(100%, 24rem); }

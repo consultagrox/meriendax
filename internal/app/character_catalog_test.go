@@ -15,7 +15,7 @@ func TestCharacterUnlocksAndGrants(t *testing.T) {
 	ana := a.opsUserID("Ana")
 	admin.get(configurationPath)
 	page := admin.follow(admin.post(configurationPath+"/elementos", url.Values{"kind": {"hair"}, "name": {"Trenzas especiales"}, "shape": {"trenzas"}, "required_orders": {"2"}}))
-	mustContain(t, page.Body, "Elemento guardado.", "Trenzas especiales", "Otorgar elementos a usuarios", "Tamaño según los artículos del mes")
+	mustContain(t, page.Body, "Elemento guardado.", "Trenzas especiales", "Otorgar elementos", "Tamaños", "Peinados")
 	var id int64
 	if err := a.S.DB.Get(&id, "SELECT id FROM character_items WHERE name='Trenzas especiales'"); err != nil {
 		t.Fatal(err)

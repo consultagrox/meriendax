@@ -1,0 +1,2 @@
+{{define "tab"}}<button type="button" role="tab" id="tab-{{.id}}" aria-controls="panel-{{.id}}" data-tab="{{.id}}" aria-selected="{{if .first}}true{{else}}false{{end}}" tabindex="{{if .first}}0{{else}}-1{{end}}"{{if .passkey}} data-passkey-section{{if not .shown}} hidden{{end}}{{end}}>{{.label}}{{with .count}} <span class="count">{{.}}</span>{{end}}</button>{{end}}
+{{define "panel"}} id="panel-{{.}}" data-panel="{{.}}" role="tabpanel" aria-labelledby="tab-{{.}}"{{end}}
