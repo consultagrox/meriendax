@@ -13,6 +13,7 @@
   const SK = '#F6D2B3', SKD = '#E2B08C', X = 150, FL = 183;
   const RX = s => 10 + s * 13.5, RY = s => 15 + s * 7.6;
   const COLORS = ['#E8735A', '#4F8FD9', '#5BB58A', '#9B7BE0', '#F0A030', '#D4537E', '#2BB3C0', '#8D6E63', '#A8B83A', '#6C7A9C'];
+  const KEY_Z = 'munecos-zoom';
   const KEY = 'munecos-mostrar'; // solo se guarda cuando la persona toca el botón
   const MAX_PEOPLE = 14;
   const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -147,6 +148,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
   const chats = [['¡{otro}, convidame!', 'Ni en sueños, {otro}'], ['{otro}, ¿bajaste de peso?', 'Sí, se me cayó una miga'], ['¿Viste lo que pidió {otro3}?', 'Lo vi... y me lo comí'], ['{otro}, tenés algo en la cara', 'Es el postre de ayer'],
     ['¿Me convidás?', 'Ni en sueños'], ['¿Viste el pedido de hoy?', 'Lo vi, lo pedí y lo comí'], ['¿Hacemos dieta juntos?', 'Dale, después de la merienda'], ['¿Pedimos para compartir?', 'Compartir es pedir dos'], ['¿Quién paga hoy?', 'El último que llega a la medialuna'], ['Te veo cambiado', 'Es la luz... y los bollos'], ['¿Corremos una carrera?', 'Solo si la meta es la panadería'], ['¿Cuántas comiste?', 'Contando esta... ¿o sin contar esta?']];
 
+  let Z = 1, zoomBox = null, closeup = null;
   let pen = null, board = null, penW = -1, PW = 0, tomatoT = 240, tomatoes = 0;
   let gen = 0, root, stage, btn, me = 0, ws = [], K = .6, visible = false, running = false, refreshTimer = 0, lastFetch = 0;
   const others = w => ws.filter(o => o !== w).map(o => o.name);
@@ -288,14 +290,27 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     w.tag.textContent = p.name;
     stage.appendChild(el);
     el.addEventListener('pointerdown', e => startDrag(w, e));
-    el.addEventListener('click', () => { if (performance.now() - w.dragged < 400) return; w.jv += 3.5; w.land = 8; if (w.s >= 8) quake(6); talk(w, w.debt && Math.random() < .6 ? pick(J.jail) : Math.random() < .5 ? pick(J.click) : say(w.s)); });
+    el.addEventListener('click', () => {
+      const now = performance.now();
+      if (now - w.dragged < 400) return;
+      if (now - (w.lastTap || 0) < 330) { w.lastTap = 0; openCloseup(w); return; }
+      w.lastTap = now;
+      poke(w);
+    });
+    // Con Ctrl (o el pellizco del touchpad) sobre un muñeco se agranda o achica la franja.
+    el.addEventListener('wheel', e => { if (!visible || !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); setZoom(Z * Math.exp(-e.deltaY * .004), true); }, { passive: false });
     rebuild(w);
     return w;
+  }
+  function poke(w) {
+    w.jv += 3.5; w.land = 8; if (w.s >= 8) quake(6); talk(w, w.debt && Math.random() < .6 ? pick(J.jail) : Math.random() < .5 ? pick(J.click) : say(w.s));
   }
   function rebuild(w) {
     w.s = stageOf(w.items);
     w.g = geo(w.s);
     w.inf.innerHTML = `<div class="muneco-body">${draw(w.look, w.s)}</div>`;
+    w.inf.querySelector('svg').id = `muneco-svg-${w.id}`;
+    if (closeup && closeup.w === w) closeupFrame(w);
     const q = k => w.inf.querySelector('.' + k);
     w.r = { div: q('muneco-body'), body: q('bodyG'), lL: q('lgL'), lR: q('lgR'), belly: q('bellyG'), head: q('head'), hairBack: q('hairBack'), aB: q('armB'), aF: q('armF'), food: q('food'), pups: w.inf.querySelectorAll('.pup'), lids: q('lids'), mN: q('mN'), mC: q('mC') };
     w.inf.querySelectorAll('.orbit').forEach(o => { const k = +o.dataset.k; Object.assign(o.style, { transformOrigin: `${X}px ${w.g.cy}px`, animationDuration: `${3.5 + k * 1.7}s`, animationDelay: `-${k}s` }); });
@@ -309,13 +324,13 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     render(w);
   }
   function fitScale() {
-    SW = stage.clientWidth; BW = btn ? btn.offsetWidth + 24 : 4;
+    SW = stage.clientWidth; BW = (btn ? btn.offsetWidth + 24 : 4) + (zoomBox ? zoomBox.offsetWidth + 6 : 0);
     const maxS = ws.reduce((m, w) => Math.max(m, w.s), 0);
     const avail = stage.clientHeight - parseFloat(getComputedStyle(stage).paddingBottom || 0) - 30;
     // Más chicos que el alto disponible, para que no se encimen.
     // En pantallas angostas también según el ancho que ocupan todos juntos.
     const wide = ws.reduce((t, w) => t + 2 * RX(w.s), 0);
-    const k = Math.min(.44, avail / (195 - topOf(maxS)) * .75, wide ? SW * .8 / wide : 1);
+    const k = Math.min(.44 * Z, avail / (195 - topOf(maxS)) * .75, wide ? SW * .8 / wide * Z : 1);
     if (Math.abs(k - K) > .001) { K = k; ws.forEach(size); }
   }
 
@@ -539,13 +554,32 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
   let drag = null;
   function startDrag(w, e) {
     if (reduce || !visible || e.button > 0 || drag || w.state === 'enter' || w.state === 'leave') return;
-    drag = { w, id: e.pointerId, x0: e.clientX, y0: e.clientY, c0: w.c, h0: w.y, moved: false };
+    drag = { w, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, c0: w.c, h0: w.y, moved: false, pinch: null };
+    document.addEventListener('pointerdown', pinchStart, true);
     document.addEventListener('pointermove', moveDrag);
     document.addEventListener('pointerup', endDrag);
     document.addEventListener('pointercancel', endDrag);
   }
+  function pinchStart(e) {
+    if (!drag || drag.pinch || e.pointerId === drag.id || e.pointerType !== 'touch') return;
+    e.preventDefault();
+    drag.pinch = { id: e.pointerId, x: e.clientX, y: e.clientY, d0: Math.max(20, Math.hypot(e.clientX - drag.x, e.clientY - drag.y)), z0: Z };
+    // Con dos dedos ya no se arrastra: el muñeco se suelta.
+    const w = drag.w;
+    if (w.state === 'drag') { w.el.classList.remove('is-held'); w.vx = w.vy = 0; setState(w, 'fall'); }
+    drag.moved = true;
+  }
   function moveDrag(e) {
-    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag) return;
+    const p = drag.pinch;
+    if (p) {
+      if (e.pointerId === drag.id) { drag.x = e.clientX; drag.y = e.clientY; } else if (e.pointerId === p.id) { p.x = e.clientX; p.y = e.clientY; } else return;
+      e.preventDefault();
+      setZoom(p.z0 * Math.hypot(p.x - drag.x, p.y - drag.y) / p.d0, true);
+      return;
+    }
+    if (e.pointerId !== drag.id) return;
+    drag.x = e.clientX; drag.y = e.clientY;
     const w = drag.w, dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
     if (!drag.moved) {
       if (Math.hypot(dx, dy) < 6) return;
@@ -558,9 +592,12 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     e.preventDefault();
   }
   function endDrag(e) {
-    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag) return;
+    if (drag.pinch && e.pointerId === drag.pinch.id) { drag.pinch = null; return; }
+    if (e.pointerId !== drag.id) return;
     const { w, moved } = drag;
     drag = null;
+    document.removeEventListener('pointerdown', pinchStart, true);
     document.removeEventListener('pointermove', moveDrag);
     document.removeEventListener('pointerup', endDrag);
     document.removeEventListener('pointercancel', endDrag);
@@ -666,6 +703,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     paintPen(W);
     ws.forEach(w => step(w, W));
     stage.classList.toggle('is-flying', tomatoes > 0 || ws.some(w => w.state === 'drag' || w.state === 'fall'));
+    tickCloseup();
     if (visible) { collide(); chat(); if (--tomatoT <= 0) { tomatoT = 220 + Math.random() * 360; throwTomato(); } }
     else if (ws.every(w => w.c < -rpx(w.s) - 20 || w.c > W + rpx(w.s) + 20)) { document.documentElement.classList.remove('munecos-on'); running = false; return; }
     requestAnimationFrame(() => loop(g));
@@ -826,6 +864,66 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     svg.replaceChildren(group, ...hands);
   }
 
+  // Tamaño de la franja elegido por la persona: se guarda en cada dispositivo.
+  function setZoom(z, save) {
+    const per = stage && stage.clientHeight > 40 ? stage.clientHeight / Z : 152;
+    const max = Math.max(1.2, Math.min(2.2, innerHeight * .45 / per));
+    const next = Math.round(Math.max(.6, Math.min(max, z)) * 100) / 100;
+    if (zoomBox) { zoomBox.querySelector('[data-z="-1"]').disabled = next <= .6; zoomBox.querySelector('[data-z="1"]').disabled = next >= max - .005; }
+    if (next === Z) return;
+    Z = next;
+    document.documentElement.style.setProperty('--munecos-z', String(Z));
+    if (save) try { localStorage.setItem(KEY_Z, String(Z)); } catch { /* sin almacenamiento */ }
+    if (stage && visible) { fitScale(); paintPen(stage.clientWidth, true); if (!running) ws.forEach(render); }
+  }
+  function zoomControls() {
+    zoomBox = document.createElement('div');
+    zoomBox.className = 'munecos-zoom';
+    zoomBox.innerHTML = '<button type="button" data-z="-1" aria-label="Achicar muñecos" title="Achicar muñecos">−</button><button type="button" data-z="1" aria-label="Agrandar muñecos" title="Agrandar muñecos">+</button>';
+    zoomBox.addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (b) setZoom(Z * (b.dataset.z === '1' ? 1.2 : 1 / 1.2), true); });
+    root.appendChild(zoomBox);
+  }
+
+  // Vista de cerca: doble toque sobre un muñeco lo muestra grande, en vivo (el dibujo es el mismo, con <use>).
+  function openCloseup(w) {
+    closeCloseup();
+    const back = document.createElement('div');
+    back.className = 'muneco-closeup';
+    back.innerHTML = `<div class="muneco-closeup-card" role="dialog" aria-modal="true"><button type="button" class="muneco-closeup-close" aria-label="Cerrar" title="Cerrar">×</button><div class="muneco-closeup-bub"></div><svg aria-hidden="true"><use href="#muneco-svg-${w.id}" width="300" height="200"/></svg><h2 class="muneco-closeup-name"></h2></div>`;
+    const card = back.firstChild;
+    card.setAttribute('aria-label', w.name);
+    card.querySelector('.muneco-closeup-name').textContent = w.name;
+    closeup = { w, back, svg: card.querySelector('svg'), bub: card.querySelector('.muneco-closeup-bub'), txt: '', focus: document.activeElement };
+    closeupFrame(w);
+    back.addEventListener('click', e => { if (e.target === back || e.target.closest('.muneco-closeup-close')) closeCloseup(); else if (e.target.closest('svg')) poke(w); });
+    document.addEventListener('keydown', closeupKey);
+    document.body.appendChild(back);
+    card.querySelector('.muneco-closeup-close').focus();
+    if (!running && visible) start();
+  }
+  function closeupFrame(w) {
+    const g = geo(w.s), top = topOf(w.s) - 14, h = 200 - top + 4, wv = Math.max(2 * g.rx + 70, h * 1.05);
+    closeup.svg.setAttribute('viewBox', `${X - wv / 2} ${top} ${wv} ${h}`);
+  }
+  function closeupKey(e) { if (e.key === 'Escape') closeCloseup(); }
+  function closeCloseup() {
+    if (!closeup) return;
+    const { back, focus } = closeup;
+    closeup = null;
+    back.remove();
+    document.removeEventListener('keydown', closeupKey);
+    if (focus && focus.isConnected) focus.focus();
+  }
+  // Cada cuadro: el globito copia lo que dice y el dibujo mira hacia el mismo lado.
+  function tickCloseup() {
+    const c = closeup;
+    if (!c) return;
+    if (!c.w.el.isConnected || !visible) { closeCloseup(); return; }
+    const txt = c.w.talk > 0 ? c.w.bub.textContent : '';
+    if (txt !== c.txt) { c.txt = txt; c.bub.textContent = txt; c.bub.classList.toggle('on', !!txt); }
+    c.svg.style.transform = `scaleX(${c.w.dirS})`;
+  }
+
   function setup() {
     document.querySelectorAll('[data-muneco-editor]').forEach(paintEditor);
     document.querySelectorAll('[data-muneco-ranges]').forEach(paintRanges);
@@ -837,6 +935,10 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     document.documentElement.classList.add('has-munecos');
     btn.hidden = false;
     btn.addEventListener('click', () => { setVisible(!visible, true); peek(1600); });
+    zoomControls();
+    let z = 1;
+    try { z = Number(localStorage.getItem(KEY_Z)) || 1; } catch { /* sin almacenamiento */ }
+    setZoom(z, false);
     setTimeout(() => peek(3500), 1200);
     let stored = null;
     try { stored = localStorage.getItem(KEY); } catch { /* sin almacenamiento */ }
