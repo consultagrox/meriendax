@@ -4,7 +4,7 @@ Pedidos de merienda del equipo y cuentas claras. Una recepción abierta a la vez
 
 - **Personas del equipo:** ingresan con su nombre y contraseña. La contraseña inicial es su nombre seguido de 123 (Ana → `Ana123`) y se cambia en el primer ingreso, donde también se puede agregar la huella para ingresar sin contraseña. Cada persona edita solo su pedido; ve los pedidos, montos y cobranzas del equipo, sin registrar pagos.
 - **Administradores:** organizan las recepciones, cobran, controlan la entrega y mantienen el catálogo y el equipo.
-- **Muñecos:** cada persona tiene un muñeco que camina al pie de la pantalla y engorda con los artículos que pide en el mes (vuelve a flaco el día 1). Empiezan ocultos: la cabecita que se asoma en la esquina inferior derecha los hace entrar o salir y la elección queda guardada en cada dispositivo.
+- **Muñecos:** cada persona tiene un muñeco que camina al pie de la pantalla y engorda con los artículos que pide en el mes (vuelve a flaco el día 1). Desde **Mi cuenta → Mi personaje** puede elegir colores de ropa, cabello y accesorio, peinado y anteojos, gorro, moño o vincha, con vista previa antes de guardar. La apariencia se conserva por usuario en todos sus dispositivos; el tamaño sigue calculándose por los pedidos. Empiezan ocultos: la cabecita que se asoma en la esquina inferior derecha los hace entrar o salir y la elección de mostrarlos queda guardada en cada dispositivo.
 
 Stack: Go (`net/http`, `html/template`), htmx, SQLite (`modernc.org/sqlite`, sin cgo), Tailwind CSS v4 y Typst para el PDF del local. Se instala como PWA.
 
@@ -23,6 +23,8 @@ docker compose exec -e MERIENDAX_PASSWORD='una-clave-segura' meriendax meriendax
 ```
 
 Después, desde **Equipo**, el administrador agrega a cada persona con su nombre. Con **Volver a la contraseña inicial** la cuenta vuelve a la contraseña inicial y se quitan sus huellas.
+
+Desde **Configuración → Tamaño según los artículos del mes**, los administradores ajustan los nueve límites de artículos del mes que determinan los diez tamaños de los muñecos. Cada nivel tiene una vista previa y sus límites desde/hasta; los límites deben ser positivos y crecientes. Se pueden restaurar los valores originales: 2, 5, 9, 14, 20, 27, 35, 42 y 50. La configuración se aplica a todo el equipo y a la vista previa de Mi cuenta.
 
 ### Avisos en el celular (Web Push)
 
@@ -128,3 +130,9 @@ El reporte PDF necesita el binario de Typst (`--typst` o `MERIENDAX_TYPST`).
 | `docs` | Convenciones del código. |
 
 Diseño: `PRODUCT.md` (producto) y `.impeccable/surfaces/` (dirección visual).
+
+La pestaña **Configuración** está reservada a administradores y organiza tamaños, estilos de cabello, accesorios y asignaciones en regiones desplegables. Los administradores crean elementos con nombre, forma base y meta de pedidos acumulados; pueden editarlos, eliminarlos y otorgarlos manualmente sin cumplir la meta. La meta cuenta pedidos vigentes de cualquier mes, excluye recepciones canceladas y no suma unidades como pedidos separados. Una meta de cero libera el elemento para todos. Retirar una asignación vuelve a aplicar la meta. Los usuarios eligen los elementos desbloqueados en **Mi cuenta**, con vista previa y sus propios colores. Se incluyen bases de cola, trenzas, afro, corona, auriculares y estrella. La panza sigue dependiendo únicamente de los artículos del mes.
+
+El editor de formas permite componer cabellos y accesorios con elipses, rectángulos, triángulos, rombos, estrellas, arcos y líneas. Cada diseño se ancla a la cabeza o al torso, delante o detrás; las formas se pueden arrastrar, redimensionar, rotar, inclinar, espejar, duplicar y ordenar. Las transformaciones del conjunto toman el anclaje como origen. Los rellenos y bordes pueden tener colores fijos o usar el color elegido por cada usuario.
+
+En **Mi cuenta** se muestra el listado de cabellos y accesorios con miniaturas. Los elementos bloqueados se pueden probar sin equiparlos; mientras se prueba un elemento se desactiva Guardar. Se pueden equipar múltiples accesorios, incluso varias instancias, con color independiente y botón × para quitar cada uno. El servidor valida todos los desbloqueos y guarda el conjunto de forma atómica. La actualización conserva el accesorio anterior y las copias de datos incluyen los diseños y accesorios equipados.

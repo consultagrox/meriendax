@@ -77,7 +77,7 @@ func TestFormValidation(t *testing.T) {
 	if _, err := FormText(r, "name", 80, true); !strings.Contains(msg(err), "caracteres no válidos") {
 		t.Errorf("nombre con salto de línea: %q", msg(err))
 	}
-	if PasswordProblem("") == "" || PasswordProblem("1234") != "" || PasswordProblem("ñandúñandú") != "" || PasswordProblem(strings.Repeat("ñ", 40)) == "" {
+	if PasswordProblem("") == "" || PasswordProblem("a") == "" || PasswordProblem("ñññ") == "" || PasswordProblem("1234") != "" || PasswordProblem("ññññ") != "" || PasswordProblem("ñandúñandú") != "" || PasswordProblem(strings.Repeat("ñ", 40)) == "" {
 		t.Error("validación de contraseña")
 	}
 }

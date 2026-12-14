@@ -97,12 +97,9 @@ func (s *Server) userAction(action string) HandlerFunc {
 			}
 			switch action {
 			case "name":
-				name, err := FormText(r, "name", 80, true)
+				name, err := FormUsername(r)
 				if err != nil {
 					return err
-				}
-				if !validPersonName(name) {
-					return Fail("Revisá el nombre.")
 				}
 				var exists int
 				if tx.GetContext(r.Context(), &exists, "SELECT 1 FROM users WHERE name=? AND id<>?", name, targetID) == nil {
@@ -227,12 +224,9 @@ func (s *Server) routesSystem(mux *http.ServeMux) {
 
 // addPerson agrega una persona del equipo, sin contraseña.
 func (s *Server) addPerson(w http.ResponseWriter, r *http.Request) error {
-	name, err := FormText(r, "name", 80, true)
+	name, err := FormUsername(r)
 	if err != nil {
 		return err
-	}
-	if !validPersonName(name) {
-		return Fail("Revisá el nombre.")
 	}
 	err = db.WithTx(r.Context(), s.DB, func(tx *sqlx.Tx) error {
 		var exists int

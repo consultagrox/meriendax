@@ -216,7 +216,7 @@ function enhanceLists(root) {
 }
 
 function labelText(control) {
-  const label = control.closest('label');
+  const label = control.labels?.[0] || control.closest('label');
   if (!label) return control.getAttribute('aria-label') || '';
   return [...label.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent).join(' ').trim();
 }
@@ -244,6 +244,7 @@ function fillList(list, items, selected) {
     li.id = list.id + '-' + i;
     li.setAttribute('role', 'option');
     li.dataset.value = item.value;
+    if (item.disabled) li.setAttribute('aria-disabled', 'true');
     li.textContent = item.label;
     li.setAttribute('aria-selected', String(item.value === selected));
     return li;
@@ -317,7 +318,7 @@ function pickerForSelect(select) {
   select.classList.add('picker-native');
   select.tabIndex = -1;
   select.setAttribute('aria-hidden', 'true');
-  const items = () => [...select.options].map(o => ({ value: o.value, label: o.textContent.trim() }));
+  const items = () => [...select.options].map(o => ({ value: o.value, label: o.textContent.trim(), disabled: o.disabled }));
   const sync = () => { button.textContent = select.selectedOptions[0]?.textContent.trim() || ''; };
   sync();
   select.addEventListener('change', sync);
@@ -330,7 +331,7 @@ function pickerForSelect(select) {
   const choose = index => {
     const option = list.children[index];
     close();
-    if (!option || option.dataset.value === select.value) return;
+    if (!option || option.getAttribute('aria-disabled') === 'true' || option.dataset.value === select.value) return;
     select.value = option.dataset.value;
     select.dispatchEvent(new Event('change', { bubbles: true }));
     select.dispatchEvent(new Event('input', { bubbles: true }));

@@ -1,0 +1,8 @@
+{{define "content"}}<div class="page-heading"><h1>Configuración</h1></div>
+<details class="card configuration-region muneco-ranges"><summary>Tamaño según los artículos del mes</summary>
+<form method="post" action="/ajustes/personajes" data-muneco-ranges>{{template "csrf" .}}
+<table><thead><tr><th>Nivel</th><th>Desde</th><th>Hasta</th></tr></thead><tbody>
+{{range .Data.Ranges}}<tr><td><div class="muneco-size-label"><div class="muneco-size-preview" data-muneco-level="{{.Stage}}" aria-hidden="true"></div><span>Nivel {{.Level}}</span></div></td><td>{{if .Initial}}0{{else}}<input type="number" name="threshold" value="{{.From}}" min="1" max="1000000" step="1" required aria-label="Nivel {{.Level}}, desde">{{end}}</td><td data-muneco-range-end>{{if .Last}}En adelante{{else}}{{.To}}{{end}}</td></tr>{{end}}
+</tbody></table><div class="toolbar"><button class="primary">Guardar rangos</button><button type="submit" name="action" value="defaults" formnovalidate class="secondary" data-confirm="¿Restaurar los rangos originales para todo el equipo?">Restaurar originales</button></div>
+</form></details>
+{{template "character-settings" .}}{{end}}

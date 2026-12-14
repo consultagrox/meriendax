@@ -107,6 +107,40 @@ func TestCSRFRequired(t *testing.T) {
 	}
 }
 
+func TestMinimumPasswordLength(t *testing.T) {
+	a := newTestApp(t)
+	admin := a.login("Admin", true)
+	ana := a.login("Ana", false)
+	for _, password := range []string{"a", "ab", "abc", "ñññ"} {
+		page := ana.follow(ana.post("/cuenta/contrasena", url.Values{
+			"current_password": {"claveSegura1"}, "new_password": {password}, "password_confirmation": {password},
+		}))
+		if !strings.Contains(page.Body, "al menos 4 caracteres") {
+			t.Fatalf("se aceptó una contraseña de menos de 4 caracteres: %q", password)
+		}
+	}
+	page := ana.follow(ana.post("/cuenta/contrasena", url.Values{
+		"current_password": {"claveSegura1"}, "new_password": {"1234"}, "password_confirmation": {"1234"},
+	}))
+	if !strings.Contains(page.Body, "Contraseña cambiada.") {
+		t.Fatal("no se pudo cambiar a una contraseña de cuatro caracteres")
+	}
+	if res := a.newClient().post("/ingresar", url.Values{"name": {"Ana"}, "password": {"1234"}}); res.Location != "/" {
+		t.Fatal("no se pudo ingresar con la contraseña de cuatro caracteres")
+	}
+	var id int64
+	if err := a.S.DB.Get(&id, "SELECT id FROM users WHERE name='Ana'"); err != nil {
+		t.Fatal(err)
+	}
+	if page := admin.follow(admin.post("/usuarios/"+itoa(id)+"/contrasena", url.Values{"new_password": {"ñññ"}, "password_confirmation": {"ñññ"}})); !strings.Contains(page.Body, "al menos 4 caracteres") {
+		t.Fatal("el administrador pudo asignar una contraseña demasiado corta")
+	}
+	admin.post("/usuarios/"+itoa(id)+"/contrasena", url.Values{"new_password": {"ññññ"}, "password_confirmation": {"ññññ"}})
+	if res := a.newClient().post("/ingresar", url.Values{"name": {"Ana"}, "password": {"ññññ"}}); res.Location != "/" {
+		t.Fatal("no se pudo asignar e ingresar con una contraseña de cuatro caracteres")
+	}
+}
+
 func TestLoginLimit(t *testing.T) {
 	a := newTestApp(t)
 	a.createUser("Ana", false)

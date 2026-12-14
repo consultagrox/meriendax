@@ -113,7 +113,7 @@ func TestCreateUsers(t *testing.T) {
 	ctx := context.Background()
 	d, _ := openTestDB(t)
 	d.MustExec("INSERT INTO users(name,password_hash,approval_status) VALUES('Ana','x','approved')")
-	res, err := createUsers(ctx, d, strings.NewReader(`{"users":[" Beto ","ana","Beto"]}`))
+	res, err := createUsers(ctx, d, strings.NewReader(`{"users":["Beto","ana","Beto"]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,6 +139,54 @@ func TestCreateUsers(t *testing.T) {
 		if _, err := createUsers(ctx, d, strings.NewReader(in)); err == nil {
 			t.Errorf("aceptó %s", in)
 		}
+	}
+}
+
+func TestCreateUsersRejectsInvalidNames(t *testing.T) {
+	for _, name := range []string{"Ana Pérez", "Ana!", "Ana?", "Ana#", " Ana", "Ana "} {
+		t.Run(name, func(t *testing.T) {
+			d, _ := openTestDB(t)
+			_, err := createUsers(context.Background(), d, strings.NewReader(`{"users":["Valido","`+name+`"]}`))
+			if err == nil {
+				t.Fatalf("se aceptó %q", name)
+			}
+			var n int
+			if err := d.Get(&n, "SELECT COUNT(*) FROM users"); err != nil || n != 0 {
+				t.Fatalf("se guardó parte del lote inválido: %d, %v", n, err)
+			}
+		})
+	}
+}
+
+func TestSetAdminUsernameAndMinimumPassword(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("MERIENDAX_PASSWORD", "1234")
+	for _, name := range []string{"Ana Pérez", "Ana!", "Ana?", "Ana#", " Ana", "Ana "} {
+		if err := setAdmin([]string{"--data-dir", dir, "--name", name}); err == nil {
+			t.Fatalf("se aceptó %q", name)
+		}
+	}
+	for _, password := range []string{"a", "ab", "abc", "ñññ"} {
+		t.Setenv("MERIENDAX_PASSWORD", password)
+		if err := setAdmin([]string{"--data-dir", dir, "--name", "José2"}); err == nil {
+			t.Fatalf("se aceptó una contraseña demasiado corta: %q", password)
+		}
+	}
+	t.Setenv("MERIENDAX_PASSWORD", "1234")
+	if err := setAdmin([]string{"--data-dir", dir, "--name", "José2"}); err != nil {
+		t.Fatal(err)
+	}
+	d, err := db.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	var hash string
+	if err := d.Get(&hash, "SELECT password_hash FROM users WHERE name='José2'"); err != nil {
+		t.Fatal(err)
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(hash), []byte("1234")); err != nil {
+		t.Fatal("no se asignó la contraseña de cuatro caracteres")
 	}
 }
 

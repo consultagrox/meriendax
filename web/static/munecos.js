@@ -2,12 +2,17 @@
 // Muñecos del equipo: cada persona camina al pie de la pantalla y engorda con los artículos que pidió en el mes.
 // El botón de la esquina los hace entrar caminando o salir corriendo; la elección queda en este dispositivo.
 (() => {
-  const T = [2, 5, 9, 14, 20, 27, 35, 42, 50];
-  const stageOf = n => { let s = 0; while (s < T.length && n >= T[s]) s++; return s; };
+  let T = [2, 5, 9, 14, 20, 27, 35, 42, 50];
+  const thresholdsOf = value => {
+    try {
+      const a = typeof value === 'string' ? JSON.parse(value) : value;
+      return Array.isArray(a) && a.length === 9 && a.every((n, i) => Number.isSafeInteger(n) && n >= 1 && n <= 1000000 && (!i || n > a[i - 1])) ? a : null;
+    } catch { return null; }
+  };
+  const stageOf = (n, thresholds = T) => { let s = 0; while (s < thresholds.length && n >= thresholds[s]) s++; return s; };
   const SK = '#F6D2B3', SKD = '#E2B08C', X = 150, FL = 183;
   const RX = s => 10 + s * 13.5, RY = s => 15 + s * 7.6;
   const COLORS = ['#E8735A', '#4F8FD9', '#5BB58A', '#9B7BE0', '#F0A030', '#D4537E', '#2BB3C0', '#8D6E63', '#A8B83A', '#6C7A9C'];
-  const HATS = ['gorro', 'pelo', 'moño', 'vincha', 'lentes', 'pelo', 'gorro'];
   const KEY = 'munecos-mostrar'; // solo se guarda cuando la persona toca el botón
   const MAX_PEOPLE = 14;
   const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -21,14 +26,41 @@
   }
   const topOf = s => { const g = geo(s); return g.hy - g.hr * 1.9; };
 
-  function draw(c, hat, s) {
+  const lookOf = p => {
+    const color = (value, fallback) => /^#[0-9a-f]{6}$/i.test(value || '') ? value.toLowerCase() : fallback;
+    return {
+      clothing_color: color(p.clothing_color, COLORS[hash(p.name || '') % COLORS.length].toLowerCase()),
+      hair_color: color(p.hair_color, '#5a3b2a'), accessory_color: color(p.accessory_color, '#222222'),
+      hair_style: ['corto', 'largo', 'rizado', 'cresta', 'rapado', 'cola', 'trenzas', 'afro', 'custom'].includes(p.hair_style) ? p.hair_style : 'corto',
+      hair_design: p.hair_design || '',
+      accessories: Array.isArray(p.accessories) ? p.accessories.map(a=>({shape:a.shape,color:color(a.color,'#222222'),design:a.design||''})) : null,
+      accessory: ['ninguno', 'anteojos', 'gorro', 'moño', 'vincha', 'corona', 'auriculares', 'estrella', 'custom'].includes(p.accessory) ? p.accessory : 'ninguno'
+    };
+  };
+
+  function draw(look, s) {
+    const c = look.clothing_color, hc = look.hair_color, ac = look.accessory_color;
     const g = geo(s), { rx, ry, cy, hr, hy, ey, my, fx, fy, bx } = g;
-    let h = '', h2 = '';
-    if (hat === 'gorro') h = `<path d="M${X - hr} ${hy - hr * .4} Q${X} ${hy - hr * 2.3} ${X + hr} ${hy - hr * .4}Z" fill="${c}"/><circle cx="${X}" cy="${hy - hr * 1.75}" r="3.2" fill="#fff"/>`;
-    if (hat === 'pelo') h = `<path d="M${X - hr} ${hy - 2} Q${X - hr * .6} ${hy - hr * 1.4} ${X} ${hy - hr * 1.1} Q${X + hr * .6} ${hy - hr * 1.5} ${X + hr} ${hy - 2} Q${X + hr * .2} ${hy - hr * .6} ${X} ${hy - hr * .55} Q${X - hr * .3} ${hy - hr * .7} ${X - hr} ${hy - 2}Z" fill="#5a3b2a"/>`;
-    if (hat === 'moño') h = `<path d="M${X + 2} ${hy - hr} l10 -7 v11z M${X + 2} ${hy - hr} l-9 -7 v11z" fill="#E86AA0"/>`;
-    if (hat === 'vincha') h = `<rect x="${X - hr}" y="${hy - hr * .75}" width="${hr * 2}" height="4" rx="2" fill="#F2C744"/>`;
-    if (hat === 'lentes') h2 = `<rect x="${X - 10}" y="${ey - 5.5}" width="20" height="10" rx="4.5" fill="none" stroke="#222" stroke-width="1.3"/>`;
+    let h = '', h2 = '', backHair = '', torsoFront='',torsoBack='';
+    if (look.hair_style === 'largo') backHair = `<path d="M${X - hr * 1.1} ${hy} Q${X - hr * 1.2} ${hy - hr * 1.5} ${X} ${hy - hr * 1.15} Q${X + hr * 1.2} ${hy - hr * 1.5} ${X + hr * 1.1} ${hy} L${X + hr * 1.35} ${hy + hr * 1.5} Q${X} ${hy + hr * 1.1} ${X - hr * 1.35} ${hy + hr * 1.5}Z" fill="${hc}"/>`;
+    if (['corto','largo','cola','trenzas'].includes(look.hair_style)) h = `<path d="M${X - hr} ${hy - 2} Q${X - hr * .6} ${hy - hr * 1.4} ${X} ${hy - hr * 1.1} Q${X + hr * .6} ${hy - hr * 1.5} ${X + hr} ${hy - 2} Q${X + hr * .2} ${hy - hr * .6} ${X} ${hy - hr * .55} Q${X - hr * .3} ${hy - hr * .7} ${X - hr} ${hy - 2}Z" fill="${hc}"/>`;
+    if (look.hair_style === 'rizado') h = Array.from({ length: 7 }, (_, k) => {
+      const angle = Math.PI + k * Math.PI / 6;
+      return `<circle cx="${X + Math.cos(angle) * hr * .85}" cy="${hy + Math.sin(angle) * hr * .85 - hr * .15}" r="${hr * .34}" fill="${hc}"/>`;
+    }).join('');
+    if (look.hair_style === 'cresta') h = `<path d="M${X - hr * .55} ${hy - hr * .65} L${X - hr * .45} ${hy - hr * 1.5} L${X - hr * .1} ${hy - hr * 1.15} L${X + hr * .15} ${hy - hr * 1.8} L${X + hr * .45} ${hy - hr * .6}Z" fill="${hc}"/>`;
+    if (look.hair_style === 'cola') backHair += `<ellipse cx="${X + hr}" cy="${hy + hr * .1}" rx="${hr * .65}" ry="${hr * 1.3}" fill="${hc}"/>`;
+    if (look.hair_style === 'trenzas') backHair += [-1,1].map(side => Array.from({length:4},(_,k)=>`<ellipse cx="${X+side*hr*(.9+k*.06)}" cy="${hy+hr*(.15+k*.33)}" rx="${hr*.25}" ry="${hr*.25}" fill="${hc}"/>`).join('')).join('');
+    if (look.hair_style === 'afro') backHair = `<circle cx="${X}" cy="${hy-hr*.4}" r="${hr*1.5}" fill="${hc}"/>`;
+    const custom=(design,color)=>{
+      const d=window.CharacterShapes.parse(design);if(!d)return;
+      const svg=window.CharacterShapes.draw(d,color,g);
+      if(d.anchor==='torso'){if(d.layer==='back')torsoBack+=svg;else torsoFront+=svg;}
+      else if(d.layer==='back')backHair+=svg;else h2+=svg;
+    };
+    if(look.hair_style==='custom')custom(look.hair_design,hc);
+    const accessories=look.accessories || [{shape:look.accessory,color:ac}];
+    for(const a of accessories){if(a.shape==='custom')custom(a.design,a.color);else h2+=window.CharacterShapes.builtin(a.shape,a.color,g);}
     const nr = Math.max(0, Math.min(s - 2, 6));
     const rolls = Array.from({ length: nr }, (_, k) => {
       const yy = cy - ry * .25 + k * ry * .17, w = rx * Math.sqrt(Math.max(0, 1 - Math.pow((yy - cy) / ry, 2))) * .99;
@@ -51,8 +83,9 @@
 <g class="lgL"><rect x="143" y="179" width="4" height="11" rx="2" fill="#3a3a3a"/><ellipse cx="144" cy="191" rx="4.5" ry="2.4" fill="#222"/></g>
 <g class="lgR"><rect x="153" y="179" width="4" height="11" rx="2" fill="#3a3a3a"/><ellipse cx="156" cy="191" rx="4.5" ry="2.4" fill="#222"/></g>
 <g class="bodyG">
+<g class="hairBack">${backHair}</g>
 <g class="armB"><path d="M${bx} ${fy} q-8 4 -8 12" stroke="${SK}" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>
-<g class="bellyG"><ellipse cx="${X}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${c}"/><ellipse cx="${X - rx * .38}" cy="${cy - ry * .45}" rx="${rx * .22}" ry="${ry * .16}" fill="#fff" opacity=".25"/>${belly}${rolls}${btn}${crumbs}</g>
+<g class="bellyG">${torsoBack}<ellipse cx="${X}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${c}"/><ellipse cx="${X - rx * .38}" cy="${cy - ry * .45}" rx="${rx * .22}" ry="${ry * .16}" fill="#fff" opacity=".25"/>${belly}${rolls}${btn}${crumbs}${torsoFront}</g>
 <g class="armF"><path d="M${fx} ${fy} q5 -1 7 -5" stroke="${SK}" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>
 <g class="head"><circle cx="${X}" cy="${hy}" r="${hr}" fill="${SK}"/>${chin}${h}
 <circle cx="${X - 4.5}" cy="${ey}" r="4.6" fill="#fff" stroke="#222" stroke-width=".7"/><circle cx="${X + 4.5}" cy="${ey}" r="4.6" fill="#fff" stroke="#222" stroke-width=".7"/>
@@ -132,11 +165,8 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     const el = document.createElement('div');
     el.className = 'muneco' + (p.id === me ? ' is-me' : '');
     el.innerHTML = '<div class="muneco-bub"></div><div class="muneco-inf"></div><div class="muneco-tag"></div>';
-    const h = hash(p.name);
-    const used = new Set(ws.map(o => o.color));
-    let ci = h % COLORS.length;
-    for (let i = 0; i < COLORS.length && used.has(COLORS[ci]); i++) ci = (ci + 1) % COLORS.length;
-    const w = { id: p.id, name: p.name, items: p.items, el, color: COLORS[ci], hat: HATS[(h >>> 8) % HATS.length], c: cx, dir, dirS: dir,
+    const look = lookOf(p);
+    const w = { id: p.id, name: p.name, items: p.items, el, color: look.clothing_color, look, c: cx, dir, dirS: dir,
       bub: el.querySelector('.muneco-bub'), inf: el.querySelector('.muneco-inf'), tag: el.querySelector('.muneco-tag'),
       p: Math.random() * 6, a: 1, y: 0, j: 0, jv: 0, hl: 0, hv: 0, pl: 0, ang: 0, land: 0, talk: 0, cool: 0, chew: 0, bt: 60 + Math.random() * 200, bf: 0, ppx: 0, ppy: 0, half: 0, state: 'walk', st: 0, pend: null, amp: 1, dragged: 0, sw: 0, vx: 0, vy: 0, tx: 0, ty: 0 };
     el.style.setProperty('--c', w.color);
@@ -150,9 +180,9 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
   function rebuild(w) {
     w.s = stageOf(w.items);
     w.g = geo(w.s);
-    w.inf.innerHTML = `<div class="muneco-body">${draw(w.color, w.hat, w.s)}</div>`;
+    w.inf.innerHTML = `<div class="muneco-body">${draw(w.look, w.s)}</div>`;
     const q = k => w.inf.querySelector('.' + k);
-    w.r = { div: q('muneco-body'), body: q('bodyG'), lL: q('lgL'), lR: q('lgR'), belly: q('bellyG'), head: q('head'), aB: q('armB'), aF: q('armF'), food: q('food'), pups: w.inf.querySelectorAll('.pup'), lids: q('lids'), mN: q('mN'), mC: q('mC') };
+    w.r = { div: q('muneco-body'), body: q('bodyG'), lL: q('lgL'), lR: q('lgR'), belly: q('bellyG'), head: q('head'), hairBack: q('hairBack'), aB: q('armB'), aF: q('armF'), food: q('food'), pups: w.inf.querySelectorAll('.pup'), lids: q('lids'), mN: q('mN'), mC: q('mC') };
     w.inf.querySelectorAll('.orbit').forEach(o => { const k = +o.dataset.k; Object.assign(o.style, { transformOrigin: `${X}px ${w.g.cy}px`, animationDuration: `${3.5 + k * 1.7}s`, animationDelay: `-${k}s` }); });
     w.v = Math.max(.2, 1.1 - w.s * .11);
     w.el.style.zIndex = String(20 - w.s);
@@ -260,7 +290,9 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     r.lL.setAttribute('opacity', lo); r.lR.setAttribute('opacity', lo);
     const bb = g.cy + g.ry;
     r.belly.setAttribute('transform', `translate(${X} ${bb}) scale(${1 - w.j * .022} ${1 + w.j * .04}) translate(${-X} ${-bb})`);
-    r.head.setAttribute('transform', `translate(0 ${w.hl}) rotate(${Math.sin(w.p + 1) * 4 * a + (w.state === 'dizzy' ? Math.sin(w.st * .3) * 8 : 0)} ${X} ${g.hy + g.hr})`);
+    const headTransform = `translate(0 ${w.hl}) rotate(${Math.sin(w.p + 1) * 4 * a + (w.state === 'dizzy' ? Math.sin(w.st * .3) * 8 : 0)} ${X} ${g.hy + g.hr})`;
+    r.head.setAttribute('transform', headTransform);
+    r.hairBack.setAttribute('transform', headTransform);
     let armF = sp * 20 * a, fdx = 0, fdy = 0, frot = 0, fsc = 1;
     const fx = g.fx + 9, fy = g.fy - 6;
     const bite = w.state === 'idle' && w.action === 'bite';
@@ -502,6 +534,9 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
 
   function sync(data) {
     me = data.me;
+    const thresholds = thresholdsOf(data.thresholds) || T;
+    const rangesChanged = JSON.stringify(T) !== JSON.stringify(thresholds);
+    T = thresholds;
     let people = data.people || [];
     // Mientras la persona elige su pedido, solo la acompaña su propio muñeco.
     if (document.getElementById('order-editor')) people = people.filter(p => p.id === me);
@@ -522,18 +557,34 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
         continue;
       }
       if (w.name !== p.name) { w.name = p.name; w.tag.textContent = p.name; }
-      if (p.items !== w.items) {
+      const look = lookOf(p);
+      if (JSON.stringify(w.look) !== JSON.stringify(look)) {
+        w.look = look; w.color = look.clothing_color;
+        w.el.style.setProperty('--c', w.color);
+        rebuild(w);
+      }
+      if (p.items !== w.items || rangesChanged) {
+        const changedItems = p.items !== w.items;
         const old = w.s; w.items = p.items;
         if (stageOf(p.items) !== old) {
           rebuild(w);
-          if (!reduce && visible) {
+          if (!reduce && visible && !rangesChanged) {
             w.inf.animate([{ transform: `scale(${RX(old) / RX(w.s)},${RY(old) / RY(w.s)})` }, { transform: 'scale(1,1)' }], { duration: 650, easing: 'cubic-bezier(.3,1.7,.5,1)' });
             w.jv += 4; dust(w, 4);
             talk(w, w.s >= 8 && old < 8 ? pick(J.planet) : w.s > old ? pick(J.up) : '¡Me desinflé!');
           }
-        } else if (visible) { w.jv += 3; w.land = 8; }
+        } else if (visible && changedItems) { w.jv += 3; w.land = 8; }
       }
     }
+    document.querySelectorAll('[data-muneco-editor]').forEach(form => {
+      const preview = form.querySelector('[data-muneco-preview]');
+      const mine = (data.people || []).find(p => p.id === me);
+      if (preview) {
+        preview.dataset.thresholds = JSON.stringify(T);
+        if (mine && !form.dataset.kind) preview.dataset.items = String(mine.items);
+        paintEditor(form);
+      }
+    });
     fitScale();
     if (!running && visible) ws.forEach(render);
   }
@@ -572,10 +623,27 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
   }
   function paintHead() {
     const mine = ws.find(w => w.id === me);
-    if (btn && mine) btn.style.setProperty('--c', mine.color);
+    if (!btn || !mine) return;
+    btn.style.setProperty('--c', mine.color);
+    const key = JSON.stringify(mine.look);
+    if (btn.dataset.look === key) return;
+    btn.dataset.look = key;
+    const template = document.createElement('template');
+    template.innerHTML = draw(mine.look, 0);
+    const head = template.content.querySelector('.head');
+    head.querySelector('.lids').classList.add('peek-lids');
+    head.querySelectorAll('.pup').forEach(p => p.classList.add('peek-eyes'));
+    const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    group.setAttribute('transform', `translate(24 24) scale(1.36) translate(${-X} ${-geo(0).hy})`);
+    group.append(template.content.querySelector('.hairBack'), head);
+    const svg = btn.querySelector('svg');
+    const hands = Array.from(svg.querySelectorAll(':scope > ellipse'), el => el.cloneNode(true));
+    svg.replaceChildren(group, ...hands);
   }
 
   function setup() {
+    document.querySelectorAll('[data-muneco-editor]').forEach(paintEditor);
+    document.querySelectorAll('[data-muneco-ranges]').forEach(paintRanges);
     const el = document.getElementById('munecos');
     if (!el || el.dataset.ready) return;
     el.dataset.ready = '1';
@@ -589,6 +657,68 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     try { stored = localStorage.getItem(KEY); } catch { /* sin almacenamiento */ }
     refresh().then(() => setVisible(stored === '1', stored === '1', false));
   }
+
+  // La vista previa usa el mismo dibujo y el conteo calculado por el servidor.
+  function paintEditor(form) {
+    const preview = form.querySelector('[data-muneco-preview]');
+    if (!preview) return;
+    const fields = Object.fromEntries(new FormData(form));
+    for (const key of ['hair_style','accessory']) {
+      const option = form.querySelector('select[name="'+key+'"]')?.selectedOptions[0];
+      if (option?.dataset.shape) fields[key]=option.dataset.shape;
+    }
+    if (form.dataset.kind) fields[form.dataset.kind==='hair'?'hair_style':'accessory']=fields.shape;
+    const s = stageOf(Number(preview.dataset.items) || 0, thresholdsOf(preview.dataset.thresholds) || T), top = topOf(s) - 8;
+    const viewBox = `${X - RX(s) - 40} ${top} ${2 * (RX(s) + 40)} ${208 - top}`;
+    if(form.dataset.kind){
+      if(fields.shape==='custom'){
+        if(form.dataset.kind==='hair') fields.hair_design=fields.design;
+        else fields.accessories=[{shape:'custom',color:fields.accessory_color||'#222222',design:fields.design}];
+      }
+    }
+    if(form.wardrobeLook) Object.assign(fields,form.wardrobeLook());
+    preview.innerHTML = draw(lookOf(fields), s).replace('viewBox="0 0 300 200"', `viewBox="${viewBox}"`);
+    fitPreview(preview.firstElementChild);
+  }
+  function fitPreview(svg) {
+    if(!svg?.querySelector('.character-design'))return;
+    const matrix=svg.getCTM();if(!matrix)return;
+    const initial=svg.viewBox.baseVal;let left=initial.x,top=initial.y,right=left+initial.width,bottom=top+initial.height;
+    for(const node of svg.querySelectorAll('.character-design')){
+      const b=node.getBBox(),ctm=node.getCTM();if(!ctm||(!b.width&&!b.height))continue;
+      const m=matrix.inverse().multiply(ctm);
+      for(const [x,y] of [[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]]){
+        const p=new DOMPoint(x,y).matrixTransform(m);left=Math.min(left,p.x-8);top=Math.min(top,p.y-8);right=Math.max(right,p.x+8);bottom=Math.max(bottom,p.y+8);
+      }
+    }
+    svg.setAttribute('viewBox', [left,top,right-left,bottom-top].join(' '));
+  }
+  function paintRanges(form) {
+    form.querySelectorAll('[data-muneco-level]').forEach(el => {
+      const level = Number(el.dataset.munecoLevel);
+      if (Number.isInteger(level) && level >= 0 && level <= 9 && !el.firstElementChild) el.innerHTML = draw(lookOf({ clothing_color: '#4f8fd9', hair_style: 'corto' }), level);
+    });
+    const inputs = Array.from(form.querySelectorAll('[name="threshold"]'));
+    const ends = form.querySelectorAll('[data-muneco-range-end]');
+    inputs.forEach((input, i) => {
+      const n = Number(input.value), previous = i ? Number(inputs[i - 1].value) : 0;
+      input.setCustomValidity(input.value && n <= previous ? 'Cada límite debe ser mayor que el anterior.' : '');
+      ends[i].textContent = input.value && Number.isInteger(n) && n > previous ? String(n - 1) : '—';
+    });
+  }
+  for (const event of ['input', 'change']) document.addEventListener(event, e => {
+    const form = e.target.closest('[data-muneco-editor]');
+    if (form) paintEditor(form);
+    const ranges = e.target.closest('[data-muneco-ranges]');
+    if (ranges) paintRanges(ranges);
+  });
+  document.addEventListener('reset', e => {
+    if (e.target.matches('[data-muneco-editor]')) requestAnimationFrame(() => {
+      if (!e.target.isConnected) return;
+      e.target.querySelectorAll('select').forEach(select => select.dispatchEvent(new Event('change', { bubbles: true })));
+      paintEditor(e.target);
+    });
+  });
   function teardown() {
     if (root && !root.isConnected) { root = null; ws = []; document.documentElement.classList.remove('has-munecos', 'munecos-on'); }
   }
@@ -601,5 +731,6 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
   addEventListener('resize', () => { if (root) liftToggle(); });
   document.addEventListener('htmx:afterSettle', () => { if (root) liftToggle(); });
   window.addEventListener('resize', () => { if (root && visible) fitScale(); });
+  window.MeriendaxCharacters={draw,lookOf,geo,stageOf,paintEditor,fitPreview};
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
 })();

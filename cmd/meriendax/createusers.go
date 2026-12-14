@@ -8,8 +8,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strings"
-	"unicode/utf8"
 
 	"github.com/jmoiron/sqlx"
 
@@ -57,9 +55,9 @@ func createUsers(ctx context.Context, database *sqlx.DB, r io.Reader) ([]created
 	var list []string
 	seen := map[string]bool{}
 	for _, raw := range in.Users {
-		name := strings.TrimSpace(raw)
-		if name == "" || len(raw) > 80 || !utf8.ValidString(raw) || strings.ContainsFunc(raw, func(c rune) bool { return c < 0x20 || c == 0x7f }) {
-			return nil, errors.New("nombre inválido")
+		name := raw
+		if !app.ValidUsername(name) {
+			return nil, errors.New("nombre inválido: usá solo letras y números, sin espacios")
 		}
 		if seen[name] {
 			continue

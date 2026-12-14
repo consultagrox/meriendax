@@ -109,7 +109,7 @@ func TestPasskeys(t *testing.T) {
 		t.Fatalf("ingreso con huella y contraseña inicial: %q", to)
 	}
 	ana.follow(ana.post("/cuenta/contrasena", url.Values{"current_password": {"Ana123"}, "new_password": {"pruebaAna9"}, "password_confirmation": {"pruebaAna9"}}))
-	mustContain(t, ana.get("/cuenta/contrasena").Body, "Contraseña y huella", "<strong>Android</strong>", "Quitar")
+	mustContain(t, ana.get("/cuenta/contrasena").Body, "Mi cuenta", "<strong>Android</strong>", "Quitar")
 
 	// Ingreso con huella: sin nombre ni contraseña, sesión larga de persona.
 	device := a.newClient()

@@ -92,6 +92,12 @@ func TestDataExportImport(t *testing.T) {
 	src := newTestApp(t)
 	carla := src.login("Carla", true)
 	seedData(t, src)
+	carla.post("/cuenta/personaje", appearanceForm())
+	src.S.DB.MustExec("INSERT INTO character_items(id,kind,name,shape,required_orders) VALUES(1,'hair','Premio','cola',100)")
+	src.S.DB.MustExec("INSERT INTO character_grants(user_id,item_id) VALUES(?,1)", src.opsUserID("Carla"))
+	src.S.DB.MustExec("UPDATE user_appearance SET hair_item_id=1 WHERE user_id=?", src.opsUserID("Carla"))
+	src.S.DB.MustExec("INSERT INTO character_items(id,kind,name,shape,required_orders,design) VALUES(2,'accessory','Corbata','custom',0,?)", testDesign("torso"))
+	src.S.DB.MustExec("INSERT INTO user_accessories(user_id,slot,item_id,shape,color) VALUES(?,1,2,'ninguno','#00ff00')", src.opsUserID("Carla"))
 	data := exportBytes(t, carla)
 
 	// La copia no lleva sesiones.
@@ -131,7 +137,19 @@ func TestDataExportImport(t *testing.T) {
 	if strings.Join(names, ",") != "Ana,Carla" {
 		t.Fatalf("cuentas después de importar: %v", names)
 	}
+	var appearance MunecoAppearance
+	if err := dst.S.DB.Get(&appearance, `SELECT clothing_color,hair_color,accessory_color,hair_style,accessory
+		FROM user_appearance WHERE user_id=(SELECT id FROM users WHERE name='Carla')`); err != nil || appearance.ClothingColor != "#123abc" || appearance.Accessory != "anteojos" {
+		t.Fatalf("no se conservó el personaje al exportar e importar: %+v, %v", appearance, err)
+	}
 	var n int
+	if err := dst.S.DB.Get(&n, "SELECT COUNT(*) FROM character_grants g JOIN character_items i ON i.id=g.item_id JOIN user_appearance a ON a.user_id=g.user_id AND a.hair_item_id=i.id WHERE i.shape='cola'"); err != nil || n != 1 {
+		t.Fatalf("no se conservó el catálogo con sus asignaciones: %v %d", err, n)
+	}
+	var importedDesign, importedColor string
+	if err := dst.S.DB.QueryRow("SELECT i.design,a.color FROM user_accessories a JOIN character_items i ON i.id=a.item_id WHERE i.id=2").Scan(&importedDesign, &importedColor); err != nil || importedColor != "#00ff00" || importedDesign != testDesign("torso") {
+		t.Fatalf("no se conservó el diseño y su color: %v %s", err, importedColor)
+	}
 	dst.S.DB.Get(&n, "SELECT COUNT(*) FROM orders")
 	if n != 1 {
 		t.Fatalf("pedidos importados: %d", n)
@@ -218,7 +236,7 @@ func TestDataImportMigratesOldCopy(t *testing.T) {
 	src := newTestApp(t)
 	data := exportBytes(t, src.login("Carla", true))
 	// Copia de la versión anterior: sin la tabla de huellas.
-	old := withCopy(t, data, "DROP TABLE passkeys", "PRAGMA user_version=5")
+	old := withCopy(t, data, "DROP TABLE user_accessories", "DROP TABLE character_grants", "DROP TABLE user_appearance", "DROP TABLE character_items", "DROP TABLE passkeys", "PRAGMA user_version=5")
 	dst := newTestApp(t)
 	admin := dst.login("Admin", true)
 	if res := importFile(admin, "claveSegura1", old); res.Location != "/ingresar" {

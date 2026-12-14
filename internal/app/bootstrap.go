@@ -14,15 +14,14 @@ import (
 // Si el nombre ya existe como persona, la promueve sin tocar su contraseña.
 // Devuelve "created", "promoted" o "" si no hizo falta.
 func EnsureInitialAdmin(ctx context.Context, database *sqlx.DB, name, password string) (string, error) {
-	name = strings.TrimSpace(name)
 	if name == "" && password == "" {
 		return "", nil
 	}
 	if name == "" || password == "" {
 		return "", errors.New("para crear el administrador inicial hacen falta MERIENDAX_ADMIN_NAME y MERIENDAX_ADMIN_PASSWORD")
 	}
-	if !validPersonName(name) {
-		return "", errors.New("MERIENDAX_ADMIN_NAME no es un nombre válido (hasta 80 caracteres, sin caracteres de control)")
+	if !ValidUsername(name) {
+		return "", errors.New("MERIENDAX_ADMIN_NAME no es válido: usá solo letras y números, sin espacios")
 	}
 	var admins int
 	if err := database.GetContext(ctx, &admins, "SELECT COUNT(*) FROM users WHERE is_admin=1"); err != nil {

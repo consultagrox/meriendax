@@ -22,9 +22,8 @@ func setAdmin(args []string) error {
 	dataDir := dataDirFlag(fs)
 	name := fs.String("name", "", "nombre de la cuenta")
 	fs.Parse(args)
-	*name = strings.TrimSpace(*name)
-	if *name == "" || len(*name) > 80 {
-		return fmt.Errorf("indicá --name (hasta 80 caracteres)")
+	if !app.ValidUsername(*name) {
+		return fmt.Errorf("indicá --name con un nombre válido: solo letras y números, sin espacios")
 	}
 	database, err := db.Open(*dataDir)
 	if err != nil {

@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"strings"
+	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/jmoiron/sqlx"
@@ -61,17 +63,34 @@ func AssignDefaultPasswords(ctx context.Context, database *sqlx.DB) (int, error)
 	return done, nil
 }
 
-// validPersonName revisa un nombre para la lista del equipo.
-func validPersonName(name string) bool {
+// ValidUsername admite letras y dígitos, sin espacios ni símbolos.
+func ValidUsername(name string) bool {
 	return name != "" && len(name) <= 80 && utf8.ValidString(name) && defaultPasswordFits(name) &&
-		!strings.ContainsFunc(name, func(c rune) bool { return c < 0x20 || c == 0x7f })
+		!strings.ContainsFunc(name, func(c rune) bool { return !unicode.IsLetter(c) && !unicode.IsDigit(c) })
 }
 
-// ---------- Cambiar la propia contraseña ----------
+// FormUsername valida el valor original para no aceptar espacios recortados por FormText.
+func FormUsername(r *http.Request) (string, error) {
+	name, err := FormText(r, "name", 80, true)
+	if err != nil {
+		return "", err
+	}
+	if !defaultPasswordFits(name) {
+		return "", Fail("El nombre de usuario es demasiado largo.")
+	}
+	if !ValidUsername(r.PostForm.Get("name")) {
+		return "", Fail("El nombre de usuario solo admite letras y números, sin espacios.")
+	}
+	return name, nil
+}
+
+// ---------- Cuenta: nombre, contraseña y huellas ----------
 
 func (s *Server) routesAccount(mux *http.ServeMux) {
 	mux.HandleFunc("GET /cuenta/contrasena", s.RequireUser(s.passwordPage))
 	mux.HandleFunc("POST /cuenta/contrasena", s.RequireUser(s.changePassword))
+	mux.HandleFunc("POST /cuenta/nombre", s.RequireUser(s.changeUsername))
+	mux.HandleFunc("POST /cuenta/personaje", s.RequireUser(s.saveAppearance))
 }
 
 func (s *Server) passwordPage(w http.ResponseWriter, r *http.Request) error {
@@ -80,11 +99,58 @@ func (s *Server) passwordPage(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	title := "Contraseña y huella"
+	people, err := s.monthItems(r, time.Now(), u.ID)
+	if err != nil {
+		return err
+	}
+	if len(people) != 1 {
+		return notFound("No se encontró tu personaje.")
+	}
+	thresholds, err := s.munecoThresholds(r.Context())
+	if err != nil {
+		return err
+	}
+	catalog, err := s.characterCatalog(r, u.ID)
+	if err != nil {
+		return err
+	}
+	title := "Mi cuenta"
 	if u.MustChange {
 		title = "Cambiar contraseña"
 	}
-	return s.Render(w, r, "password", title, "password", map[string]any{"Passkeys": passkeys})
+	return s.Render(w, r, "password", title, "password", map[string]any{"Passkeys": passkeys, "Muneco": people[0], "MunecoThresholds": thresholds, "CharacterItems": catalog})
+}
+
+func (s *Server) changeUsername(w http.ResponseWriter, r *http.Request) error {
+	name, err := FormUsername(r)
+	if err != nil {
+		return err
+	}
+	u := CurrentUser(r)
+	current := r.PostForm.Get("current_password")
+	err = db.WithTx(r.Context(), s.DB, func(tx *sqlx.Tx) error {
+		var hash string
+		if err := tx.GetContext(r.Context(), &hash, "SELECT password_hash FROM users WHERE id=?", u.ID); err != nil {
+			return err
+		}
+		if len(current) > 72 || bcrypt.CompareHashAndPassword([]byte(hash), []byte(current)) != nil {
+			return Fail("La contraseña actual no es correcta.")
+		}
+		var exists int
+		err := tx.GetContext(r.Context(), &exists, "SELECT 1 FROM users WHERE name=? AND id<>?", name, u.ID)
+		if err == nil {
+			return Fail("Ese nombre ya está en el equipo.")
+		}
+		if !db.IsNoRows(err) {
+			return err
+		}
+		_, err = tx.ExecContext(r.Context(), "UPDATE users SET name=? WHERE id=?", name, u.ID)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	return s.done(w, r, "Nombre de usuario cambiado.", "/cuenta/contrasena")
 }
 
 func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) error {
