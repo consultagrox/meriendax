@@ -108,6 +108,15 @@
       data = next; snapshot = serialized;
       $(root, '[data-battle-orders]').textContent = number(data.orders);
       const rewards = [...data.rewards].sort((a, b) => a.required_orders - b.required_orders || a.id - b.id);
+      const nav = document.querySelector('#main-nav');
+      const passLink = nav?.querySelector('a[href="/pase-de-batallax"]');
+      if (!rewards.length) passLink?.remove();
+      else if (nav && !passLink) {
+        const link = make('a', '', 'Pase de BatallaX');
+        link.href = '/pase-de-batallax'; link.setAttribute('aria-current', 'page');
+        const history = nav.querySelector('a[href="/historial"]');
+        if (history) history.after(link); else nav.prepend(link);
+      }
       const obtained = rewards.filter(item => item.available).length;
       const target = rewards.find(item => !item.available && item.required_orders > data.orders);
       $(root, '[data-battle-summary]').textContent = rewards.length

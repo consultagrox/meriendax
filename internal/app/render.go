@@ -33,6 +33,7 @@ type View struct {
 	Flash              string
 	Error              string
 	CanViewCollections bool
+	BattlePassActive   bool
 	Version            string
 	Assets             string // versión de los archivos estáticos
 	PushKey            string // clave pública para suscribirse a avisos
@@ -82,6 +83,11 @@ func (s *Server) RenderStatus(w http.ResponseWriter, r *http.Request, status int
 		return fmt.Errorf("plantilla inexistente: %s", page)
 	}
 	v := s.view(r, title, screen, data)
+	if v.User != nil && v.User.Ready() {
+		if err := s.DB.GetContext(r.Context(), &v.BattlePassActive, "SELECT EXISTS(SELECT 1 FROM character_items WHERE obtainable=1)"); err != nil {
+			return err
+		}
+	}
 	var buf bytes.Buffer
 	if err := t.ExecuteTemplate(&buf, "layout", v); err != nil {
 		return err

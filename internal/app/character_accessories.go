@@ -82,7 +82,7 @@ func (s *Server) loadAccessories(r *http.Request, people []MunecoPerson) error {
 	}
 	query, args, err := sqlx.In(`SELECT a.user_id,COALESCE(a.item_id,0) item_id,COALESCE(c.shape,a.shape) shape,a.color,COALESCE(c.design,'') design
  FROM user_accessories a LEFT JOIN character_items c ON c.id=a.item_id
- WHERE a.user_id IN (?) AND (a.item_id IS NULL OR (c.kind='accessory' AND (c.required_orders<=(SELECT COUNT(*) FROM orders o JOIN rounds r ON r.id=o.round_id WHERE o.user_id=a.user_id AND o.status='active' AND r.status<>'cancelled') OR EXISTS(SELECT 1 FROM character_grants g WHERE g.user_id=a.user_id AND g.item_id=c.id)))) ORDER BY a.user_id,a.slot`, ids)
+ WHERE a.user_id IN (?) AND (a.item_id IS NULL OR (c.kind='accessory' AND ((c.obtainable=1 AND c.required_orders<=(SELECT COUNT(*) FROM orders o JOIN rounds r ON r.id=o.round_id WHERE o.user_id=a.user_id AND o.status='active' AND r.status<>'cancelled')) OR EXISTS(SELECT 1 FROM character_grants g WHERE g.user_id=a.user_id AND g.item_id=c.id)))) ORDER BY a.user_id,a.slot`, ids)
 	if err != nil {
 		return err
 	}

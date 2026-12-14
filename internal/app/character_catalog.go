@@ -7,6 +7,9 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/jmoiron/sqlx"
+	"meriendax/internal/db"
 )
 
 const configurationPath = "/ajustes/configuracion"
@@ -35,6 +38,7 @@ type characterItem struct {
 	Shape          string `db:"shape" json:"shape"`
 	RequiredOrders int64  `db:"required_orders" json:"required_orders"`
 	Available      bool   `db:"available" json:"available"`
+	Obtainable     bool   `db:"obtainable" json:"obtainable"`
 	Design         string `db:"design" json:"design"`
 }
 
@@ -55,16 +59,40 @@ const orderCountSQL = `(SELECT COUNT(*) FROM orders o JOIN rounds r ON r.id=o.ro
 
 func (s *Server) characterCatalog(r *http.Request, userID int64) ([]characterItem, error) {
 	items := []characterItem{}
-	err := s.DB.SelectContext(r.Context(), &items, `SELECT i.*, (i.required_orders<=`+orderCountSQL+` OR EXISTS(SELECT 1 FROM character_grants g WHERE g.user_id=? AND g.item_id=i.id)) available FROM character_items i ORDER BY i.kind,i.required_orders,i.name,i.id`, userID, userID)
+	err := s.DB.SelectContext(r.Context(), &items, `SELECT i.*, ((i.obtainable=1 AND i.required_orders<=`+orderCountSQL+`) OR EXISTS(SELECT 1 FROM character_grants g WHERE g.user_id=? AND g.item_id=i.id)) available FROM character_items i ORDER BY i.kind,i.required_orders,i.name,i.id`, userID, userID)
 	return items, err
 }
 func (s *Server) saveCharacterItem(w http.ResponseWriter, r *http.Request) error {
 	id, _ := strconv.ParseInt(r.PostForm.Get("id"), 10, 64)
 	if r.PostForm.Get("action") == "delete" {
-		if _, err := s.DB.ExecContext(r.Context(), "DELETE FROM character_items WHERE id=?", id); err != nil {
+		if err := db.WithTx(r.Context(), s.DB, func(tx *sqlx.Tx) error {
+			// Se retiran las asignaciones y todas las instancias equipadas antes de eliminar el catálogo.
+			for _, query := range []string{
+				"DELETE FROM character_grants WHERE item_id=?",
+				"DELETE FROM user_accessories WHERE item_id=?",
+				"UPDATE user_appearance SET hair_item_id=NULL,hair_style='corto' WHERE hair_item_id=?",
+				"UPDATE user_appearance SET accessory_item_id=NULL,accessory='ninguno' WHERE accessory_item_id=?",
+				"DELETE FROM character_items WHERE id=?",
+			} {
+				if _, err := tx.ExecContext(r.Context(), query, id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}); err != nil {
 			return err
 		}
 		return s.done(w, r, "Elemento eliminado.", configurationPath)
+	}
+	var obtainable any = true
+	if id > 0 {
+		obtainable = nil
+	} // Los clientes antiguos no modifican el indicador al editar.
+	if values, ok := r.PostForm["obtainable"]; ok {
+		if len(values) != 1 || (values[0] != "0" && values[0] != "1") {
+			return FailTo(configurationPath, "Elegí Sí o No en Obtenible.")
+		}
+		obtainable = values[0] == "1"
 	}
 	kind, name, shape := r.PostForm.Get("kind"), strings.TrimSpace(r.PostForm.Get("name")), r.PostForm.Get("shape")
 	shapes := accessoryShapes
@@ -84,9 +112,9 @@ func (s *Server) saveCharacterItem(w http.ResponseWriter, r *http.Request) error
 		return FailTo(configurationPath, "Completá el nombre, una forma válida y una meta entre 0 y 1.000.000 pedidos.")
 	}
 	if id > 0 {
-		_, err = s.DB.ExecContext(r.Context(), "UPDATE character_items SET name=?,shape=?,required_orders=?,design=? WHERE id=? AND kind=?", name, shape, n, design, id, kind)
+		_, err = s.DB.ExecContext(r.Context(), "UPDATE character_items SET name=?,shape=?,required_orders=?,design=?,obtainable=COALESCE(?,obtainable) WHERE id=? AND kind=?", name, shape, n, design, obtainable, id, kind)
 	} else {
-		_, err = s.DB.ExecContext(r.Context(), "INSERT INTO character_items(kind,name,shape,required_orders,design) VALUES(?,?,?,?,?)", kind, name, shape, n, design)
+		_, err = s.DB.ExecContext(r.Context(), "INSERT INTO character_items(kind,name,shape,required_orders,design,obtainable) VALUES(?,?,?,?,?,?)", kind, name, shape, n, design, obtainable)
 	}
 	if err != nil {
 		return err

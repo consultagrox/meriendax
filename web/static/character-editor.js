@@ -45,7 +45,7 @@
     const card=el('div','wardrobe-item');card.dataset.itemValue=item.value;
     const pick=el('button','wardrobe-pick');pick.type='button';pick.disabled=!item.available;
     pick.innerHTML=`<span class="wardrobe-thumbnail"></span>${check}<span class="wardrobe-name"></span>`;$(pick,'.wardrobe-name').textContent=item.name;
-    if(!item.available){const l=el('span','wardrobe-lock');l.innerHTML=lock;l.append(` ${item.required_orders} pedidos`);pick.append(l);pick.title=`Se desbloquea con ${item.required_orders} pedidos`;}
+    if(!item.available){const l=el('span','wardrobe-lock');l.innerHTML=lock;l.append(item.obtainable===false?' Solo asignación':` ${item.required_orders} pedidos`);pick.append(l);pick.title=item.obtainable===false?'Solo puede asignarlo un administrador':`Se desbloquea con ${item.required_orders} pedidos`;}
     pick.addEventListener('click',()=>{
      if(item.kind==='hair')hair=item.value;
      else{const i=equipped.findIndex(a=>a.value===item.value);if(i>=0)equipped.splice(i,1);else equipped.push({value:item.value,color:defaultColor});}

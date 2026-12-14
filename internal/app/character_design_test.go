@@ -128,7 +128,7 @@ func TestMigrateLegacyAccessory(t *testing.T) {
 	admin.get("/cuenta/contrasena")
 	admin.post("/cuenta/personaje", appearanceForm())
 	data := exportBytes(t, admin)
-	old := withCopy(t, data, "DROP TABLE user_accessories", "ALTER TABLE character_items DROP COLUMN design", "ALTER TABLE users DROP COLUMN nickname", "ALTER TABLE users DROP COLUMN payment_alias", "PRAGMA user_version=8")
+	old := withCopy(t, data, "DROP TABLE user_accessories", "ALTER TABLE character_items DROP COLUMN design", "ALTER TABLE users DROP COLUMN nickname", "ALTER TABLE users DROP COLUMN payment_alias", "ALTER TABLE character_items DROP COLUMN obtainable", "PRAGMA user_version=8")
 	dst := newTestApp(t)
 	other := dst.login("Other", true)
 	response := importFile(other, "claveSegura1", old)

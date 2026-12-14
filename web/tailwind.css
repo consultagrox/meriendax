@@ -921,7 +921,7 @@
 .style-name { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
 .style-goal { font-size: .8125rem; font-weight: 600; color: var(--color-ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .catalog-item > .catalog-form { max-width: none; margin: 0; padding: .25rem .875rem 1rem; border-top: 1px solid var(--color-rule); }
-.style-fields { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; padding-top: .75rem; }
+.style-fields { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(6rem, .6fr) minmax(8rem, .8fr); gap: .75rem; padding-top: .75rem; }
 .style-fields label { min-width: 0; margin: 0; }
 .style-fields input, .style-fields select { width: 100%; min-width: 0; }
 .style-actions { gap: .5rem; flex-wrap: wrap; }
@@ -1051,3 +1051,6 @@
 .wardrobe-color { display: flex; align-items: center; justify-content: center; gap: .375rem; margin: 0; font-size: .8125rem; font-weight: 600; cursor: pointer; }
 .wardrobe-color[hidden] { display: none; }
 @media (max-width: 699px) { .wardrobe-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; } }
+
+.style-fields .style-field { min-width: 0; display: grid; align-content: start; gap: .375rem; }
+.style-fields .style-field .picker-select { min-width: 0; margin-top: 0; }

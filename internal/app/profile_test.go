@@ -206,7 +206,7 @@ func TestMigrateProfilesAndLegacyLogin(t *testing.T) {
 	src := newTestApp(t)
 	admin := src.login("Admin", true)
 	src.createUser("Ana López", false)
-	data := withCopy(t, exportBytes(t, admin), "ALTER TABLE users DROP COLUMN nickname", "ALTER TABLE users DROP COLUMN payment_alias", "PRAGMA user_version=9")
+	data := withCopy(t, exportBytes(t, admin), "ALTER TABLE users DROP COLUMN nickname", "ALTER TABLE users DROP COLUMN payment_alias", "ALTER TABLE character_items DROP COLUMN obtainable", "PRAGMA user_version=9")
 	dst := newTestApp(t)
 	other := dst.login("Otro", true)
 	if res := importFile(other, "claveSegura1", data); res.Location != "/ingresar" {
