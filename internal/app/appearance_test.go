@@ -22,7 +22,7 @@ func TestSaveOwnAppearance(t *testing.T) {
 	a.S.DB.MustExec("UPDATE rounds SET created_at=? WHERE id=?", time.Now().In(Asuncion).Format("2006-01-02 15:04:05"), round)
 	a.opsOrder(round, ana, "", "active", 0, opsItem{product: 1, name: "Chipa", price: 3000, quantity: 9})
 	page := c.get("/cuenta/contrasena")
-	mustContain(t, page.Body, "Mi personaje", "Vista previa", `data-items="9"`, "Peinado", "Color del accesorio")
+	mustContain(t, page.Body, "Mi personaje", "Vista previa de tu personaje", `data-items="9"`, "Peinado", "Accesorios", "Guardar personaje")
 	form := appearanceForm()
 	form.Set("user_id", itoa(beto))
 	form.Set("items", "999999")

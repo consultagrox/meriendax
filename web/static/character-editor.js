@@ -64,55 +64,67 @@
   form.addEventListener('submit',e=>{if(e.submitter?.value==='delete')return;if(shapeSelect.value==='custom'&&(!gfx.parse(input.value)||!design.shapes.length)){e.preventDefault();panel.open=true;$(panel,'[data-design-status]').textContent='Agregá al menos una forma válida.';}});
   paint();if(shapeSelect.value==='custom')panel.open=true;
  }
+ // Mi personaje: un toque elige el peinado o pone y saca un accesorio; la vista previa cambia al instante
+ // y nada se guarda hasta tocar Guardar personaje.
  function wardrobe(form){
   if(form.dataset.wardrobeReady)return;form.dataset.wardrobeReady='1';
   const renderer=window.MeriendaxCharacters,parse=raw=>{try{return JSON.parse(raw)}catch{return[]}};
   const hairBase=[['corto','Corto'],['largo','Largo'],['rizado','Rizado'],['cresta','Cresta'],['rapado','Sin cabello']].map(([shape,name])=>({value:shape,shape,name,kind:'hair',available:true}));
   const accessoryBase=[['anteojos','Anteojos'],['gorro','Gorro'],['moño','Moño'],['vincha','Vincha']].map(([shape,name])=>({value:shape,shape,name,kind:'accessory',available:true}));
   const catalog=[...hairBase,...accessoryBase,...parse(form.dataset.catalog).map(i=>({...i,value:'item:'+i.id}))],byValue=new Map(catalog.map(i=>[i.value,i]));
-  const hairInput=$(form,'[name=hair_style]'),accessoryInput=$(form,'[name=accessories]');
-  const initial={hair:hairInput.value,equipped:parse(form.dataset.equipped).map(a=>({value:a.value,color:a.color}))};let hair=initial.hair,equipped=structuredClone(initial.equipped),trying=null;
-  const save=$(form,'[data-save-character]');
+  const hairInput=$(form,'[name=hair_style]'),accessoryInput=$(form,'[name=accessories]'),defaultColor=$(form,'[name=accessory_color]').value;
+  const colorInputs=all(form,'[name=clothing_color],[name=hair_color]');
+  // Un accesorio de cada tipo: si había repetidos, queda el primero.
+  const unique=list=>list.filter((a,i)=>list.findIndex(b=>b.value===a.value)===i);
+  const initial={hair:hairInput.value,equipped:unique(parse(form.dataset.equipped).map(a=>({value:a.value,color:a.color})))};
+  let hair=initial.hair,equipped=structuredClone(initial.equipped);
+  const save=$(form,'[data-save-character]'),discard=$(form,'[data-discard]');
   const resolved=a=>{const item=byValue.get(a.value);return item?{shape:item.shape,color:a.color,design:item.design||''}:null};
-  form.wardrobeLook=()=>{
-   const chosen=trying?.kind==='hair'?trying:byValue.get(hair),accessories=equipped.map(resolved).filter(Boolean);
-   if(trying?.kind==='accessory')accessories.push({shape:trying.shape,color:$(form,'[name=accessory_color]').value,design:trying.design||''});
-   return {hair_style:chosen?.shape||'corto',hair_design:chosen?.design||'',accessory:'ninguno',accessories};
-  };
-  function paint(){
-   hairInput.value=hair;accessoryInput.value=JSON.stringify(equipped);save.disabled=!!trying;
-   const status=$(form,'[data-try-status]');status.hidden=!trying;
-   $(form,'[data-try-label]').textContent=trying?`${trying.name}${trying.available?' · Vista previa':` · Bloqueado · ${trying.required_orders} pedidos`}`:'';
-   for(const card of all(form,'[data-item-value]'))card.classList.toggle('is-equipped',card.dataset.itemValue===hair||equipped.some(a=>a.value===card.dataset.itemValue));
+  form.wardrobeLook=()=>{const chosen=byValue.get(hair);return {hair_style:chosen?.shape||'corto',hair_design:chosen?.design||'',accessory:'ninguno',accessories:equipped.map(resolved).filter(Boolean)};};
+  const check='<svg class="wardrobe-check" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9"/><path d="M5.5 10.5l3 3 6-6.5"/></svg>';
+  const lock='<svg class="wardrobe-lock-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
+  function thumb(item,card,color){
+   const look={clothing_color:$(form,'[name=clothing_color]').value,accessory:'ninguno',hair_style:item.kind==='hair'?item.shape:'rapado',hair_color:$(form,'[name=hair_color]').value,hair_design:item.design||'',accessories:item.kind==='accessory'?[{shape:item.shape,color,design:item.design||''}]:[]};
+   // De cerca: cabeza y hombros, así se distingue el peinado o el accesorio.
+   const g=renderer.geo(1),top=g.hy-g.hr*2.3,h=g.hr*4.6;
+   $(card,'.wardrobe-thumbnail').innerHTML=renderer.draw(renderer.lookOf(look),1).replace('viewBox="0 0 300 200"',`viewBox="${150-h/2} ${top} ${h} ${h}"`);
+  }
+  function sync(){
+   hairInput.value=hair;accessoryInput.value=JSON.stringify(equipped);
+   for(const card of all(form,'[data-item-value]')){
+    const v=card.dataset.itemValue,item=byValue.get(v),worn=item.kind==='hair'?v===hair:equipped.find(a=>a.value===v);
+    card.classList.toggle('is-on',!!worn);$(card,'.wardrobe-pick').setAttribute('aria-pressed',String(!!worn));
+    const color=$(card,'.wardrobe-color');if(color){color.hidden=!worn;if(worn)$(color,'input').value=worn.color;}
+   }
+   const dirty=hair!==initial.hair||JSON.stringify(equipped)!==JSON.stringify(initial.equipped)||colorInputs.some(c=>c.value!==c.defaultValue);
+   save.disabled=discard.disabled=!dirty;
    renderer.paintEditor(form);
   }
-  function rows(){
-   const list=$(form,'[data-equipped-list]');list.replaceChildren();
-   if(!equipped.length)list.append(el('p','muted','Sin accesorios'));
-   equipped.forEach((a,index)=>{
-    const row=el('div','equipped-accessory'),item=byValue.get(a.value),name=item?.name||'Accesorio';row.append(el('span','',name));
-    const label=el('label','', 'Color del accesorio'),color=el('input');color.type='color';color.value=a.color;color.setAttribute('aria-label','Color de '+name);color.addEventListener('input',()=>{a.color=color.value;trying=null;paint();});label.append(color);row.append(label);
-    const remove=button('×',()=>{equipped.splice(index,1);trying=null;rows();paint();});remove.setAttribute('aria-label','Quitar '+name);row.append(remove);list.append(row);
-   });
-  }
   function cards(){
-   $(form,'[data-hair-list]').replaceChildren();$(form,'[data-accessory-list]').replaceChildren();
+   const lists={hair:$(form,'[data-hair-list]'),accessory:$(form,'[data-accessory-list]')};lists.hair.replaceChildren();lists.accessory.replaceChildren();
    for(const item of catalog){
-    const card=el('article','wardrobe-item');card.dataset.itemValue=item.value;
-    const thumbnail=el('div','wardrobe-thumbnail');thumbnail.setAttribute('aria-hidden','true');
-    const color=$(form,item.kind==='hair'?'[name=hair_color]':'[name=accessory_color]').value;
-    const look={clothing_color:$(form,'[name=clothing_color]').value,hair_style:item.kind==='hair'?item.shape:'corto',hair_color:$(form,'[name=hair_color]').value,hair_design:item.design||'',accessories:item.kind==='accessory'?[{shape:item.shape,color,design:item.design||''}]:[]};
-    thumbnail.innerHTML=renderer.draw(renderer.lookOf(look),1).replace('viewBox="0 0 300 200"','viewBox="90 85 120 115"');
-    card.append(thumbnail,el('strong','',item.name));if(!item.available)card.append(el('span','wardrobe-lock',`Bloqueado · ${item.required_orders} pedidos`));
-    const tools=el('div','toolbar');tools.append(button('Previsualizar',()=>{trying=item;paint();$(form,'[data-muneco-preview]').scrollIntoView({block:'nearest',behavior:'smooth'});}));
-    const equip=button(item.kind==='hair'?'Usar':'Agregar',()=>{if(!item.available)return;trying=null;if(item.kind==='hair')hair=item.value;else equipped.push({value:item.value,color:$(form,'[name=accessory_color]').value});rows();paint();});equip.disabled=!item.available;tools.append(equip);card.append(tools);$(form,item.kind==='hair'?'[data-hair-list]':'[data-accessory-list]').append(card);renderer.fitPreview(thumbnail.firstElementChild);
+    const card=el('div','wardrobe-item');card.dataset.itemValue=item.value;
+    const pick=el('button','wardrobe-pick');pick.type='button';pick.disabled=!item.available;
+    pick.innerHTML=`<span class="wardrobe-thumbnail"></span>${check}<span class="wardrobe-name"></span>`;$(pick,'.wardrobe-name').textContent=item.name;
+    if(!item.available){const l=el('span','wardrobe-lock');l.innerHTML=lock;l.append(` ${item.required_orders} pedidos`);pick.append(l);pick.title=`Se desbloquea con ${item.required_orders} pedidos`;}
+    pick.addEventListener('click',()=>{
+     if(item.kind==='hair')hair=item.value;
+     else{const i=equipped.findIndex(a=>a.value===item.value);if(i>=0)equipped.splice(i,1);else equipped.push({value:item.value,color:defaultColor});}
+     sync();
+    });
+    card.append(pick);
+    if(item.kind==='accessory'){
+     const label=el('label','wardrobe-color'),input=el('input');input.type='color';input.setAttribute('aria-label','Color de '+item.name);
+     input.addEventListener('input',()=>{const a=equipped.find(a=>a.value===item.value);if(!a)return;a.color=input.value;thumb(item,card,a.color);sync();});
+     label.append(input,el('span','','Color'));label.hidden=true;card.append(label);
+    }
+    lists[item.kind].append(card);thumb(item,card,equipped.find(a=>a.value===item.value)?.color||defaultColor);
    }
   }
-  $(form,'[data-end-try]').addEventListener('click',()=>{trying=null;paint();});
-  form.addEventListener('submit',e=>{if(trying){e.preventDefault();return;}paint();});
-  for(const input of all(form,'[name=clothing_color],[name=hair_color]'))input.addEventListener('input',()=>{cards();paint();});
-  form.addEventListener('reset',()=>requestAnimationFrame(()=>{hair=initial.hair;equipped=structuredClone(initial.equipped);trying=null;cards();rows();paint();}));
-  cards();rows();paint();
+  for(const input of colorInputs)input.addEventListener('input',()=>{for(const card of all(form,'[data-item-value]')){const item=byValue.get(card.dataset.itemValue);thumb(item,card,equipped.find(a=>a.value===item.value)?.color||defaultColor);}sync();});
+  form.addEventListener('submit',()=>sync());
+  form.addEventListener('reset',()=>requestAnimationFrame(()=>{hair=initial.hair;equipped=structuredClone(initial.equipped);cards();sync();}));
+  cards();sync();
  }
  function setup(){all(document,'[data-shape-editor]').forEach(designer);all(document,'[data-wardrobe]').forEach(wardrobe);}
  document.addEventListener('htmx:afterSettle',setup);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
