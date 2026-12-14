@@ -6,18 +6,26 @@
  const finite=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi;
  const transformOK=t=>finite(t.x,-100,100)&&finite(t.y,-100,100)&&finite(t.rotation,-180,180)&&finite(t.skew_x,-75,75)&&finite(t.skew_y,-75,75);
  const transform=()=>({x:0,y:0,rotation:0,skew_x:0,skew_y:0,mirror_x:false,mirror_y:false});
+ const anchors=['head','torso','waist','feet'];
  const empty=()=>({anchor:'head',layer:'front',...transform(),scale_x:1,scale_y:1,shapes:[]});
  const shape=type=>({type,...transform(),width:20,height:12,radius:0,fill:type==='line'?'none':'primary',stroke:type==='line'?'primary':'none',stroke_width:type==='line'?2:1});
  function parse(raw){
   try{
    const d=typeof raw==='string'?JSON.parse(raw):raw;
-   if(!d||!['head','torso'].includes(d.anchor)||!['front','back'].includes(d.layer)||!transformOK(d)||!finite(d.scale_x,.1,5)||!finite(d.scale_y,.1,5)||!Array.isArray(d.shapes)||d.shapes.length>64)return null;
+   if(!d||!anchors.includes(d.anchor)||!['front','back'].includes(d.layer)||!transformOK(d)||!finite(d.scale_x,.1,5)||!finite(d.scale_y,.1,5)||!Array.isArray(d.shapes)||d.shapes.length>64)return null;
    if(d.shapes.some(p=>!types.includes(p.type)||!transformOK(p)||!finite(p.width,.1,100)||!finite(p.height,.1,100)||!finite(p.radius,0,50)||!finite(p.stroke_width,0,10)||!paint(p.fill)||!paint(p.stroke)))return null;
    return d;
   }catch{return null;}
  }
  const matrix=t=>`rotate(${t.rotation}) skewX(${t.skew_x}) skewY(${t.skew_y}) scale(${t.mirror_x?-1:1} ${t.mirror_y?-1:1})`;
- function draw(raw,color,g){
+ // focus: recuadro cuadrado [x,y,lado] que encuadra el lugar del dibujo; k agranda el margen.
+ function focus(anchor,g,k=1){
+  if(anchor==='feet')return [150-15*k,186-15*k,30*k];
+  if(anchor==='torso'||anchor==='waist'){const h=Math.max(g.rx,g.ry)*1.25*k;return [150-h,g.cy-h,2*h];}
+  const h=g.hr*2.4*k;return [150-h,g.hy-h,2*h];
+ }
+ // side: en "feet" se dibuja una vez por pie; el izquierdo ('L') va espejado y no se puede tocar en el editor.
+ function draw(raw,color,g,side){
   const d=parse(raw);if(!d||!/^#[0-9a-f]{6}$/i.test(color))return '';
   const shapes=d.shapes.map((p,i)=>{
    const w=p.width,h=p.height;let node='';
@@ -31,8 +39,10 @@
    const fill=p.fill==='primary'?color:p.fill,stroke=p.stroke==='primary'?color:p.stroke;
    return `<g data-design-shape="${i}" transform="translate(${p.x} ${p.y}) ${matrix(p)}" fill="${fill}" stroke="${stroke}" stroke-width="${p.stroke_width}" stroke-linejoin="round" stroke-linecap="round">${node}</g>`;
   }).join('');
-  const y=d.anchor==='head'?g.hy:g.cy-g.ry*.65;
-  return `<g class="character-design" data-anchor="${d.anchor}" transform="translate(150 ${y}) scale(${g.hr/20}) ${matrix(d)} scale(${d.scale_x} ${d.scale_y}) translate(${d.x} ${d.y})">${shapes}</g>`;
+  let at=`translate(150 ${d.anchor==='head'?g.hy:g.cy-g.ry*.65}) scale(${g.hr/20})`,body=shapes;
+  if(d.anchor==='waist')at=`translate(150 ${g.cy}) scale(${g.rx/20})`;
+  if(d.anchor==='feet'){at=side==='L'?'translate(144 191) scale(-.25 .25)':'translate(156 191) scale(.25)';if(side==='L')body=shapes.replace(/ data-design-shape="\d+"/g,'');}
+  return `<g class="character-design" data-anchor="${d.anchor}"${side==='L'?' data-mirror':''} transform="${at} ${matrix(d)} scale(${d.scale_x} ${d.scale_y}) translate(${d.x} ${d.y})">${body}</g>`;
  }
  function builtin(shape,ac,g){
   if(!/^#[0-9a-f]{6}$/i.test(ac||''))return '';
@@ -46,5 +56,5 @@
   if(shape==='anteojos')return `<g fill="none" stroke="${ac}" stroke-width="1.4"><circle cx="${X-5}" cy="${ey}" r="5.7"/><circle cx="${X+5}" cy="${ey}" r="5.7"/><path d="M${X-1} ${ey-2} Q${X} ${ey-4} ${X+1} ${ey-2}"/></g>`;
   return '';
  }
- window.CharacterShapes={types,empty,shape,parse,draw,builtin};
+ window.CharacterShapes={types,anchors,empty,shape,parse,draw,builtin,focus};
 })();

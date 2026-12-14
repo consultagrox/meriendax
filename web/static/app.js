@@ -932,3 +932,32 @@ document.addEventListener('keydown', event => {
   }
 });
 addEventListener('resize', () => { const root = document.getElementById('tour'); if (root && !root.hidden) showStep(); });
+
+// Mi cuenta en pestañas: se abre la del enlace (#personaje) o la del último formulario enviado.
+document.addEventListener('alpine:init', () => {
+  const KEY = 'cuenta-tab', TABS = ['datos', 'contrasena', 'personaje', 'huella'];
+  window.Alpine.data('accountTabs', () => ({
+    tab: 'datos',
+    init() {
+      let saved = '';
+      try { saved = sessionStorage.getItem(KEY) || ''; sessionStorage.removeItem(KEY); } catch { /* sin almacenamiento */ }
+      const wanted = location.hash.slice(1) || saved;
+      if (TABS.includes(wanted) && this.available(wanted)) this.tab = wanted;
+    },
+    available(name) { const b = this.$root.querySelector(`#tab-${name}`); return b && !b.hidden; },
+    open(name) {
+      this.tab = name;
+      history.replaceState(history.state, '', `${location.pathname}${location.search}#${name}`);
+    },
+    arrows(e) {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+      e.preventDefault();
+      const tabs = [...this.$root.querySelectorAll('[role=tab]')].filter(b => !b.hidden);
+      const i = tabs.findIndex(b => b.id === `tab-${this.tab}`);
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      this.open(tabs[next].id.slice(4));
+      tabs[next].focus();
+    },
+    remember() { try { sessionStorage.setItem(KEY, this.tab); } catch { /* sin almacenamiento */ } },
+  }));
+});

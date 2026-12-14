@@ -24,9 +24,9 @@
   const lock='<svg class="wardrobe-lock-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
   function thumb(item,card,color){
    const look={clothing_color:$(form,'[name=clothing_color]').value,accessory:'ninguno',hair_style:item.kind==='hair'?item.shape:'rapado',hair_color:$(form,'[name=hair_color]').value,hair_design:item.design||'',accessories:item.kind==='accessory'?[{shape:item.shape,color,design:item.design||''}]:[]};
-   // De cerca: cabeza y hombros, así se distingue el peinado o el accesorio.
-   const g=renderer.geo(1),top=g.hy-g.hr*2.3,h=g.hr*4.6;
-   $(card,'.wardrobe-thumbnail').innerHTML=renderer.draw(renderer.lookOf(look),1).replace('viewBox="0 0 300 200"',`viewBox="${150-h/2} ${top} ${h} ${h}"`);
+   // De cerca, sobre el lugar donde va: cabeza y hombros, panza o pies.
+   const g=renderer.geo(1),anchor=window.CharacterShapes.parse(item.design||'')?.anchor||'head',[x,y,side]=window.CharacterShapes.focus(anchor,g,.96);
+   $(card,'.wardrobe-thumbnail').innerHTML=renderer.draw(renderer.lookOf(look),1).replace('viewBox="0 0 300 200"',`viewBox="${x} ${y} ${side} ${side}"`);
   }
   function sync(){
    hairInput.value=hair;accessoryInput.value=JSON.stringify(equipped);

@@ -42,7 +42,7 @@
   function draw(look, s) {
     const c = look.clothing_color, hc = look.hair_color, ac = look.accessory_color;
     const g = geo(s), { rx, ry, cy, hr, hy, ey, my, fx, fy, bx } = g;
-    let h = '', h2 = '', backHair = '', torsoFront='',torsoBack='';
+    let h = '', h2 = '', backHair = '', torsoFront='',torsoBack='', feetL=['',''], feetR=['',''];
     if (look.hair_style === 'largo') backHair = `<path d="M${X - hr * 1.1} ${hy} Q${X - hr * 1.2} ${hy - hr * 1.5} ${X} ${hy - hr * 1.15} Q${X + hr * 1.2} ${hy - hr * 1.5} ${X + hr * 1.1} ${hy} L${X + hr * 1.35} ${hy + hr * 1.5} Q${X} ${hy + hr * 1.1} ${X - hr * 1.35} ${hy + hr * 1.5}Z" fill="${hc}"/>`;
     if (['corto','largo','cola','trenzas'].includes(look.hair_style)) h = `<path d="M${X - hr} ${hy - 2} Q${X - hr * .6} ${hy - hr * 1.4} ${X} ${hy - hr * 1.1} Q${X + hr * .6} ${hy - hr * 1.5} ${X + hr} ${hy - 2} Q${X + hr * .2} ${hy - hr * .6} ${X} ${hy - hr * .55} Q${X - hr * .3} ${hy - hr * .7} ${X - hr} ${hy - 2}Z" fill="${hc}"/>`;
     if (look.hair_style === 'rizado') h = Array.from({ length: 7 }, (_, k) => {
@@ -56,7 +56,8 @@
     const custom=(design,color)=>{
       const d=window.CharacterShapes.parse(design);if(!d)return;
       const svg=window.CharacterShapes.draw(d,color,g);
-      if(d.anchor==='torso'){if(d.layer==='back')torsoBack+=svg;else torsoFront+=svg;}
+      if(d.anchor==='feet'){const k=d.layer==='back'?0:1;feetL[k]+=window.CharacterShapes.draw(d,color,g,'L');feetR[k]+=svg;}
+      else if(d.anchor==='torso'||d.anchor==='waist'){if(d.layer==='back')torsoBack+=svg;else torsoFront+=svg;}
       else if(d.layer==='back')backHair+=svg;else h2+=svg;
     };
     if(look.hair_style==='custom')custom(look.hair_design,hc);
@@ -81,8 +82,8 @@
     const cracks = s >= 8 ? `<path d="M${X - rx * .6} 194 l8 -3 l6 4 l9 -4 M${X + rx * .3} 194 l7 -4 l5 3 l10 -3" stroke="#8a7a66" stroke-width="1.2" fill="none"/>` : '';
     const cheeks = s >= 2 ? `<circle cx="${X - hr * .7}" cy="${my - 1}" r="${2 + s * .6}" fill="#F29A9A" opacity=".75"/><circle cx="${X + hr * .7}" cy="${my - 1}" r="${2 + s * .6}" fill="#F29A9A" opacity=".75"/>` : '';
     return `<svg viewBox="0 0 300 200" width="100%" height="100%" focusable="false">${cracks}
-<g class="lgL"><rect x="143" y="179" width="4" height="11" rx="2" fill="#3a3a3a"/><ellipse cx="144" cy="191" rx="4.5" ry="2.4" fill="#222"/></g>
-<g class="lgR"><rect x="153" y="179" width="4" height="11" rx="2" fill="#3a3a3a"/><ellipse cx="156" cy="191" rx="4.5" ry="2.4" fill="#222"/></g>
+<g class="lgL">${feetL[0]}<rect x="143" y="179" width="4" height="11" rx="2" fill="#3a3a3a"/><ellipse cx="144" cy="191" rx="4.5" ry="2.4" fill="#222"/>${feetL[1]}</g>
+<g class="lgR">${feetR[0]}<rect x="153" y="179" width="4" height="11" rx="2" fill="#3a3a3a"/><ellipse cx="156" cy="191" rx="4.5" ry="2.4" fill="#222"/>${feetR[1]}</g>
 <g class="bodyG">
 <g class="hairBack">${backHair}</g>
 <g class="armB"><path d="M${bx} ${fy} q-8 4 -8 12" stroke="${SK}" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>

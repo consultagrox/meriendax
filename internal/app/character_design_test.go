@@ -15,8 +15,10 @@ func testDesign(anchor string) string {
 
 func TestCharacterDesignValidation(t *testing.T) {
 	raw := testDesign("torso")
-	if _, err := validateCharacterDesign(raw); err != nil {
-		t.Fatal(err)
+	for _, anchor := range []string{"head", "torso", "waist", "feet"} {
+		if _, err := validateCharacterDesign(testDesign(anchor)); err != nil {
+			t.Fatalf("%s: %v", anchor, err)
+		}
 	}
 	for _, bad := range []string{
 		strings.Replace(raw, `"anchor":"torso"`, `"anchor":"arm"`, 1),

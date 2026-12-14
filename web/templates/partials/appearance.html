@@ -1,4 +1,4 @@
-{{define "appearance"}}{{$v := .}}{{with .Data.Muneco}}<section class="card appearance-card"><h2>Mi personaje</h2>
+{{define "appearance"}}{{$v := .}}{{with .Data.Muneco}}<section class="card appearance-card" id="panel-personaje" role="tabpanel" aria-labelledby="tab-personaje" :hidden="tab !== 'personaje'"><h2>Mi personaje</h2>
 <form method="post" action="/cuenta/personaje" class="appearance-editor" data-muneco-editor data-wardrobe data-catalog="{{json $v.Data.CharacterItems}}" data-equipped="{{json .Accessories}}">{{template "csrf" $v}}
 <input type="hidden" name="hair_style" value="{{if .HairItemID}}item:{{.HairItemID}}{{else}}{{.HairStyle}}{{end}}"><input type="hidden" name="accessory" value="ninguno"><input type="hidden" name="accessory_color" value="{{.AccessoryColor}}"><input type="hidden" name="accessories" value="{{json .AccessoryChoices}}">
 <div class="appearance-stage"><div data-muneco-preview data-items="{{.Items}}" data-thresholds="{{json $v.Data.MunecoThresholds}}" role="img" aria-label="Vista previa de tu personaje"></div>

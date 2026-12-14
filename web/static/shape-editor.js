@@ -124,11 +124,11 @@ document.addEventListener('alpine:init', () => {
         this.tick; this.selected;
         const svg = renderer.draw(this.look(), 2), g = renderer.geo(2);
         const view = (x, y, w, h) => svg.replace('viewBox="0 0 300 200"', `viewBox="${x} ${y} ${w} ${h}"`);
-        // Lienzo: de cerca, sobre la cabeza o el cuerpo según dónde va el dibujo.
-        const torso = this.drawing && this.design.anchor === 'torso';
-        const half = torso ? Math.max(g.rx, g.ry) * 1.6 : g.hr * 3, cy = torso ? g.cy : g.hy;
+        // Lienzo: de cerca, sobre el lugar del muñeco donde va el dibujo.
+        const anchor = this.drawing ? this.design.anchor : 'head';
+        const [x, y, side] = gfx.focus(anchor, g, 1.25);
         const canvas = this.$refs.canvas;
-        canvas.innerHTML = view(150 - half, cy - half, half * 2, half * 2);
+        canvas.innerHTML = view(x, y, side, side);
         this.handles(canvas);
         // Recuadro a tamaño real y miniatura del resumen.
         const top = g.hy - g.hr * 2.2;
@@ -136,7 +136,7 @@ document.addEventListener('alpine:init', () => {
         inset.innerHTML = view(150 - g.rx - 30, top, 2 * (g.rx + 30), 208 - top);
         renderer.fitPreview(inset.firstElementChild);
         const thumb = form.closest('details')?.querySelector(':scope > summary [data-catalog-thumb]');
-        if (thumb) thumb.innerHTML = view(150 - g.hr * 2.6, g.hy - g.hr * 2.6, g.hr * 5.2, g.hr * 5.2);
+        if (thumb) { const [tx, ty, ts] = gfx.focus(anchor, g, 1.08); thumb.innerHTML = view(tx, ty, ts, ts); }
       },
       handles(canvas) {
         const p = this.current, active = canvas.querySelector(`[data-design-shape="${this.selected}"]`);

@@ -24,12 +24,12 @@
 </div>
 <template x-if="current"><fieldset class="design-group">
 <legend>Forma elegida</legend>
-<div class="design-row"><span class="design-label">Relleno</span><div class="segmented" role="radiogroup" aria-label="Relleno">
+<div class="design-row"><span class="design-label">Relleno</span><div class="design-choice" role="radiogroup" aria-label="Relleno">
 <label><input type="radio" name="fill_mode" value="primary" x-model="fillMode"><span>A elección</span></label>
 <label><input type="radio" name="fill_mode" value="fixed" x-model="fillMode"><span>Fijo</span></label>
 <label><input type="radio" name="fill_mode" value="none" x-model="fillMode"><span>Ninguno</span></label>
 </div><input type="color" class="swatch" x-show="fillMode === 'fixed'" x-model="fillColor" aria-label="Color de relleno"></div>
-<div class="design-row"><span class="design-label">Borde</span><div class="segmented" role="radiogroup" aria-label="Borde">
+<div class="design-row"><span class="design-label">Borde</span><div class="design-choice" role="radiogroup" aria-label="Borde">
 <label><input type="radio" name="stroke_mode" value="none" x-model="strokeMode"><span>Ninguno</span></label>
 <label><input type="radio" name="stroke_mode" value="primary" x-model="strokeMode"><span>A elección</span></label>
 <label><input type="radio" name="stroke_mode" value="fixed" x-model="strokeMode"><span>Fijo</span></label>
@@ -52,11 +52,13 @@
 </fieldset></template>
 <fieldset class="design-group">
 <legend>Todo el dibujo</legend>
-<div class="design-row"><span class="design-label">Va en</span><div class="segmented" role="radiogroup" aria-label="Va en">
+<div class="design-row"><span class="design-label">Va en</span><div class="design-choice" role="radiogroup" aria-label="Va en">
 <label><input type="radio" name="design_anchor" value="head" x-model="design.anchor"><span>Cabeza</span></label>
-<label><input type="radio" name="design_anchor" value="torso" x-model="design.anchor"><span>Cuerpo</span></label>
+<label><input type="radio" name="design_anchor" value="torso" x-model="design.anchor"><span>Pecho</span></label>
+<label><input type="radio" name="design_anchor" value="waist" x-model="design.anchor"><span>Cintura</span></label>
+<label><input type="radio" name="design_anchor" value="feet" x-model="design.anchor"><span>Pies</span></label>
 </div></div>
-<div class="design-row"><span class="design-label">Capa</span><div class="segmented" role="radiogroup" aria-label="Capa">
+<div class="design-row"><span class="design-label">Capa</span><div class="design-choice" role="radiogroup" aria-label="Capa">
 <label><input type="radio" name="design_layer" value="front" x-model="design.layer"><span>Delante</span></label>
 <label><input type="radio" name="design_layer" value="back" x-model="design.layer"><span>Detrás</span></label>
 </div></div>
