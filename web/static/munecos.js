@@ -199,6 +199,8 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
       stage.appendChild(board);
     }
     const px = Math.round(PW);
+    const fh = `${Math.round(60 * K)}px`; // la cerca acompaña el tamaño de los muñecos
+    if (pen.style.height !== fh) pen.style.height = fh;
     if (px !== penW) { penW = px; pen.style.width = `${px}px`; pen.hidden = board.hidden = px < 30; board.style.left = `${Math.round(px * .45)}px`; }
   }
   // Dónde camina cada uno: los deudores adentro del corral, el resto afuera.
@@ -306,7 +308,8 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     SW = stage.clientWidth; BW = btn ? btn.offsetWidth + 24 : 4;
     const maxS = ws.reduce((m, w) => Math.max(m, w.s), 0);
     const avail = stage.clientHeight - parseFloat(getComputedStyle(stage).paddingBottom || 0) - 30;
-    const k = Math.min(.62, avail / (195 - topOf(maxS)));
+    // Más chicos que el alto disponible, para que no se encimen.
+    const k = Math.min(.44, avail / (195 - topOf(maxS)) * .75);
     if (Math.abs(k - K) > .001) { K = k; ws.forEach(size); }
   }
 
