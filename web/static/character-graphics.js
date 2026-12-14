@@ -1,7 +1,9 @@
 'use strict';
 // Geometría declarativa compartida por el editor y los personajes animados.
 (() => {
- const types=['ellipse','rect','triangle','diamond','star','arc','line'];
+ const types=['ellipse','rect','triangle','diamond','star','arc','line','image'];
+ // Imagen subida: PNG o WebP en base64, ya revisada y comprimida por el servidor.
+ const png=v=>typeof v==='string'&&v.length<=200000&&/^data:image\/(png|webp);base64,[A-Za-z0-9+/]+=*$/.test(v);
  const paint=v=>v==='primary'||v==='none'||/^#[0-9a-f]{6}$/i.test(v||'');
  const finite=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi;
  const transformOK=t=>finite(t.x,-100,100)&&finite(t.y,-100,100)&&finite(t.rotation,-180,180)&&finite(t.skew_x,-75,75)&&finite(t.skew_y,-75,75);
@@ -13,7 +15,7 @@
   try{
    const d=typeof raw==='string'?JSON.parse(raw):raw;
    if(!d||!anchors.includes(d.anchor)||!['front','back'].includes(d.layer)||!transformOK(d)||!finite(d.scale_x,.1,5)||!finite(d.scale_y,.1,5)||!Array.isArray(d.shapes)||d.shapes.length>64)return null;
-   if(d.shapes.some(p=>!types.includes(p.type)||!transformOK(p)||!finite(p.width,.1,100)||!finite(p.height,.1,100)||!finite(p.radius,0,50)||!finite(p.stroke_width,0,10)||!paint(p.fill)||!paint(p.stroke)))return null;
+   if(d.shapes.some(p=>!types.includes(p.type)||!transformOK(p)||!finite(p.width,.1,100)||!finite(p.height,.1,100)||!finite(p.radius,0,50)||!finite(p.stroke_width,0,10)||!paint(p.fill)||!paint(p.stroke)||(p.type==='image'?!png(p.image):p.image!==undefined&&p.image!=='')))return null;
    return d;
   }catch{return null;}
  }
@@ -35,6 +37,7 @@
    if(p.type==='diamond')node=`<path d="M0 ${-h/2} L${w/2} 0 0 ${h/2} ${-w/2} 0Z"/>`;
    if(p.type==='star'){const points=Array.from({length:10},(_,k)=>{const a=-Math.PI/2+k*Math.PI/5,r=k%2?.45:1;return `${Math.cos(a)*w/2*r},${Math.sin(a)*h/2*r}`}).join(' ');node=`<polygon points="${points}"/>`;}
    if(p.type==='arc')node=`<path d="M${-w/2} ${h/2} Q0 ${-h*1.5} ${w/2} ${h/2} Q0 ${-h*.35} ${-w/2} ${h/2}Z"/>`;
+   if(p.type==='image')node=`<image href="${p.image}" x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
    if(p.type==='line')node=`<path d="M${-w/2} ${-h/2} L${w/2} ${h/2}"/>`;
    const fill=p.fill==='primary'?color:p.fill,stroke=p.stroke==='primary'?color:p.stroke;
    return `<g data-design-shape="${i}" transform="translate(${p.x} ${p.y}) ${matrix(p)}" fill="${fill}" stroke="${stroke}" stroke-width="${p.stroke_width}" stroke-linejoin="round" stroke-linecap="round">${node}</g>`;

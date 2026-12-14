@@ -2,7 +2,7 @@
 // Creador de estilos (Configuración): un componente Alpine por formulario de peinado o accesorio.
 // El dibujo se guarda en el campo oculto "design" con el mismo formato que valida el servidor.
 document.addEventListener('alpine:init', () => {
-  const names = { ellipse: 'Elipse', rect: 'Rectángulo', triangle: 'Triángulo', diamond: 'Rombo', star: 'Estrella', arc: 'Arco', line: 'Línea' };
+  const names = { ellipse: 'Elipse', rect: 'Rectángulo', triangle: 'Triángulo', diamond: 'Rombo', star: 'Estrella', arc: 'Arco', line: 'Línea', image: 'Imagen' };
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const snap = n => Math.round(n * 2) / 2;
   const ns = 'http://www.w3.org/2000/svg';
@@ -87,11 +87,36 @@ document.addEventListener('alpine:init', () => {
         this.design = JSON.parse(prev);
         this.selected = Math.min(Math.max(this.selected, 0), this.design.shapes.length - 1);
       },
-      add(type) {
+      add(type, extra) {
         if (this.design.shapes.length >= 64) return;
-        this.design.shapes.push(gfx.shape(type));
+        this.design.shapes.push({ ...gfx.shape(type), ...extra });
         this.selected = this.design.shapes.length - 1;
         this.$refs.canvas.focus({ preventScroll: true });
+      },
+      // Imagen achicada a 256 px como máximo, con su transparencia: se guarda en WebP o PNG, el que pese menos.
+      pick(e) {
+        const file = e.target.files?.[0]; e.target.value = '';
+        if (!file) return;
+        if (!file.type.startsWith('image/')) { this.error = 'Elegí una imagen.'; return; }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const k = Math.min(1, 256 / Math.max(img.naturalWidth, img.naturalHeight));
+            const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+            const c = document.createElement('canvas'); c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            const webp = c.toDataURL('image/webp', .86), lossless = c.toDataURL('image/png');
+            const data = webp.startsWith('data:image/webp') && webp.length < lossless.length ? webp : lossless;
+            if (data.length > 200000) { this.error = 'La imagen es demasiado grande.'; return; }
+            this.error = '';
+            const side = 30, r = w / h;
+            this.add('image', { image: data, fill: 'none', stroke: 'none', stroke_width: 0, width: +(r >= 1 ? side : side * r).toFixed(1), height: +(r >= 1 ? side / r : side).toFixed(1) });
+          };
+          img.onerror = () => { this.error = 'No se pudo leer la imagen.'; };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
       },
       duplicate() {
         const p = this.current; if (!p || this.design.shapes.length >= 64) return;
