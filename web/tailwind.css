@@ -931,7 +931,7 @@
 .shape-editor { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 1fr); gap: 1rem; align-items: start; margin-block: .5rem; }
 .shape-editor:not(.is-drawing) { grid-template-columns: minmax(0, 22rem); }
 .designer-stage { position: relative; display: grid; gap: .5rem; min-width: 0; }
-.designer-tools { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .25rem; }
+.designer-tools { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
 .designer-tools button { display: inline-grid; place-items: center; width: auto; height: 2.25rem; padding: 0; }
 .designer-tools button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .designer-tools svg { width: 1.375rem; height: 1.375rem; }
@@ -991,7 +991,7 @@
   .style-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .style-fields label:first-child { grid-column: 1 / -1; }
 }
-@media (max-width: 699px) { .style-fields { grid-template-columns: minmax(0, 1fr); } .designer-tools { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .25rem; } .designer-tools button { width: auto; height: 2.25rem; } .designer-stage { position: sticky; top: var(--rail-h, 0px); z-index: 3; background: #fffdf8; padding-block: .25rem; } .designer-canvas { max-height: 46vh; margin-inline: auto; width: min(100%, 46vh); } }
+@media (max-width: 699px) { .style-fields { grid-template-columns: minmax(0, 1fr); } .designer-tools { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; } .designer-tools button { width: auto; height: 2.25rem; } .designer-stage { position: sticky; top: var(--rail-h, 0px); z-index: 3; background: #fffdf8; padding-block: .25rem; } .designer-canvas { max-height: 46vh; margin-inline: auto; width: min(100%, 46vh); } }
 .wardrobe-thumbnail .lids { display: none; }
 .payment-alias { overflow-wrap: anywhere; }
 
@@ -1069,3 +1069,5 @@
 .design-anchor { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: .375rem .75rem; }
 .design-anchor .design-label { font-size: .875rem; font-weight: 600; color: var(--color-ink); }
 .design-anchor .design-choice { min-width: min(100%, 24rem); }
+.designer-tools .designer-upload { grid-column: 1 / -1; display: inline-flex; gap: .5rem; justify-content: center; }
+.designer-tools .designer-upload span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
