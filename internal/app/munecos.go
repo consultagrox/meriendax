@@ -21,9 +21,10 @@ func (s *Server) routesMunecos(mux *http.ServeMux) {
 
 // MunecoPerson es una persona del equipo con los artículos que pidió en el mes.
 type MunecoPerson struct {
-	ID    int64  `json:"id" db:"id"`
-	Name  string `json:"name" db:"name"`
-	Items int64  `json:"items" db:"items"`
+	ID       int64  `json:"id" db:"id"`
+	Name     string `json:"name" db:"name"`
+	Items    int64  `json:"items" db:"items"`
+	Username string `db:"appearance_seed" json:"-"`
 	// Debt: debe algo de una recepción cerrada; su muñeco va al corral de la vergüenza.
 	Debt bool `json:"debt" db:"debt"`
 	MunecoAppearance
@@ -45,7 +46,7 @@ func (s *Server) MonthItems(r *http.Request, now time.Time) ([]MunecoPerson, err
 func (s *Server) monthItems(r *http.Request, now time.Time, userID int64) ([]MunecoPerson, error) {
 	month := now.In(Asuncion).Format("2006-01")
 	var people []MunecoPerson
-	query := `SELECT u.id,u.name,
+	query := `SELECT u.id,COALESCE(NULLIF(u.nickname,''),u.name) name,u.name appearance_seed,
 		(SELECT COALESCE(SUM(i.quantity),0) FROM order_items i JOIN orders o ON o.id=i.order_id JOIN rounds r ON r.id=o.round_id
 			WHERE o.user_id=u.id AND o.status='active' AND r.status<>'cancelled' AND substr(r.created_at,1,7)=?) items,
 		EXISTS(SELECT 1 FROM orders o JOIN rounds r ON r.id=o.round_id WHERE o.user_id=u.id AND o.status='active' AND r.status='closed'
@@ -58,10 +59,10 @@ func (s *Server) monthItems(r *http.Request, now time.Time, userID int64) ([]Mun
 		query += " AND u.id=?"
 		args = append(args, userID)
 	}
-	err := s.DB.SelectContext(r.Context(), &people, query+" ORDER BY sort_key(u.name)", args...)
+	err := s.DB.SelectContext(r.Context(), &people, query+" ORDER BY sort_key(COALESCE(NULLIF(u.nickname,''),u.name)),u.id", args...)
 	for i := range people {
 		if people[i].ClothingColor == "" {
-			people[i].MunecoAppearance = defaultAppearance(people[i].Name)
+			people[i].MunecoAppearance = defaultAppearance(people[i].Username)
 		}
 	}
 	if err != nil {

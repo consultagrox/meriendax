@@ -21,7 +21,7 @@ func TestChangeOwnUsername(t *testing.T) {
 			if err := a.S.DB.QueryRow("SELECT id,password_hash FROM users WHERE name='Ana'").Scan(&id, &before); err != nil {
 				t.Fatal(err)
 			}
-			if page := c.get("/cuenta/contrasena"); !strings.Contains(page.Body, "Cambiar nombre de usuario") || !strings.Contains(page.Body, "Mi cuenta") {
+			if page := c.get("/cuenta/contrasena"); !strings.Contains(page.Body, "Datos de cuenta") || !strings.Contains(page.Body, "Mi cuenta") {
 				t.Fatal("la cuenta no muestra el formulario de nombre")
 			}
 			page := c.follow(c.post("/cuenta/nombre", url.Values{
@@ -102,7 +102,7 @@ func TestChangeOwnUsernameRequiresSessionAndCSRF(t *testing.T) {
 func TestInitialPasswordMustBeChangedBeforeUsername(t *testing.T) {
 	a := newTestApp(t)
 	admin := a.login("Admin", true)
-	admin.post("/usuarios", url.Values{"name": {"Ana"}})
+	admin.post("/usuarios", url.Values{"name": {"Ana"}, "nickname": {"Ana"}, "payment_alias": {"123456"}})
 	c := a.newClient()
 	c.post("/ingresar", url.Values{"name": {"Ana"}, "password": {"Ana123"}})
 	if page := c.get("/cuenta/contrasena"); strings.Contains(page.Body, "Cambiar nombre de usuario") {

@@ -18,10 +18,10 @@ func TestPersonalCredentials(t *testing.T) {
 	}
 
 	admin := a.login("Admin", true)
-	if page := admin.follow(admin.post("/usuarios", url.Values{"name": {"Ana"}})); !strings.Contains(page.Body, "Cambios guardados.") {
+	if page := admin.follow(admin.post("/usuarios", url.Values{"name": {"Ana"}, "nickname": {"Ana"}, "payment_alias": {"123456"}})); !strings.Contains(page.Body, "Cambios guardados.") {
 		t.Fatal("el admin no pudo agregar una persona")
 	}
-	if page := admin.follow(admin.post("/usuarios", url.Values{"name": {"ana"}})); !strings.Contains(page.Body, "Ese nombre ya está en el equipo.") {
+	if page := admin.follow(admin.post("/usuarios", url.Values{"name": {"ana"}, "nickname": {"ana"}, "payment_alias": {"123456"}})); !strings.Contains(page.Body, "Ese nombre ya está en el equipo.") {
 		t.Fatal("se permitió un nombre repetido")
 	}
 	var ana int64

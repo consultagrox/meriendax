@@ -429,7 +429,7 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 			Total  int64  `db:"total"`
 			Name   string `db:"name"`
 		}
-		err = tx.GetContext(ctx, &order, "SELECT o.id,o.status,o.paid_amount,o.payment_method,COALESCE(SUM(i.quantity*i.unit_price),0) total,COALESCE(u.name,NULLIF(o.guest_name,''),'Sin nombre') name FROM orders o LEFT JOIN users u ON u.id=o.user_id LEFT JOIN order_items i ON i.order_id=o.id WHERE o.id=? AND o.round_id=? GROUP BY o.id", orderID, round.ID)
+		err = tx.GetContext(ctx, &order, "SELECT o.id,o.status,o.paid_amount,o.payment_method,COALESCE(SUM(i.quantity*i.unit_price),0) total,COALESCE(NULLIF(u.nickname,''),u.name,NULLIF(o.guest_name,''),'Sin nombre') name FROM orders o LEFT JOIN users u ON u.id=o.user_id LEFT JOIN order_items i ON i.order_id=o.id WHERE o.id=? AND o.round_id=? GROUP BY o.id", orderID, round.ID)
 		if db.IsNoRows(err) {
 			return Fail("Pedido inexistente.")
 		}

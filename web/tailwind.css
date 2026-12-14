@@ -926,3 +926,4 @@
 .wardrobe-thumbnail .lids, .designer-canvas .lids { display: none; }
 .designer-canvas { overflow: hidden; }
 .designer-canvas svg { overflow: hidden; }
+.payment-alias { overflow-wrap: anywhere; }

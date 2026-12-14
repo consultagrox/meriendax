@@ -30,7 +30,7 @@ func TestFullCircuit(t *testing.T) {
 
 	// Equipo: dos personas con la contraseña inicial.
 	for _, n := range []string{"Ana", "Beto"} {
-		mustContain(t, admin.follow(admin.post("/usuarios", url.Values{"name": {n}})).Body, "Cambios guardados.")
+		mustContain(t, admin.follow(admin.post("/usuarios", url.Values{"name": {n}, "nickname": {n}, "payment_alias": {"123456"}})).Body, "Cambios guardados.")
 	}
 	mustContain(t, admin.get("/usuarios").Body, "contraseña inicial")
 	anaID, betoID := id("SELECT id FROM users WHERE name='Ana'"), id("SELECT id FROM users WHERE name='Beto'")

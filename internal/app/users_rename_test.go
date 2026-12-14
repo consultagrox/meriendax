@@ -46,7 +46,7 @@ func TestUsernameRestrictions(t *testing.T) {
 		t.Fatalf("se modificó el nombre con un valor inválido: %q, %v", name, err)
 	}
 	for _, name := range []string{"José123", "Ñandú", "Ana2"} {
-		if page := admin.follow(admin.post("/usuarios", url.Values{"name": {name}})); !strings.Contains(page.Body, "Cambios guardados.") {
+		if page := admin.follow(admin.post("/usuarios", url.Values{"name": {name}, "nickname": {name}, "payment_alias": {"123456"}})); !strings.Contains(page.Body, "Cambios guardados.") {
 			t.Errorf("se rechazó el usuario válido %q", name)
 		}
 	}

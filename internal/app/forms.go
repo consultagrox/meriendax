@@ -12,6 +12,8 @@ import (
 // fieldLabels: nombre de cada campo tal como se ve en el formulario, para los mensajes.
 // Los campos que no figuran son ocultos (identificadores, modos) y fallan con un mensaje general.
 var fieldLabels = map[string]string{
+	"nickname":          "Apodo",
+	"payment_alias":     "Alias para recibir pagos",
 	"name":              "Nombre",
 	"observation":       "Observación",
 	"notes":             "Observaciones del pedido",

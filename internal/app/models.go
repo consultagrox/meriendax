@@ -4,10 +4,12 @@ import "net/http"
 
 // User es la cuenta con sesión iniciada.
 type User struct {
-	ID        int64  `db:"id"`
-	Name      string `db:"name"`
-	IsAdmin   bool   `db:"is_admin"`
-	AuthToken string `db:"auth_token"`
+	Nickname     string `db:"nickname"`
+	PaymentAlias string `db:"payment_alias"`
+	ID           int64  `db:"id"`
+	Name         string `db:"name"`
+	IsAdmin      bool   `db:"is_admin"`
+	AuthToken    string `db:"auth_token"`
 	// MustChange: la cuenta ingresó con la contraseña inicial y tiene que cambiarla.
 	MustChange bool `db:"must_change_password"`
 }
@@ -20,15 +22,16 @@ func CurrentUser(r *http.Request) *User {
 
 // Round es una recepción de pedidos.
 type Round struct {
-	ID            int64   `db:"id"`
-	CollectorID   int64   `db:"collector_id"`
-	VenueID       int64   `db:"venue_id"`
-	VenueName     string  `db:"venue_name"`
-	Status        string  `db:"status"`
-	CreatedAt     string  `db:"created_at"`
-	EndedAt       *string `db:"ended_at"`
-	Observation   string  `db:"observation"`
-	CollectorName string  `db:"collector_name"`
+	CollectorPaymentAlias string  `db:"collector_payment_alias"`
+	ID                    int64   `db:"id"`
+	CollectorID           int64   `db:"collector_id"`
+	VenueID               int64   `db:"venue_id"`
+	VenueName             string  `db:"venue_name"`
+	Status                string  `db:"status"`
+	CreatedAt             string  `db:"created_at"`
+	EndedAt               *string `db:"ended_at"`
+	Observation           string  `db:"observation"`
+	CollectorName         string  `db:"collector_name"`
 }
 
 // Order es un pedido individual (de una cuenta o de un invitado).

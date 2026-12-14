@@ -119,7 +119,11 @@ func (s *Server) startUserSession(w http.ResponseWriter, r *http.Request, id int
 	// Las personas quedan conectadas más tiempo que los administradores.
 	sess.Long = !isAdmin
 	s.setSessionCookie(w, r, sess.token, sess.idle())
-	if mustChange {
+	var incomplete bool
+	if err := s.DB.GetContext(r.Context(), &incomplete, "SELECT nickname='' OR payment_alias='' FROM users WHERE id=?", id); err != nil {
+		return err
+	}
+	if mustChange || incomplete {
 		redirect(w, r, "/cuenta/contrasena")
 		return nil
 	}

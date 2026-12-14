@@ -52,19 +52,28 @@ func (s *Server) withUser(next http.Handler) http.Handler {
 			return
 		}
 		var u User
-		err := s.DB.GetContext(r.Context(), &u, "SELECT id,name,is_admin,COALESCE(auth_token,'') auth_token,must_change_password FROM users WHERE id=? AND approval_status='approved'", sess.UID)
+		err := s.DB.GetContext(r.Context(), &u, "SELECT id,name,nickname,payment_alias,is_admin,COALESCE(auth_token,'') auth_token,must_change_password FROM users WHERE id=? AND approval_status='approved'", sess.UID)
 		if err != nil || !equalTokens(u.AuthToken, sess.AuthToken) {
 			sess.UID, sess.AuthToken = 0, ""
 			sess.Changed()
 			next.ServeHTTP(w, r)
 			return
 		}
+		assets := strings.HasPrefix(r.URL.Path, "/static/") || r.URL.Path == "/manifest.webmanifest" || r.URL.Path == "/sw.js" || r.URL.Path == "/healthz" || r.URL.Path == "/offline"
 		// Con la contraseña inicial, lo único disponible es cambiarla (o salir).
-		if u.MustChange && !mustChangeAllowed(r.URL.Path) {
+		if !assets && u.MustChange && !mustChangeAllowed(r.URL.Path) {
 			if r.Method == http.MethodGet || r.Method == http.MethodHead {
 				redirect(w, r, "/cuenta/contrasena")
 			} else {
 				s.fail(w, r, &UserError{Message: "Cambiá tu contraseña para continuar.", Back: "/cuenta/contrasena"})
+			}
+			return
+		}
+		if !assets && !u.MustChange && u.ProfileIncomplete() && !mustChangeAllowed(r.URL.Path) && r.URL.Path != "/cuenta/perfil" && r.URL.Path != "/cuenta/nombre" {
+			if r.Method == http.MethodGet || r.Method == http.MethodHead {
+				redirect(w, r, "/cuenta/contrasena")
+			} else {
+				s.fail(w, r, &UserError{Message: "Completá tu apodo y alias para recibir pagos para continuar.", Back: "/cuenta/contrasena"})
 			}
 			return
 		}

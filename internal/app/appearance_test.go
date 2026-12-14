@@ -103,7 +103,7 @@ func TestAppearanceValidationAndPermissions(t *testing.T) {
 func TestInitialPasswordBlocksAppearance(t *testing.T) {
 	a := newTestApp(t)
 	admin := a.login("Admin", true)
-	admin.post("/usuarios", url.Values{"name": {"Ana"}})
+	admin.post("/usuarios", url.Values{"name": {"Ana"}, "nickname": {"Ana"}, "payment_alias": {"123456"}})
 	c := a.newClient()
 	if res := c.post("/ingresar", url.Values{"name": {"Ana"}, "password": {"Ana123"}}); res.Code != http.StatusSeeOther {
 		t.Fatal("no se pudo ingresar")

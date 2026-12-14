@@ -128,7 +128,7 @@ func mustURL(t *testing.T, raw string) *url.URL {
 func TestMustChangePasswordBlocksActions(t *testing.T) {
 	a := newTestApp(t)
 	admin := a.login("Admin", true)
-	admin.post("/usuarios", url.Values{"name": {"Ana"}})
+	admin.post("/usuarios", url.Values{"name": {"Ana"}, "nickname": {"Ana"}, "payment_alias": {"123456"}})
 	anaID := a.opsUserID("Ana")
 	collector := a.opsUserID("Admin")
 	round := a.opsRound(collector, "open")

@@ -23,9 +23,11 @@ func TestEnsureInitialAdmin(t *testing.T) {
 		t.Fatalf("crear: %q %v", done, err)
 	}
 	c := a.newClient()
-	if res := c.post("/ingresar", url.Values{"name": {"Carla"}, "password": {"1234"}}); res.Location != "/" {
+	if res := c.post("/ingresar", url.Values{"name": {"Carla"}, "password": {"1234"}}); res.Location != "/cuenta/contrasena" {
 		t.Fatalf("el administrador inicial no pudo ingresar: %s", res.Location)
 	}
+	c.get("/cuenta/contrasena")
+	c.post("/cuenta/perfil", url.Values{"name": {"Carla"}, "nickname": {"Carla"}, "payment_alias": {"carla@example.com"}, "current_password": {"1234"}})
 	if c.get("/usuarios").Code != 200 {
 		t.Fatal("el administrador inicial debe abrir Equipo")
 	}

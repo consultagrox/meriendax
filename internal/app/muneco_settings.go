@@ -73,11 +73,11 @@ func (s *Server) munecoSettingsPage(w http.ResponseWriter, r *http.Request) erro
 		return err
 	}
 	users := []characterUser{}
-	if err := s.DB.SelectContext(r.Context(), &users, "SELECT id,name FROM users WHERE approval_status='approved' ORDER BY sort_key(name)"); err != nil {
+	if err := s.DB.SelectContext(r.Context(), &users, "SELECT id,COALESCE(NULLIF(nickname,''),name) name FROM users WHERE approval_status='approved' ORDER BY sort_key(name)"); err != nil {
 		return err
 	}
 	grants := []characterGrant{}
-	if err := s.DB.SelectContext(r.Context(), &grants, "SELECT g.user_id,g.item_id,u.name user_name,i.name item_name FROM character_grants g JOIN users u ON u.id=g.user_id JOIN character_items i ON i.id=g.item_id ORDER BY sort_key(u.name),i.name"); err != nil {
+	if err := s.DB.SelectContext(r.Context(), &grants, "SELECT g.user_id,g.item_id,COALESCE(NULLIF(u.nickname,''),u.name) user_name,i.name item_name FROM character_grants g JOIN users u ON u.id=g.user_id JOIN character_items i ON i.id=g.item_id ORDER BY sort_key(u.name),i.name"); err != nil {
 		return err
 	}
 	return s.Render(w, r, "muneco-settings", "Configuración", "muneco-settings", map[string]any{"Ranges": rows, "Items": items, "Users": users, "Grants": grants, "HairShapes": hairShapes, "AccessoryShapes": accessoryShapes})

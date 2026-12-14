@@ -737,7 +737,7 @@ async function passkeyAdd() {
   const credential = await navigator.credentials.create({ publicKey: {
     challenge: b64url.decode(options.challenge),
     rp: { id: options.rpId, name: 'MeriendaX' },
-    user: { id: b64url.decode(options.user.id), name: options.user.name, displayName: options.user.name },
+    user: { id: b64url.decode(options.user.id), name: options.user.name, displayName: options.user.displayName || options.user.name },
     pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
     authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'required', requireResidentKey: true, userVerification: 'required' },
     excludeCredentials: options.exclude.map(id => ({ type: 'public-key', id: b64url.decode(id) })),

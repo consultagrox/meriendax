@@ -89,6 +89,7 @@ func FormUsername(r *http.Request) (string, error) {
 func (s *Server) routesAccount(mux *http.ServeMux) {
 	mux.HandleFunc("GET /cuenta/contrasena", s.RequireUser(s.passwordPage))
 	mux.HandleFunc("POST /cuenta/contrasena", s.RequireUser(s.changePassword))
+	mux.HandleFunc("POST /cuenta/perfil", s.RequireUser(s.saveProfile))
 	mux.HandleFunc("POST /cuenta/nombre", s.RequireUser(s.changeUsername))
 	mux.HandleFunc("POST /cuenta/personaje", s.RequireUser(s.saveAppearance))
 }

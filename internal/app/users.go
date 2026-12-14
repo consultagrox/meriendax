@@ -18,18 +18,21 @@ func (s *Server) routesUsers(mux *http.ServeMux) {
 	mux.HandleFunc("POST /usuarios/{id}/rol", s.RequireAdmin(usersForbidden, s.userAction("role")))
 	mux.HandleFunc("POST /usuarios/{id}/contrasena", s.RequireAdmin(usersForbidden, s.userAction("password")))
 	mux.HandleFunc("POST /usuarios/{id}/restablecer", s.RequireAdmin(usersForbidden, s.userAction("reset")))
+	mux.HandleFunc("POST /usuarios/{id}/perfil", s.RequireAdmin(usersForbidden, s.adminProfile))
 	mux.HandleFunc("POST /usuarios/{id}/nombre", s.RequireAdmin(usersForbidden, s.userAction("name")))
 	mux.HandleFunc("POST /usuarios/{id}/eliminar", s.RequireAdmin(usersForbidden, s.userAction("delete")))
 }
 
 type memberRow struct {
-	ID         int64  `db:"id"`
-	Name       string `db:"name"`
-	IsAdmin    bool   `db:"is_admin"`
-	CreatedAt  string `db:"created_at"`
-	OrderCount int64  `db:"order_count"`
-	MustChange bool   `db:"must_change_password"`
-	Self       bool   `db:"-"`
+	Nickname     string `db:"nickname"`
+	PaymentAlias string `db:"payment_alias"`
+	ID           int64  `db:"id"`
+	Name         string `db:"name"`
+	IsAdmin      bool   `db:"is_admin"`
+	CreatedAt    string `db:"created_at"`
+	OrderCount   int64  `db:"order_count"`
+	MustChange   bool   `db:"must_change_password"`
+	Self         bool   `db:"-"`
 }
 
 func (s *Server) usersPage(w http.ResponseWriter, r *http.Request) error {
@@ -40,12 +43,12 @@ func (s *Server) usersPage(w http.ResponseWriter, r *http.Request) error {
 		Admins  []memberRow
 		People  []memberRow
 	}{Search: NewSearch(r, "Buscar por nombre")}
-	q := `SELECT u.id,u.name,u.is_admin,u.created_at,u.must_change_password,
+	q := `SELECT u.id,u.name,u.nickname,u.payment_alias,u.is_admin,u.created_at,u.must_change_password,
 		(SELECT COUNT(*) FROM orders o WHERE o.user_id=u.id) order_count FROM users u`
 	var args []any
 	if data.Search.Q != "" {
-		q += " WHERE search_contains(u.name,?)=1"
-		args = append(args, data.Search.Q)
+		q += " WHERE (search_contains(u.name,?)=1 OR search_contains(u.nickname,?)=1)"
+		args = append(args, data.Search.Q, data.Search.Q)
 	}
 	var err error
 	if data.Pager, err = s.Paginate(r, &data.Members, q+" ORDER BY u.is_admin DESC,sort_key(u.name),u.id", args, 60, "p"); err != nil {
@@ -243,12 +246,16 @@ func (s *Server) addPerson(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	nickname, alias, err := profileFields(r)
+	if err != nil {
+		return err
+	}
 	err = db.WithTx(r.Context(), s.DB, func(tx *sqlx.Tx) error {
 		var exists int
 		if tx.GetContext(r.Context(), &exists, "SELECT 1 FROM users WHERE name=?", name) == nil {
 			return Fail("Ese nombre ya está en el equipo.")
 		}
-		res, err := tx.ExecContext(r.Context(), "INSERT INTO users(name,password_hash,is_admin,approval_status) VALUES(?,?,0,'approved')", name, noPassword)
+		res, err := tx.ExecContext(r.Context(), "INSERT INTO users(name,nickname,payment_alias,password_hash,is_admin,approval_status) VALUES(?,?,?,?,0,'approved')", name, nickname, alias, noPassword)
 		if err != nil {
 			return err
 		}

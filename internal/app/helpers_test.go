@@ -47,7 +47,7 @@ func (a *testApp) createUser(name string, admin bool) int64 {
 	if err != nil {
 		a.t.Fatal(err)
 	}
-	res, err := a.S.DB.Exec("INSERT INTO users(name,password_hash,is_admin,approval_status,auth_token) VALUES(?,?,?,'approved',lower(hex(randomblob(32))))", name, hash, admin)
+	res, err := a.S.DB.Exec("INSERT INTO users(name,nickname,payment_alias,password_hash,is_admin,approval_status,auth_token) VALUES(?,?,?,?,?,'approved',lower(hex(randomblob(32))))", name, name, name+"@example.test", hash, admin)
 	if err != nil {
 		a.t.Fatal(err)
 	}

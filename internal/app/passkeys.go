@@ -248,7 +248,7 @@ func (s *Server) passkeyRegisterOptions(w http.ResponseWriter, r *http.Request) 
 		"challenge": newChallenge(r, "register", u.ID),
 		"rpId":      rpID,
 		"timeout":   passkeyTimeout.Milliseconds(),
-		"user":      map[string]string{"id": webauthn.B64.EncodeToString(userHandle(u.ID)), "name": u.Name},
+		"user":      map[string]string{"id": webauthn.B64.EncodeToString(userHandle(u.ID)), "name": u.Name, "displayName": u.DisplayName()},
 		"exclude":   exclude,
 	})
 }

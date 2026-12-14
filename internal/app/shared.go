@@ -91,7 +91,7 @@ func (c *OrderContext) NavSection() string {
 // RoundByID carga una recepción con el nombre de quien la recepciona.
 func (s *Server) RoundByID(ctx context.Context, q sqlx.QueryerContext, id int64) (*Round, error) {
 	var round Round
-	err := sqlx.GetContext(ctx, q, &round, "SELECT r.*,u.name collector_name FROM rounds r JOIN users u ON u.id=r.collector_id WHERE r.id=?", id)
+	err := sqlx.GetContext(ctx, q, &round, "SELECT r.*,COALESCE(NULLIF(u.nickname,''),u.name) collector_name,u.payment_alias collector_payment_alias FROM rounds r JOIN users u ON u.id=r.collector_id WHERE r.id=?", id)
 	if db.IsNoRows(err) {
 		return nil, notFound("No se encontró ese pedido.")
 	}
@@ -194,7 +194,7 @@ func BillingQuery(scope string, userID int64, roundID int64, filter BillingFilte
 	case BillOpen:
 		having = " HAVING total<>o.paid_amount"
 	}
-	sql := `SELECT o.id,o.round_id,o.user_id,o.paid_amount,o.payment_method,o.status order_status,COALESCE(u.name,NULLIF(o.guest_name,''),'Sin nombre') name,
+	sql := `SELECT o.id,o.round_id,o.user_id,o.paid_amount,o.payment_method,o.status order_status,COALESCE(NULLIF(u.nickname,''),u.name,NULLIF(o.guest_name,''),'Sin nombre') name,
 		r.venue_name,r.created_at ordered_at,r.status round_status,
 		CASE WHEN o.status='active' AND r.status<>'cancelled' THEN COALESCE(SUM(i.quantity*i.unit_price),0) ELSE 0 END total
 		FROM orders o JOIN rounds r ON r.id=o.round_id LEFT JOIN users u ON u.id=o.user_id

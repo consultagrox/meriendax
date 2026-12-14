@@ -86,7 +86,7 @@ func (c *client) passkeyLogin(dev *webauthntest.Authenticator, handle []byte) st
 func TestPasskeys(t *testing.T) {
 	a := newTestApp(t)
 	admin := a.login("Admin", true)
-	admin.post("/usuarios", url.Values{"name": {"Ana"}})
+	admin.post("/usuarios", url.Values{"name": {"Ana"}, "nickname": {"Ana"}, "payment_alias": {"123456"}})
 	anaID := a.opsUserID("Ana")
 	phone := webauthntest.New()
 
