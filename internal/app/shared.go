@@ -464,15 +464,6 @@ func DeliverySummary(ctx context.Context, q sqlx.QueryerContext, roundID int64) 
 	return lines, err
 }
 
-// UserHasLinks indica si la cuenta tiene pedidos, recepciones o revisiones asociadas.
-func UserHasLinks(ctx context.Context, q sqlx.QueryerContext, id int64) (bool, error) {
-	var found int
-	err := sqlx.GetContext(ctx, q, &found, `SELECT EXISTS(SELECT 1 FROM orders WHERE user_id=?) OR EXISTS(SELECT 1 FROM rounds WHERE collector_id=?)
-		OR EXISTS(SELECT 1 FROM orders WHERE cancelled_by=?) OR EXISTS(SELECT 1 FROM delivery_received WHERE received_by=?)
-		OR EXISTS(SELECT 1 FROM guest_link_reviews WHERE reviewed_by=?) OR EXISTS(SELECT 1 FROM orders WHERE guest_reviewed_by=?)`, id, id, id, id, id, id)
-	return found == 1, err
-}
-
 // ---------- Cliente e invitados ----------
 
 // ClientIP es la dirección del cliente: la de la conexión, o la que informa el proxy de confianza.

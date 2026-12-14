@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 
@@ -28,7 +29,6 @@ type memberRow struct {
 	CreatedAt  string `db:"created_at"`
 	OrderCount int64  `db:"order_count"`
 	MustChange bool   `db:"must_change_password"`
-	Linked     bool   `db:"-"`
 	Self       bool   `db:"-"`
 }
 
@@ -55,9 +55,6 @@ func (s *Server) usersPage(w http.ResponseWriter, r *http.Request) error {
 	for i := range data.Members {
 		m := &data.Members[i]
 		m.Self = m.ID == me.ID
-		if m.Linked, err = UserHasLinks(r.Context(), s.DB, m.ID); err != nil {
-			return err
-		}
 		switch {
 		case m.IsAdmin:
 			data.Admins = append(data.Admins, *m)
@@ -172,13 +169,6 @@ func (s *Server) userAction(action string) HandlerFunc {
 				if targetID == me.ID {
 					return Fail("No podés eliminar tu propia cuenta.")
 				}
-				linked, err := UserHasLinks(r.Context(), tx, targetID)
-				if err != nil {
-					return err
-				}
-				if linked {
-					return Fail("No se puede eliminar: el usuario tiene pedidos o recepciones asociados.")
-				}
 				if target.IsAdmin {
 					if n, err := admins(); err != nil || n <= 1 {
 						if err != nil {
@@ -187,8 +177,7 @@ func (s *Server) userAction(action string) HandlerFunc {
 						return Fail("Debe quedar al menos un administrador.")
 					}
 				}
-				_, err = tx.ExecContext(r.Context(), "DELETE FROM users WHERE id=?", targetID)
-				return err
+				return deleteUser(r.Context(), tx, targetID, me.ID)
 			}
 		})
 		if err != nil {
@@ -202,6 +191,32 @@ func (s *Server) userAction(action string) HandlerFunc {
 		}
 		return s.saved(w, r, back)
 	}
+}
+
+// deleteUser borra la cuenta con sus pedidos (también los de invitado ya asignados),
+// huellas, avisos y apariencia. Las rondas que organizó, las recepciones y las
+// revisiones de invitados que hizo pasan a quien elimina, para no tocar los pedidos de otros.
+func deleteUser(ctx context.Context, tx *sqlx.Tx, id, by int64) error {
+	for _, q := range []string{
+		"UPDATE rounds SET collector_id=? WHERE collector_id=?",
+		"UPDATE delivery_received SET received_by=? WHERE received_by=?",
+		"UPDATE guest_link_reviews SET reviewed_by=? WHERE reviewed_by=?",
+		"UPDATE orders SET guest_reviewed_by=? WHERE guest_reviewed_by=?",
+		"UPDATE orders SET cancelled_by=? WHERE cancelled_by=?",
+	} {
+		if _, err := tx.ExecContext(ctx, q, by, id); err != nil {
+			return err
+		}
+	}
+	for _, q := range []string{
+		"DELETE FROM orders WHERE user_id=?",
+		"DELETE FROM users WHERE id=?",
+	} {
+		if _, err := tx.ExecContext(ctx, q, id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Server) routesSystem(mux *http.ServeMux) {

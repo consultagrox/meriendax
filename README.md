@@ -22,7 +22,7 @@ El primer administrador se crea al arrancar con `MERIENDAX_ADMIN_NAME` y `MERIEN
 docker compose exec -e MERIENDAX_PASSWORD='una-clave-segura' meriendax meriendax set-admin --name Carla
 ```
 
-Después, desde **Equipo**, el administrador agrega a cada persona con su nombre. Con **Volver a la contraseña inicial** la cuenta vuelve a la contraseña inicial y se quitan sus huellas.
+Después, desde **Equipo**, el administrador agrega a cada persona con su nombre. Con **Volver a la contraseña inicial** la cuenta vuelve a la contraseña inicial y se quitan sus huellas. **Eliminar** borra a la persona con sus pedidos, huellas y personaje; las recepciones que organizó pasan a quien la elimina.
 
 Desde **Configuración → Tamaño según los artículos del mes**, los administradores ajustan los nueve límites de artículos del mes que determinan los diez tamaños de los muñecos. Cada nivel tiene una vista previa y sus límites desde/hasta; los límites deben ser positivos y crecientes. Se pueden restaurar los valores originales: 2, 5, 9, 14, 20, 27, 35, 42 y 50. La configuración se aplica a todo el equipo y a la vista previa de Mi cuenta.
 
