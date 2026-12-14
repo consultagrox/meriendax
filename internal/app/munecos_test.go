@@ -58,3 +58,35 @@ func TestMunecosMonthItems(t *testing.T) {
 	}
 	mustContain(t, carla.get("/").Body, `id="munecos"`)
 }
+
+func TestMunecosDebt(t *testing.T) {
+	a := newTestApp(t)
+	carla := a.login("Carla", true)
+	collector := a.opsUserID("Carla")
+	ana := a.createUser("Ana", false)
+	beto := a.createUser("Beto", false)
+	diego := a.createUser("Diego", false)
+	elena := a.createUser("Elena", false)
+	closed, open, cancelled := a.opsRound(collector, "closed"), a.opsRound(collector, "open"), a.opsRound(collector, "cancelled")
+	chipa := opsItem{product: 1, name: "Chipa", price: 3000, quantity: 2}
+	a.opsOrder(closed, ana, "", "active", 1000, chipa)   // debe 5.000: al corral
+	a.opsOrder(closed, beto, "", "active", 6000, chipa)  // pagó todo
+	a.opsOrder(open, diego, "", "active", 0, chipa)      // la recepción sigue abierta: todavía no debe
+	a.opsOrder(cancelled, elena, "", "active", 0, chipa) // recepción cancelada: no debe nada
+	a.opsOrder(closed, elena, "", "cancelled", 0, chipa) // pedido cancelado: no debe nada
+
+	var got munecosData
+	if err := json.Unmarshal([]byte(carla.get(munecosPath).Body), &got); err != nil {
+		t.Fatal(err)
+	}
+	debt := map[string]bool{}
+	for _, p := range got.People {
+		debt[p.Name] = p.Debt
+	}
+	want := map[string]bool{"Ana": true, "Beto": false, "Diego": false, "Elena": false, "Carla": false}
+	for name, d := range want {
+		if debt[name] != d {
+			t.Errorf("%s: deuda %v, se esperaba %v", name, debt[name], d)
+		}
+	}
+}

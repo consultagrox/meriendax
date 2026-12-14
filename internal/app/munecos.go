@@ -24,6 +24,8 @@ type MunecoPerson struct {
 	ID    int64  `json:"id" db:"id"`
 	Name  string `json:"name" db:"name"`
 	Items int64  `json:"items" db:"items"`
+	// Debt: debe algo de una recepción cerrada; su muñeco va al corral de la vergüenza.
+	Debt bool `json:"debt" db:"debt"`
 	MunecoAppearance
 	Accessories []EquippedAccessory `json:"accessories" db:"-"`
 }
@@ -46,6 +48,8 @@ func (s *Server) monthItems(r *http.Request, now time.Time, userID int64) ([]Mun
 	query := `SELECT u.id,u.name,
 		(SELECT COALESCE(SUM(i.quantity),0) FROM order_items i JOIN orders o ON o.id=i.order_id JOIN rounds r ON r.id=o.round_id
 			WHERE o.user_id=u.id AND o.status='active' AND r.status<>'cancelled' AND substr(r.created_at,1,7)=?) items,
+		EXISTS(SELECT 1 FROM orders o JOIN rounds r ON r.id=o.round_id WHERE o.user_id=u.id AND o.status='active' AND r.status='closed'
+			AND (SELECT COALESCE(SUM(i.quantity*i.unit_price),0) FROM order_items i WHERE i.order_id=o.id)>o.paid_amount) debt,
 		COALESCE(a.clothing_color,'') clothing_color,COALESCE(a.hair_color,'') hair_color,
 		COALESCE(a.accessory_color,'') accessory_color,COALESCE(h.shape,a.hair_style,'') hair_style,COALESCE(c.shape,a.accessory,'') accessory, COALESCE(h.design,'') hair_design, COALESCE(h.id,0) hair_item_id,COALESCE(c.id,0) accessory_item_id
 		FROM users u LEFT JOIN (SELECT o.user_id,COUNT(*) orders FROM orders o JOIN rounds r ON r.id=o.round_id WHERE o.status='active' AND r.status<>'cancelled' GROUP BY o.user_id) totals ON totals.user_id=u.id LEFT JOIN user_appearance a ON a.user_id=u.id LEFT JOIN character_items h ON h.id=a.hair_item_id AND (h.required_orders<=COALESCE(totals.orders,0) OR EXISTS(SELECT 1 FROM character_grants g WHERE g.user_id=u.id AND g.item_id=h.id)) LEFT JOIN character_items c ON c.id=a.accessory_item_id AND (c.required_orders<=COALESCE(totals.orders,0) OR EXISTS(SELECT 1 FROM character_grants g WHERE g.user_id=u.id AND g.item_id=c.id)) WHERE u.approval_status='approved'`

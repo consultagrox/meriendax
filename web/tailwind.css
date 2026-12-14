@@ -814,6 +814,7 @@
   .munecos-stage.is-flying { overflow: clip visible; }
   .muneco { position: absolute; left: 0; bottom: calc(1.375rem + env(safe-area-inset-bottom)); pointer-events: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .muneco-inf, .muneco-body { width: 100%; height: 100%; transform-origin: 50% 96%; }
+  .muneco-body { position: relative; }
   .muneco svg { overflow: visible; display: block; }
   .muneco svg * { transform-box: view-box; }
   .muneco-bub { position: absolute; left: 50%; transform: translateX(-50%) scale(.6); background: #fff; border: 1px solid var(--color-rule-strong); border-radius: 10px; padding: .1875rem .5rem; font-size: .75rem; font-weight: 500; white-space: nowrap; color: var(--color-ink); opacity: 0; transition: opacity .15s, transform .25s cubic-bezier(.3,1.8,.5,1); pointer-events: none; z-index: 2; box-shadow: 0 6px 14px -10px rgb(30 42 74 / .5); }
@@ -822,6 +823,24 @@
   .muneco-tag { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; }
   .muneco.is-me .muneco-tag { background: color-mix(in srgb, var(--c) 60%, black); color: #fff; border-color: transparent; }
   .muneco-puff { position: absolute; border-radius: 50%; pointer-events: none; z-index: 3; }
+  /* Corral de la vergüenza: cerca de madera delante de quienes deben, con su cartel en el poste. */
+  .munecos-corral { position: absolute; left: 0; bottom: calc(1.375rem + env(safe-area-inset-bottom)); height: 2.25rem; z-index: 25; pointer-events: none; transition: opacity .3s;
+    border-bottom: 3px solid #7a5230;
+    background:
+      linear-gradient(#7a5230, #7a5230) 0 28% / 100% 4px no-repeat,
+      linear-gradient(#7a5230, #7a5230) 0 74% / 100% 4px no-repeat,
+      repeating-linear-gradient(90deg, #c08d55 0 7px, #9c6c3c 7px 8px, transparent 8px 19px); }
+  .munecos-corral::after { content: ''; position: absolute; right: -5px; bottom: -3px; width: 9px; height: calc(100% + .5rem); background: #7a5230; border-radius: 3px 3px 0 0; }
+  .munecos-corral-board { position: absolute; bottom: calc(1.375rem + env(safe-area-inset-bottom)); z-index: 1; display: flex; flex-direction: column; align-items: center; transform: translateX(-50%); pointer-events: none; }
+  .munecos-corral-board::after { content: ''; width: 7px; height: max(3.5rem, calc(var(--munecos-h) - 4.75rem)); margin-top: -2px; background: linear-gradient(90deg, #8a5f36, #6e4828); border-radius: 0 0 2px 2px; }
+  .munecos-corral-sign { position: relative; transform: rotate(-3deg); background: #f3e2bf; border: 2px solid #7a5230; border-radius: 3px; padding: .125rem .5rem; font-size: .75rem; font-weight: 700; line-height: 1.25; color: #5a3a1c; white-space: nowrap; text-align: center; box-shadow: 0 2px 0 rgb(90 58 28 / .2); }
+  .munecos-corral-sign small { display: block; font-size: .625rem; font-weight: 600; text-align: center; color: #b03a24; }
+  .muneco-tomato { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff8566, #d42a1f 60%, #a5170f); z-index: 30; pointer-events: none; }
+  .muneco-tomato::before { content: ''; position: absolute; left: 3px; top: -2px; width: 6px; height: 3px; border-radius: 50%; background: #3f8f3a; }
+  .muneco-splat { position: absolute; pointer-events: none; border-radius: 46% 54% 40% 60% / 52% 44% 56% 48%; background: radial-gradient(circle at 45% 42%, #f0533d 0 30%, #d3301f 31% 52%, rgb(200 40 25 / .85) 53% 62%, transparent 64%); filter: drop-shadow(0 1px 0 rgb(120 20 10 / .35)); }
+  .muneco-splat::before, .muneco-splat::after { content: ''; position: absolute; border-radius: 50%; background: #d3301f; }
+  .muneco-splat::before { width: 22%; height: 22%; left: 78%; top: 12%; }
+  .muneco-splat::after { width: 14%; height: 34%; left: 40%; top: 70%; border-radius: 40% 40% 50% 50%; }
   .muneco .drip { animation: muneco-drip 1.2s ease-in infinite; }
   .muneco .drip.late { animation-delay: .6s; }
   .muneco .pop { animation: muneco-pop 3s ease-out infinite; }
