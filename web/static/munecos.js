@@ -297,8 +297,6 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
       w.lastTap = now;
       poke(w);
     });
-    // La ruedita (o el pellizco del touchpad) sobre un muñeco agranda o achica la franja.
-    el.addEventListener('wheel', e => { if (!visible) return; e.preventDefault(); setZoom(Z * Math.exp(-Math.max(-40, Math.min(40, e.deltaY)) * .004), true); }, { passive: false });
     rebuild(w);
     return w;
   }
@@ -876,6 +874,16 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     if (stage && visible) { fitScale(); paintPen(stage.clientWidth, true); if (!running) ws.forEach(render); }
   }
 
+  // La ruedita (o el pellizco del touchpad) con el cursor en la franja agranda o achica los muñecos.
+  let wheelReady = false;
+  function wheelZoom(e) {
+    if (!visible || !stage || !stage.isConnected || closeup) return;
+    const r = stage.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    e.preventDefault();
+    setZoom(Z * Math.exp(-Math.max(-40, Math.min(40, e.deltaY)) * .004), true);
+  }
+
   // Vista de cerca: doble toque sobre un muñeco lo muestra grande, en vivo (el dibujo es el mismo, con <use>).
   function openCloseup(w) {
     closeCloseup();
@@ -927,6 +935,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     document.documentElement.classList.add('has-munecos');
     btn.hidden = false;
     btn.addEventListener('click', () => { setVisible(!visible, true); peek(1600); });
+    if (!wheelReady) { wheelReady = true; document.addEventListener('wheel', wheelZoom, { passive: false }); }
     let z = 1;
     try { z = Number(localStorage.getItem(KEY_Z)) || 1; } catch { /* sin almacenamiento */ }
     setZoom(z, false);
