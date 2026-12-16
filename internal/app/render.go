@@ -39,6 +39,7 @@ type View struct {
 	PushKey            string // clave pública para suscribirse a avisos
 	Placed             int64  // comanda recién guardada o cobrada
 	Undo               *PaymentUndo
+	Moment             *Moment
 	Path               string
 	Data               any
 }
@@ -110,6 +111,10 @@ func (s *Server) view(r *http.Request, title, screen string, data any) *View {
 		v.CSRF = sess.CSRF
 		if sess.Placed != 0 {
 			v.Placed, sess.Placed = sess.Placed, 0
+			sess.Changed()
+		}
+		if sess.Moment != nil {
+			v.Moment, sess.Moment = sess.Moment, nil
 			sess.Changed()
 		}
 		if sess.Undo != nil {

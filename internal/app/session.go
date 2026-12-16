@@ -28,6 +28,7 @@ type Session struct {
 	FlashError string            `json:"flash_error,omitempty"`
 	Placed     int64             `json:"placed,omitempty"`  // comanda recién guardada o cobrada, para animarla una vez
 	Undo       *PaymentUndo      `json:"undo,omitempty"`    // pago recién registrado, para deshacerlo una vez
+	Moment     *Moment           `json:"moment,omitempty"`  // algo que acaba de pasar, para que los muñecos reaccionen una vez
 	Long       bool              `json:"long,omitempty"`    // sesión de una persona (no administradora)
 	Passkey    *PasskeyChallenge `json:"passkey,omitempty"` // desafío pendiente de una llave de acceso
 
@@ -53,6 +54,17 @@ func (s *Session) SetFlash(msg string) { s.Flash = msg; s.dirty = true }
 
 // SetPlaced marca la comanda que se acaba de guardar para destacarla en la próxima pantalla.
 func (s *Session) SetPlaced(orderID int64) { s.Placed = orderID; s.dirty = true }
+
+// Moment es algo que acaba de pasar y merece una reacción de los muñecos:
+// "order" (pidió User), "paid" (User quedó al día; By cobró), "closed" o "delivered".
+type Moment struct {
+	Kind string `json:"kind"`
+	User int64  `json:"user,omitempty"`
+	By   int64  `json:"by,omitempty"`
+}
+
+// SetMoment deja un momento para la próxima pantalla.
+func (s *Session) SetMoment(m Moment) { s.Moment = &m; s.dirty = true }
 
 // PaymentUndo guarda lo cobrado antes de un pago para ofrecer "Deshacer".
 type PaymentUndo struct {

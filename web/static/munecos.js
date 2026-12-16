@@ -163,7 +163,12 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     fed: ['¡Gracias!', '¡Ñam ñam!', '¡Otra!', 'Justo lo que quería', '¡Esto engorda, eh!'],
     five: ['¡Chocala, {otro}!', '¡Cinco!', '¡Eso, {otro}!'],
     ordered: ['¡Ya pedí!', '¡Viene mi merienda!', '¡Pedido hecho!', '¡A comer!'],
-    wake: ['¿Eh? ¡No dormía!', 'Cinco minutos más...', '¡Estaba pensando!', '¿Ya es la merienda?']
+    wake: ['¿Eh? ¡No dormía!', 'Cinco minutos más...', '¡Estaba pensando!', '¿Ya es la merienda?'],
+    paid: ['¡Al día!', 'Cuentas claras', '¡Pagado y en paz!', 'No debo nada a nadie'],
+    cashed: ['¡Cobrado!', 'Una menos', 'Así da gusto', 'Gracias, {otro}'],
+    closed: ['¡Ya se pidió!', 'Ahora a esperar', '¿Cuánto tarda?', 'Que venga rápido', 'Voy poniendo la pava'],
+    served: ['¡A merendar!', '¡Llegó!', '¡Por fin!', 'Huele riquísimo'],
+    hungry: ['¿Y para mí nada?', 'Huele rico desde acá', 'Pago y como, prometo', 'Una miguita, aunque sea']
   };
   // Lo que se le tira a quien se toca: algo de la merienda.
   const SNACKS = [
@@ -173,7 +178,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
   const chats = [['¡{otro}, convidame!', 'Ni en sueños, {otro}'], ['{otro}, ¿bajaste de peso?', 'Sí, se me cayó una miga'], ['¿Viste lo que pidió {otro3}?', 'Lo vi... y me lo comí'], ['{otro}, tenés algo en la cara', 'Es el postre de ayer'],
     ['¿Me convidás?', 'Ni en sueños'], ['¿Viste el pedido de hoy?', 'Lo vi, lo pedí y lo comí'], ['¿Hacemos dieta juntos?', 'Dale, después de la merienda'], ['¿Pedimos para compartir?', 'Compartir es pedir dos'], ['¿Quién paga hoy?', 'El último que llega a la medialuna'], ['Te veo cambiado', 'Es la luz... y los bollos'], ['¿Corremos una carrera?', 'Solo si la meta es la panadería'], ['¿Cuántas comiste?', 'Contando esta... ¿o sin contar esta?']];
 
-  let Z = 1, closeup = null;
+  let Z = 1, closeup = null, moment = null, mine = null, booting = false;
   let pen = null, board = null, penW = -1, PW = 0, tomatoT = 240, tomatoes = 0, collectT = 900, lastAct = performance.now();
   let gen = 0, root, stage, btn, me = 0, ws = [], K = .6, visible = false, running = false, refreshTimer = 0, lastFetch = 0;
   const others = w => ws.filter(o => o !== w).map(o => o.name);
@@ -200,15 +205,19 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     if (reduce) return;
     stage.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${a * .5}px,${a}px)` }, { transform: `translate(${-a * .5}px,${-a * .5}px)` }, { transform: 'translate(0,0)' }], { duration: 170 });
   }
-  function talk(w, txt, other) {
+  function talk(w, txt, other, key) {
+    // Lo que dice por algo que acaba de pasar (key) no lo tapa la charla de todos los días.
+    const now = performance.now();
+    if (!key && w.hold > now) return;
     // Pocos globitos a la vez (dos en un celular): si ya hablan varios, este se calla.
     const busy = ws.filter(o => o !== w && o.talk > 0).length;
-    if (!w.talk && w.state !== 'drag' && w.state !== 'fall' && busy >= Math.max(2, Math.round(SW / 190))) return;
+    if (!key && !w.talk && w.state !== 'drag' && w.state !== 'fall' && busy >= Math.max(2, Math.round(SW / 190))) return;
     txt = txt.replace('{otro}', other || pick(others(w)) || 'che').replace('{yo}', w.name);
     w.bub.textContent = txt;
     w.bub.classList.add('on');
     w.bw = w.bub.offsetWidth;
     w.talk = 110 + txt.length * 3;
+    if (key) w.hold = now + 2400;
   }
 
   // El corral ocupa la izquierda de la franja y crece con la cantidad (y el tamaño) de los encerrados.
@@ -1086,6 +1095,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
 
   function sync(data) {
     me = data.me;
+    mine = (data.people || []).find(p => p.id === me) || null;
     const thresholds = thresholdsOf(data.thresholds) || T;
     const rangesChanged = JSON.stringify(T) !== JSON.stringify(thresholds);
     T = thresholds;
@@ -1154,11 +1164,14 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
   async function refresh() {
     if (!root || !root.isConnected) return;
     lastFetch = Date.now();
+    grabMoment();
     try {
       const res = await fetch(root.dataset.src, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
       if (!res.ok || !(res.headers.get('Content-Type') || '').includes('application/json')) return;
       sync(await res.json());
       paintHead();
+      paintEmpty();
+      playMoment();
       if (!running && visible) start();
     } catch { /* sin conexión: quedan como están */ }
   }
@@ -1265,6 +1278,57 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     c.svg.style.transform = `scaleX(${c.w.dirS})`;
   }
 
+  // Algo que acaba de pasar (pedido, pago, cierre, entrega) llega una sola vez en la página.
+  function grabMoment() {
+    const el = document.getElementById('moment');
+    if (!el || el.dataset.used) return;
+    el.dataset.used = '1';
+    moment = { kind: el.dataset.kind, user: Number(el.dataset.user) || 0, by: Number(el.dataset.by) || 0, t: Date.now() };
+  }
+  function playMoment() {
+    const m = moment;
+    if (!m || booting) return;
+    moment = null;
+    if (!m || reduce || Date.now() - m.t > 8000) return;
+    const who = id => ws.find(w => w.id === id), free = () => ws.filter(w => !w.debt && ['walk', 'idle', 'sleep', 'cheer', 'catch'].includes(w.state));
+    if (!visible) { if ((m.kind === 'order' || m.kind === 'paid') && m.user === me) peek(2600); return; }
+    if (m.kind === 'order') {
+      // Su pedido le cae en las manos.
+      const w = who(m.user);
+      if (w) setTimeout(() => w.el.isConnected && feed(w), 1400);
+    } else if (m.kind === 'paid') {
+      const w = who(m.user), by = who(m.by);
+      if (w && w.state !== 'shower' && w.state !== 'free') {
+        if (['walk', 'idle', 'sleep'].includes(w.state)) setState(w, 'joy');
+        talk(w, pick(J.paid), null, true); confetti(w); cheerFor(w);
+      }
+      if (by && by !== w) setTimeout(() => talk(by, pick(J.cashed), w ? w.name : null, true), 1400);
+    } else if (m.kind === 'closed') {
+      // Pedido hecho al local: todos saltan una vez y un par lo comenta.
+      free().forEach((w, i) => setTimeout(() => { if (w.el.isConnected) { w.jv += 3; w.land = 6; } }, i * 90));
+      const f = free().sort(() => Math.random() - .5);
+      f.slice(0, 2).forEach((w, i) => setTimeout(() => talk(w, pick(J.closed), null, true), 300 + i * 1300));
+    } else if (m.kind === 'delivered') {
+      // Llegó la merienda: le llueve a quien está al día; en el corral miran con hambre.
+      free().forEach((w, i) => setTimeout(() => w.el.isConnected && feed(w), 200 + i * 220));
+      const f = free();
+      if (f[0]) setTimeout(() => talk(f[0], pick(J.served), null, true), 200);
+      ws.filter(w => w.debt).slice(0, 2).forEach((w, i) => setTimeout(() => talk(w, pick(J.hungry), null, true), 1600 + i * 1500));
+    }
+  }
+  // Los estados vacíos muestran al muñeco propio, quieto y sin texto.
+  function paintEmpty() {
+    if (!mine) return;
+    const look = lookOf(mine), s = Math.min(3, stageOf(mine.items)), key = JSON.stringify(look) + s;
+    document.querySelectorAll('[data-empty-muneco]').forEach(el => {
+      if (el.dataset.key === key) return;
+      el.dataset.key = key;
+      const top = topOf(s) - 8;
+      el.innerHTML = draw(look, s).replace('viewBox="0 0 300 200"', `viewBox="${X - RX(s) - 40} ${top} ${2 * (RX(s) + 40)} ${208 - top}"`);
+      el.style.setProperty('--c', look.clothing_color);
+    });
+  }
+
   function setup() {
     document.querySelectorAll('[data-muneco-editor]').forEach(paintEditor);
     document.querySelectorAll('[data-muneco-ranges]').forEach(paintRanges);
@@ -1284,7 +1348,13 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     setTimeout(() => peek(3500), 1200);
     let stored = null;
     try { stored = localStorage.getItem(KEY); } catch { /* sin almacenamiento */ }
-    refresh().then(() => setVisible(stored === '1', stored === '1', false));
+    booting = true;
+    refresh().then(() => {
+      setVisible(stored === '1', stored === '1', false);
+      booting = false;
+      // Recién cargada la página, los muñecos están entrando: el momento espera a que lleguen.
+      setTimeout(playMoment, 1500);
+    });
   }
 
   // La vista previa usa el mismo dibujo y el conteo calculado por el servidor.
@@ -1352,7 +1422,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     if (root && !root.isConnected) { root = null; ws = []; document.documentElement.classList.remove('has-munecos', 'munecos-on'); }
   }
 
-  document.addEventListener('htmx:afterSettle', () => { teardown(); setup(); if (root) soon(); });
+  document.addEventListener('htmx:afterSettle', () => { teardown(); setup(); if (root) { paintEmpty(); soon(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && root && Date.now() - lastFetch > 15000) refresh(); });
   setInterval(() => { if (!document.hidden && root) refresh(); }, 60000);
   setInterval(() => { if (root && Math.random() < .4) peek(3000); }, 45000);
