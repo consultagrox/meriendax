@@ -159,13 +159,44 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     dig: ['Un túnel y me voy', 'Cavando hacia la panadería', 'Shh, nadie vio nada', 'Con esta cucharita llego'],
     dug: ['Era roca', 'Salí al mismo lugar', 'Encontré una miga, algo es algo'],
     climb: ['¡Me escapo!', 'Un salto más...', '¡Allá voy, libertad!'],
-    climbFail: ['Casi...', 'La cerca ganó esta vez', 'Para esto tengo que bajar de peso', 'Mejor pago']
+    climbFail: ['Casi...', 'La cerca ganó esta vez', 'Para esto tengo que bajar de peso', 'Mejor pago'],
+    // Otros proyectiles: el huevo hace resbalar, el recibo queda pegado y la cuenta envuelve.
+    egg: ['¡Un huevo!', '¡Me resbalo!', 'Ahora soy omelette', '¿Era de campo, por lo menos?'],
+    receipt: ['¡Me pegaron la factura!', 'Esto no es mío... bueno, sí', '¿Viene con descuento?', 'Lo pago en cuotas'],
+    bill: ['¡Me envolvieron!', '¡Es la cuenta entera!', 'No sabía que debía tanto', '¡Me atrapó el papel!'],
+    collect: ['¡Pagá la merienda!', '¡Atención, deudores: hoy se cobra!', '¡Último aviso!', '¡Se aceptan transferencias!', '¡Paguen, que no hay más fiado!'],
+    collectReply: ['¡No escucho, hay interferencia!', '¡Mañana, mañana!', '¿Cuánto era?', 'Hablá con mi contador'],
+    tunnelOut: ['¡Libre! ¡Libre!', 'Salí del otro lado', 'Nadie me vio...', '¡El túnel funcionó!'],
+    catch: ['¡Volvé al corral!', '¡Alto ahí!', '¡Te vi, eh!', '¡Se escapa uno!'],
+    lift: ['¡Arriba!', '¡Upa!', 'Pesa más de lo que parece', '¡Al hombro!', 'Cuidado la cabeza'],
+    carried: ['¡Bájenme!', '¡Tengo vértigo!', 'Así no se trata a un cliente', '¡Qué vista hay desde acá!'],
+    roundup: ['¡Todos juntos!', '¡Agárrenlo!', '¡A la una, a las dos...!', '¡Que no se escape!'],
+    toss: ['¡Adentro!', '¡Y no salgas más!', '¡Volvé cuando pagues!', '¡Al corral!'],
+    caught: ['¡Suéltenme!', '¡Era una broma!', '¡Pago mañana, lo juro!', '¡Esto es un secuestro!'],
+    sign: ['Mañana pago', 'Me olvidé la billetera', 'Fiame, porfa', 'Pago en cuotas', 'Acepto donaciones', 'Soy inocente', 'Hoy no, mañana sí', 'Cobro el viernes'],
+    lament: [['Nos agarraron, {otro}', 'Por una medialuna...'], ['¿Vos cuánto debés?', 'No preguntes'], ['¿Hacemos una vaquita?', 'Con qué plata, {otro}'], ['Acá no llega la merienda', 'Ni las migas'], ['Si pagamos, ¿nos sueltan?', 'Dicen que sí...']],
+    shower: ['¡Agua fría!', '¡Limpito y al día!', 'Me hacía falta', '¡Brrr!'],
+    applause: ['¡Bravo!', '¡Pagó!', '¡Eso!', '¡Bienvenido de vuelta!', '¡Así me gusta!'],
+    fed: ['¡Gracias!', '¡Ñam ñam!', '¡Otra!', 'Justo lo que quería', '¡Esto engorda, eh!'],
+    five: ['¡Chocala, {otro}!', '¡Cinco!', '¡Eso, {otro}!'],
+    ordered: ['¡Ya pedí!', '¡Viene mi merienda!', '¡Pedido hecho!', '¡A comer!'],
+    wake: ['¿Eh? ¡No dormía!', 'Cinco minutos más...', '¡Estaba pensando!', '¿Ya es la merienda?'],
+    paid: ['¡Al día!', 'Cuentas claras', '¡Pagado y en paz!', 'No debo nada a nadie'],
+    cashed: ['¡Cobrado!', 'Una menos', 'Así da gusto', 'Gracias, {otro}'],
+    closed: ['¡Ya se pidió!', 'Ahora a esperar', '¿Cuánto tarda?', 'Que venga rápido', 'Voy poniendo la pava'],
+    served: ['¡A merendar!', '¡Llegó!', '¡Por fin!', 'Huele riquísimo'],
+    hungry: ['¿Y para mí nada?', 'Huele rico desde acá', 'Pago y como, prometo', 'Una miguita, aunque sea']
   };
+  // Lo que se le tira a quien se toca: algo de la merienda.
+  const SNACKS = [
+    '<svg viewBox="-10 -10 20 20"><path d="M-8 3 Q0 -9 8 3 Q0 -2 -8 3Z" fill="#D9A050" stroke="#a8722c" stroke-width=".8"/></svg>',
+    '<svg viewBox="-10 -10 20 20"><circle r="7" fill="#c98a4b"/><circle cx="-2.5" cy="-2" r="1.2" fill="#5a3320"/><circle cx="2.5" cy="1" r="1.2" fill="#5a3320"/><circle cx="-1" cy="3.5" r="1" fill="#5a3320"/></svg>',
+    '<svg viewBox="-10 -10 20 20"><rect x="-5" y="-4" width="10" height="10" rx="2" fill="#fff" stroke="#8a6a4a" stroke-width="1"/><rect x="-4" y="-3" width="8" height="3" fill="#8a5a33"/><path d="M5 -1 q4 0 4 3 q0 3 -4 3" fill="none" stroke="#8a6a4a" stroke-width="1"/></svg>'];
   const chats = [['¡{otro}, convidame!', 'Ni en sueños, {otro}'], ['{otro}, ¿bajaste de peso?', 'Sí, se me cayó una miga'], ['¿Viste lo que pidió {otro3}?', 'Lo vi... y me lo comí'], ['{otro}, tenés algo en la cara', 'Es el postre de ayer'],
     ['¿Me convidás?', 'Ni en sueños'], ['¿Viste el pedido de hoy?', 'Lo vi, lo pedí y lo comí'], ['¿Hacemos dieta juntos?', 'Dale, después de la merienda'], ['¿Pedimos para compartir?', 'Compartir es pedir dos'], ['¿Quién paga hoy?', 'El último que llega a la medialuna'], ['Te veo cambiado', 'Es la luz... y los bollos'], ['¿Corremos una carrera?', 'Solo si la meta es la panadería'], ['¿Cuántas comiste?', 'Contando esta... ¿o sin contar esta?']];
 
-  let Z = 1, closeup = null;
-  let pen = null, board = null, penW = -1, PW = 0, tomatoT = 240, tomatoes = 0;
+  let Z = 1, closeup = null, moment = null, mine = null, booting = false;
+  let pen = null, board = null, penW = -1, PW = 0, tomatoT = 240, tomatoes = 0, collectT = 900, lastAct = performance.now();
   let gen = 0, root, stage, btn, me = 0, ws = [], K = .6, visible = false, running = false, refreshTimer = 0, lastFetch = 0;
   const others = w => ws.filter(o => o !== w).map(o => o.name);
   const rpx = s => Math.max(RX(s) * K, 10);
@@ -191,15 +222,19 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (reduce) return;
     stage.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${a * .5}px,${a}px)` }, { transform: `translate(${-a * .5}px,${-a * .5}px)` }, { transform: 'translate(0,0)' }], { duration: 170 });
   }
-  function talk(w, txt, other) {
+  function talk(w, txt, other, key) {
+    // Lo que dice por algo que acaba de pasar (key) no lo tapa la charla de todos los días.
+    const now = performance.now();
+    if (!key && w.hold > now) return;
     // Pocos globitos a la vez (dos en un celular): si ya hablan varios, este se calla.
     const busy = ws.filter(o => o !== w && o.talk > 0).length;
-    if (!w.talk && w.state !== 'drag' && w.state !== 'fall' && busy >= Math.max(2, Math.round(SW / 190))) return;
+    if (!key && !w.talk && w.state !== 'drag' && w.state !== 'fall' && busy >= Math.max(2, Math.round(SW / 190))) return;
     txt = txt.replace('{otro}', other || pick(others(w)) || 'che').replace('{yo}', w.name);
     w.bub.textContent = txt;
     w.bub.classList.add('on');
     w.bw = w.bub.offsetWidth;
     w.talk = 110 + txt.length * 3;
+    if (key) w.hold = now + 2400;
   }
 
   // El corral ocupa la izquierda de la franja y crece con la cantidad (y el tamaño) de los encerrados.
@@ -213,6 +248,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (!pen) {
       pen = document.createElement('div');
       pen.className = 'munecos-corral';
+      pen.innerHTML = '<span class="munecos-corral-gate"></span>';
       stage.appendChild(pen);
       // El cartel está clavado en el piso al fondo del corral, detrás de los muñecos.
       board = document.createElement('div');
@@ -234,11 +270,12 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   const at = (w, svgX, svgY) => [w.c + (svgX - X) * K * w.dirS, floorY() - w.y - (200 - svgY) * K];
   // Cada tanto alguien libre le tira un tomate a alguien del corral.
   function throwTomato() {
-    const targets = ws.filter(w => w.debt && ['walk', 'idle', 'dizzy', 'toFence', 'shake', 'beg', 'cry', 'dig'].includes(w.state) && w.c < PW);
+    const targets = ws.filter(w => w.debt && ['walk', 'idle', 'dizzy', 'toFence', 'shake', 'beg', 'cry', 'dig', 'sign', 'lament', 'sleep'].includes(w.state) && w.c < PW);
     const throwers = ws.filter(w => !w.debt && (w.state === 'walk' || w.state === 'idle') && w.c > PW);
     if (!targets.length || !throwers.length) return;
     const t = pick(targets), w = pick(throwers);
     w.target = t; w.dir = t.c < w.c ? -1 : 1;
+    const r = Math.random(); w.ammo = r < .45 ? 'tomato' : r < .7 ? 'egg' : r < .86 ? 'receipt' : 'bill';
     setState(w, 'throw');
     talk(w, pick(J.taunt), t.name);
   }
@@ -255,16 +292,17 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     const x1 = Math.max(6, Math.min(PW + 4, hx + lead + miss)), y1 = miss ? floorY() - (200 - FL) * K : hy;
     const dx = x1 - x0, dy = y1 - y0, arc = 45 + Math.abs(dx) * .3, dur = 560 + Math.abs(dx) * 1.1;
     const tm = document.createElement('span');
-    tm.className = 'muneco-tomato';
+    const kind = w.ammo || 'tomato';
+    tm.className = kind === 'tomato' ? 'muneco-tomato' : `muneco-tomato muneco-${kind}`;
     Object.assign(tm.style, { left: `${x0 - 6}px`, top: `${y0 - 6}px` });
     stage.appendChild(tm);
     const frames = [];
-    for (let i = 0; i <= 16; i++) { const u = i / 16; frames.push({ transform: `translate(${dx * u}px,${dy * u - Math.sin(Math.PI * u) * arc}px) rotate(${u * 540 * Math.sign(dx)}deg)` }); }
+    for (let i = 0; i <= 16; i++) { const u = i / 16; frames.push({ transform: `translate(${dx * u}px,${dy * u - Math.sin(Math.PI * u) * arc}px) rotate(${u * (kind === 'bill' ? 900 : 540) * Math.sign(dx)}deg)` }); }
     tomatoes++;
-    tm.animate(frames, { duration: dur, easing: 'linear' }).onfinish = () => { tomatoes--; tm.remove(); if (stage.isConnected) splat(x1, y1, t, w, spot); };
+    tm.animate(frames, { duration: dur, easing: 'linear' }).onfinish = () => { tomatoes--; tm.remove(); if (stage.isConnected) splat(x1, y1, t, w, spot, kind); };
   }
   // El tomate deja la mancha donde pega: se acumulan mientras siga en el corral.
-  function splat(x, y, t, w, spot) {
+  function splat(x, y, t, w, spot, kind = 'tomato') {
     let hit = null;
     if (t.el.isConnected && t.debt && t.state !== 'drag') {
       const [hx, hy] = at(t, X, t.g.hy), [bx, by] = at(t, X, t.g.cy);
@@ -272,18 +310,23 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
       const onBody = Math.abs(bx - x) < t.g.rx * K + 4 && Math.abs(by - y) < t.g.ry * K + 6;
       if (onHead || onBody) hit = t;
     }
-    for (let i = 0; i < 12; i++) puff(x, y, 3 + Math.random() * 6, i % 3 ? '#d9362b' : '#f2683d', (Math.random() - .5) * 90, (Math.random() - .35) * 50, 420 + Math.random() * 320);
+    const cols = { tomato: ['#d9362b', '#f2683d'], egg: ['#fffaf0', '#f6c330'], receipt: ['#ffffff', '#e9e2cf'], bill: ['#ffffff', '#e9e2cf'] }[kind];
+    for (let i = 0; i < (kind === 'tomato' || kind === 'egg' ? 12 : 6); i++) puff(x, y, 3 + Math.random() * 6, i % 3 ? cols[0] : cols[1], (Math.random() - .5) * 90, (Math.random() - .35) * 50, 420 + Math.random() * 320);
     const ok = w.el.isConnected && !w.talk;
     if (!hit) { if (ok) w.pend = { t: 30, txt: pick(J.miss) }; return; }
-    stain(t, spot[0], spot[1]);
+    const free = !['tunnel', 'escape', 'shower', 'free', 'fall'].includes(t.state);
+    if (kind === 'egg') { stain(t, spot[0], spot[1], 'egg'); if (free) setState(t, 'slip'); }
+    else if (kind === 'receipt') note(t);
+    else if (kind === 'bill') { if (free) { wrap(t); setState(t, 'wrapped'); } }
+    else stain(t, spot[0], spot[1]);
     t.jv += 4; t.land = 10; t.hv -= 3;
     if (t.s >= 8) quake(3);
-    talk(t, pick(J.splat));
+    talk(t, pick(kind === 'tomato' ? J.splat : J[kind]));
     if (ok && Math.random() < .5) w.pend = { t: 45, txt: pick(J.cheer) };
   }
-  function stain(t, sx, sy) {
+  function stain(t, sx, sy, kind) {
     const d = Math.round(Math.max(16, t.g.hr * K * 1.7)), mark = document.createElement('span');
-    mark.className = 'muneco-splat';
+    mark.className = kind === 'egg' ? 'muneco-splat is-egg' : 'muneco-splat';
     // Va dentro del cuerpo: se da vuelta y se inclina con el muñeco.
     const x = 150 * K + (sx - X) * K + (Math.random() - .5) * d * .5, y = sy * K + (Math.random() - .5) * d * .4;
     Object.assign(mark.style, { left: `${x - d / 2}px`, top: `${y - d / 2}px`, width: `${d}px`, height: `${d}px`, transform: `rotate(${Math.random() * 360}deg)` });
@@ -292,7 +335,30 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     t.r.div.appendChild(mark);
     mark.animate([{ scale: .2 }, { scale: 1.25, offset: .5 }, { scale: 1 }], { duration: 260, easing: 'ease-out' });
   }
-  function clean(w) { w.r.div.querySelectorAll('.muneco-splat').forEach(m => m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900 }).onfinish = () => m.remove()); }
+  // El recibo queda pegado en la panza hasta que paga.
+  function note(t) {
+    const old = t.r.div.querySelectorAll('.muneco-note');
+    if (old.length >= 2) old[0].remove();
+    const n = document.createElement('span'), wd = Math.max(16, t.g.rx * K * .8);
+    n.className = 'muneco-note'; n.textContent = 'DEBE';
+    Object.assign(n.style, { left: `${(X + (Math.random() - .5) * t.g.rx * .6) * K - wd / 2}px`, top: `${(t.g.cy - t.g.ry * .35) * K}px`, width: `${wd}px`, fontSize: `${Math.max(5, wd * .26)}px`, transform: `rotate(${(Math.random() - .5) * 30}deg)` });
+    t.r.div.appendChild(n);
+    n.animate([{ scale: .2 }, { scale: 1.2, offset: .6 }, { scale: 1 }], { duration: 300, easing: 'ease-out' });
+  }
+  // La cuenta larguísima lo envuelve un rato: no puede caminar.
+  function wrap(t) {
+    t.r.div.querySelector('.muneco-wrap')?.remove();
+    const g = t.g, n = document.createElement('span');
+    n.className = 'muneco-wrap';
+    Object.assign(n.style, { left: `${(X - g.rx * 1.06) * K}px`, top: `${(g.cy - g.ry * .6) * K}px`, width: `${g.rx * 2.12 * K}px`, height: `${g.ry * 1.05 * K}px` });
+    t.r.div.appendChild(n);
+    n.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 380, easing: 'ease-out' });
+  }
+  function unwrap(w) {
+    const n = w.r.div.querySelector('.muneco-wrap');
+    if (n) n.animate([{ translate: '0 0', opacity: 1 }, { translate: '0 60%', opacity: 0 }], { duration: 500, easing: 'ease-in' }).onfinish = () => n.remove();
+  }
+  function clean(w) { w.r.div.querySelectorAll('.muneco-splat, .muneco-note, .muneco-wrap').forEach(m => m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900 }).onfinish = () => m.remove()); }
 
   function mk(p, cx, dir) {
     const el = document.createElement('div');
@@ -311,13 +377,33 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
       if (now - w.dragged < 400) return;
       if (now - (w.lastTap || 0) < 330) { w.lastTap = 0; openCloseup(w); return; }
       w.lastTap = now;
-      poke(w);
+      feed(w);
     });
     rebuild(w);
     return w;
   }
   function poke(w) {
     w.jv += 3.5; w.land = 8; if (w.s >= 8) quake(6); talk(w, w.debt && Math.random() < .6 ? pick(J.jail) : Math.random() < .5 ? pick(J.click) : say(w.s));
+  }
+  // Tocar a un muñeco le tira algo de la merienda: lo atrapa con la boca y engorda un rato.
+  function feed(w) {
+    if (reduce || !visible || !['walk', 'idle', 'dizzy', 'sleep', 'cheer', 'lament', 'catch'].includes(w.state)) { poke(w); return; }
+    const sn = document.createElement('span'), sz = Math.max(12, 34 * K);
+    sn.className = 'muneco-snack'; sn.innerHTML = pick(SNACKS);
+    if (w.state !== 'catch') setState(w, 'catch');
+    w.chew = 40; w.snacks = (w.snacks || 0) + 1;
+    const [x1, y1] = at(w, X, w.g.my), x0 = x1 + (Math.random() - .5) * 160 * K, y0 = -sz * 2;
+    Object.assign(sn.style, { left: `${x0 - sz / 2}px`, top: `${y0 - sz / 2}px`, width: `${sz}px`, height: `${sz}px` });
+    stage.appendChild(sn);
+    tomatoes++;
+    sn.animate([{ transform: 'translate(0,0) rotate(0)' }, { transform: `translate(${x1 - x0}px,${y1 - y0}px) rotate(${(Math.random() < .5 ? -1 : 1) * 360}deg) scale(.6)` }], { duration: 620, easing: 'cubic-bezier(.45,0,.7,1)' }).onfinish = () => {
+      tomatoes--; sn.remove(); w.snacks--;
+      if (!w.el.isConnected || w.state !== 'catch') return;
+      w.chew = 50; w.jv += 3; w.land = 6; crumbs(w);
+      w.fat = Math.min(.35, (w.fat || 0) + .09);
+      talk(w, w.debt && Math.random() < .5 ? pick(J.jail) : pick(J.fed));
+      if (w.snacks > 0) w.st = 0; else setState(w, 'walk');
+    };
   }
   function rebuild(w) {
     w.s = stageOf(w.items);
@@ -346,9 +432,18 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     const wide = ws.reduce((t, w) => t + 2 * RX(w.s), 0);
     const k = Math.min(.44 * Z, avail / (195 - topOf(maxS)) * .75, wide ? SW * .8 / wide * Z : 1);
     if (Math.abs(k - K) > .001) { K = k; ws.forEach(size); }
+    stage.style.setProperty('--mk', (K / .44).toFixed(3)); // césped y fondo acompañan el tamaño de los muñecos
   }
 
   function setState(w, s) {
+    const prev = w.state;
+    if (prev !== s) {
+      if (prev === 'sign') w.el.querySelector('.muneco-placard')?.remove();
+      if (prev === 'collect') w.r.div.querySelector('.muneco-megaphone')?.remove();
+      if (prev === 'shower') w.el.querySelector('.muneco-bucket')?.remove();
+      if (prev === 'wrapped') unwrap(w);
+      if (prev === 'tunnel') { w.el.style.clipPath = ''; w.inf.style.translate = ''; }
+    }
     w.state = s; w.st = 0;
     if (s === 'idle') {
       w.action = pick(['bite', 'bite', 'look', 'pat']);
@@ -360,21 +455,141 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   // Adentro del corral: sacuden la cerca, ruegan, lloran, cavan o intentan trepar.
   const JAIL = { shake: 'fence', beg: 'beg', cry: 'cry', dig: 'dig', climb: 'climb' };
   function jailAct(w) {
-    const act = pick(['shake', 'shake', 'beg', 'cry', 'dig', 'climb']);
+    const act = pick(['shake', 'shake', 'beg', 'cry', 'dig', 'dig', 'climb', 'sign', 'sign']);
     if (act === 'shake' || act === 'climb') { w.next = act; setState(w, 'toFence'); } else setState(w, act);
+    if (act === 'sign') placard(w);
   }
+  // Cartelito con una excusa, levantado sobre la cabeza.
+  function placard(w) {
+    const n = document.createElement('span');
+    n.className = 'muneco-placard'; n.textContent = pick(J.sign);
+    n.style.bottom = `${(200 - topOf(w.s) + 4) * K}px`;
+    n.style.fontSize = `${Math.max(9, 26 * K)}px`;
+    w.el.appendChild(n);
+    n.animate([{ translate: '0 60%', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 300, easing: 'ease-out' });
+  }
+  function megaphone(w) {
+    const n = document.createElement('span'), g = w.g, sz = Math.max(10, g.hr * K * 1.3);
+    n.className = 'muneco-megaphone';
+    Object.assign(n.style, { left: `${(X + g.hr * .75) * K}px`, top: `${(g.my - 2) * K - sz / 2}px`, width: `${sz}px`, height: `${sz}px` });
+    w.r.div.appendChild(n);
+  }
+  // Alguien libre se acerca a la cerca con un megáfono a reclamar.
+  function collect() {
+    if (!ws.some(o => o.debt && o.inside)) return;
+    const c = ws.filter(o => !o.debt && (o.state === 'walk' || o.state === 'idle')).sort((a, b) => a.c - b.c)[0];
+    if (c) setState(c, 'toCollect');
+  }
+  // Los del corral se lamentan entre ellos.
+  function lament() {
+    if (Math.random() > .0025) return;
+    const d = ws.filter(o => o.debt && o.inside && o.state === 'walk' && !o.talk && !o.pend).sort((a, b) => a.c - b.c);
+    if (d.length < 2) return;
+    const i = Math.floor(Math.random() * (d.length - 1)), a = d[i], b = d[i + 1], [q, r] = pick(J.lament);
+    setState(a, 'lament'); setState(b, 'lament');
+    a.dir = 1; b.dir = -1;
+    talk(a, q, b.name);
+    b.pend = { t: 80, txt: r.replace('{otro}', a.name) };
+  }
+  // Dos que se cruzan de frente chocan los cinco.
+  function greet() {
+    if (Math.random() > .06) return;
+    const ms = ws.filter(o => o.state === 'walk' && !o.cool).sort((a, b) => a.c - b.c);
+    for (let i = 0; i < ms.length - 1; i++) {
+      const a = ms[i], b = ms[i + 1], need = rpx(a.s) + rpx(b.s), gap = b.c - a.c;
+      if (a.dir === 1 && b.dir === -1 && a.debt === b.debt && gap > need * .85 && gap < need * 1.5) {
+        if (Math.random() < .4) { a.five = b; b.five = a; setState(a, 'five'); setState(b, 'five'); }
+        a.cool = b.cool = 300;
+        return;
+      }
+    }
+  }
+  // Un deudor quedó afuera: los más cercanos se ponen de acuerdo, lo arrastran hasta la cerca y lo tiran adentro.
+  function roundup(w) {
+    const crew = ws.filter(o => !o.debt && ['walk', 'idle', 'cheer', 'sleep'].includes(o.state)).sort((a, b) => Math.abs(a.c - w.c) - Math.abs(b.c - w.c)).slice(0, 3);
+    if (!crew.length) return false;
+    w.crew = crew; setState(w, 'caught'); talk(w, pick(J.caught));
+    // Entre dos o más, a veces lo llevan en andas, acostado sobre las cabezas.
+    w.carry = crew.length >= 2 && Math.random() < .5;
+    const len = (200 - topOf(w.s)) * K;
+    let off = rpx(w.s) * .8;
+    crew.forEach((h, i) => {
+      if (w.carry) h.off = (i / (crew.length - 1) - .5) * len * .75;
+      else { const r = rpx(h.s); h.off = off + r * .7; off += r * 1.4; }
+      h.prey = w; h.ready = false; setState(h, 'chase');
+      if (i === 0) h.pend = { t: 12, txt: pick(J.catch) };
+      if (i === 1) h.pend = { t: 50, txt: pick(J.roundup) };
+    });
+    return true;
+  }
+  const holding = (h, w) => h.prey === w && (h.state === 'chase' || h.state === 'haul');
+  function toss(w) {
+    const crew = w.crew.filter(h => holding(h, w));
+    setState(w, 'fall');
+    const gv = .55 + w.s * .07; w.vy = 9 + Math.random() * 1.5; const t = 2 * w.vy / gv;
+    w.vx = (PW * .45 - w.c) / t; w.pend = { t: Math.round(t) + 20, txt: pick(J.back) };
+    crew.forEach((h, i) => { h.y = 0; setState(h, 'heave'); if (i === 0) talk(h, pick(J.toss)); });
+    w.crew = []; w.carry = false;
+  }
+  // Pagó: un baldazo de agua lo limpia, se abre la puerta y sale entre aplausos.
+  function bucket(w) {
+    const n = document.createElement('span'), sz = Math.max(14, w.g.hr * K * 1.8);
+    n.className = 'muneco-bucket';
+    Object.assign(n.style, { bottom: `${(200 - topOf(w.s) + 6) * K}px`, width: `${sz}px`, height: `${sz * .8}px`, marginLeft: `${-sz / 2}px` });
+    w.el.appendChild(n);
+    n.animate([{ rotate: '0deg' }, { rotate: '0deg', offset: .2 }, { rotate: '-120deg', offset: .45 }, { rotate: '-120deg', offset: .8 }, { rotate: '0deg' }], { duration: 1100, easing: 'ease-in-out' });
+  }
+  function openGate() {
+    pen?.querySelector('.munecos-corral-gate')?.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(.12)', offset: .25 }, { transform: 'scaleX(.12)', offset: .8 }, { transform: 'scaleX(1)' }], { duration: 2600, easing: 'ease-in-out' });
+  }
+  function confetti(w) {
+    const [x, y] = at(w, X, w.g.hy - w.g.hr);
+    for (let i = 0; i < 3; i++) puff(x + (Math.random() - .5) * 20, y, 3 + Math.random() * 3, COLORS[Math.floor(Math.random() * COLORS.length)], (Math.random() - .5) * 90, -30 - Math.random() * 50, 900 + Math.random() * 400);
+  }
+  function cheerFor(w) {
+    ws.filter(o => o !== w && !o.debt && (o.state === 'walk' || o.state === 'idle')).sort((a, b) => Math.abs(a.c - w.c) - Math.abs(b.c - w.c)).slice(0, 4).forEach((o, i) => {
+      setState(o, 'cheer'); o.dir = o.c < w.c ? 1 : -1;
+      if (i < 2) o.pend = { t: 8 + i * 30, txt: pick(J.applause) };
+    });
+  }
+  // El túnel deja hoyos en el pasto, que se van tapando solos.
+  function hole(x, R) {
+    const n = document.createElement('span'), wd = Math.max(28, R * 2.3), ht = Math.max(9, R * .6);
+    n.className = 'munecos-hole';
+    Object.assign(n.style, { left: `${x - wd / 2}px`, top: `${floorY() - (200 - 191) * K - ht / 2}px`, width: `${wd}px`, height: `${ht}px` });
+    stage.appendChild(n);
+    const old = stage.querySelectorAll('.munecos-hole');
+    if (old.length > 8) old[0].remove();
+    n.animate([{ scale: '.2' }, { scale: '1' }], { duration: 400, easing: 'ease-out' });
+    n.animate([{ opacity: 1 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 40000 }).onfinish = () => n.remove();
+  }
+  function zzz(w) {
+    const n = document.createElement('span'), [x, y] = at(w, X + w.g.hr * .8, w.g.hy - w.g.hr);
+    n.className = 'muneco-zzz'; n.textContent = 'z';
+    Object.assign(n.style, { left: `${x}px`, top: `${y}px`, fontSize: `${Math.max(9, 24 * K)}px` });
+    stage.appendChild(n);
+    n.animate([{ transform: 'translate(0,0) scale(.6)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: `translate(${14 * w.dirS}px,-28px) scale(1.2)`, opacity: 0 }], { duration: 1800, easing: 'ease-out' }).onfinish = () => n.remove();
+  }
+  // Sin actividad un rato se van durmiendo; cualquier toque, tecla o movimiento los despierta.
+  function activity() {
+    lastAct = performance.now();
+    for (const w of ws) if (w.state === 'sleep') { setState(w, 'walk'); w.jv += 3; w.land = 6; if (Math.random() < .5) talk(w, pick(J.wake)); }
+  }
+  for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll']) document.addEventListener(ev, activity, { passive: true, capture: true });
   function chomp(w) { w.chew = 50; w.jv += 1.8; crumbs(w); if (Math.random() < .6) talk(w, pick(J.eat)); }
 
   function step(w, W) {
     const s = w.s; w.st++;
     let ta = 0, move = 0;
     if (w.cool > 0) w.cool--;
+    if (w.rc > 0) w.rc--;
     if (w.talk > 0 && --w.talk === 0) w.bub.classList.remove('on');
     if (w.pend && --w.pend.t <= 0) { talk(w, w.pend.txt); w.pend = null; }
     if (!w.talk && !w.pend && w.state === 'walk' && Math.random() < .002) talk(w, w.debt && Math.random() < .6 ? pick(J.jail) : say(s));
     const R = rpx(s);
     switch (w.state) {
-      case 'walk': ta = 1; move = w.v * w.a; if (w.debt && w.inside && Math.random() < .005) jailAct(w); else if (Math.random() < .003) setState(w, 'idle'); else if (s >= 6 && Math.random() < .0035) setState(w, 'crouch'); break;
+      case 'walk': ta = 1; move = w.v * w.a;
+        if (w.debt && !w.inside && !(w.rc > 0) && PW > 30 && w.c > bounds(w, W)[1] + R + 30) { if (!roundup(w)) w.rc = 240; break; } if (w.debt && w.inside && Math.random() < .005) jailAct(w); else if (Math.random() < .003) setState(w, 'idle'); else if (s >= 6 && Math.random() < .0035) setState(w, 'crouch'); break;
       case 'idle': if (w.action === 'bite' && w.st === 28) chomp(w); if (w.action === 'pat' && w.st % 22 === 0 && w.st < 95) w.jv += 2.6; if (w.st > w.dur) setState(w, 'walk'); break;
       case 'crouch': if (w.st >= 22) { setState(w, 'roll'); talk(w, pick(J.roll)); dust(w, 6); } break;
       case 'roll': move = 2.6; w.ang += 2.6 * 360 / (2 * Math.PI * R); if (w.st % 8 === 0) dust(w, 1); if (w.st > 150) { setState(w, 'dizzy'); talk(w, pick(J.dizzy)); w.land = 10; dust(w, 5); if (s >= 8) quake(5); } break;
@@ -395,13 +610,126 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
         break;
       case 'dig':
         if (w.st % 6 === 0) { const f = floorY() - (200 - FL) * K; puff(w.c - w.dir * R * .3, f, 5 + Math.random() * 5, 'rgba(140,110,80,.5)', -w.dir * (20 + Math.random() * 30), -18 - Math.random() * 26, 600); }
-        if (w.st > 115) { setState(w, 'walk'); if (Math.random() < .6) talk(w, pick(J.dug)); }
+        if (w.st > 115) {
+          if (w.debt && Math.random() < .45 && W - R > PW + R + 40) setState(w, 'tunnel');
+          else { setState(w, 'walk'); if (Math.random() < .6) talk(w, pick(J.dug)); }
+        }
         break;
       case 'climb':
         w.y = Math.abs(Math.sin(w.st * .16)) * (16 + w.st * .3) * K / .6;
         if (w.st >= 78) { w.y = 0; w.land = 12; w.amp = 1.6; dust(w, 4); talk(w, pick(J.climbFail)); setState(w, 'walk'); }
         break;
       case 'throw': if (w.st === 20) launch(w); if (w.st > 46) setState(w, 'walk'); break;
+      case 'caught': {
+        w.dir = 1;
+        const crew = w.crew.filter(h => holding(h, w));
+        if (!w.debt || !crew.length || w.st > 420) { w.crew = []; setState(w, 'walk'); w.rc = 300; break; }
+        if (crew.every(h => h.ready)) { setState(w, 'hauled'); crew.forEach(h => setState(h, 'haul')); }
+        break;
+      }
+      case 'hauled': {
+        w.dir = 1;
+        const crew = w.crew.filter(h => holding(h, w));
+        if (!w.debt || !crew.length) {
+          w.crew = []; w.rc = 300;
+          // Lo sueltan: si estaba en andas, cae.
+          if (w.carry && w.y > 0) { w.carry = false; w.vx = 0; w.vy = 0; setState(w, 'fall'); } else setState(w, 'walk');
+          break;
+        }
+        if (w.carry) {
+          // Lo levantan sobre las cabezas y lo llevan acostado, con la cabeza hacia el corral.
+          const top = crew.reduce((t, h) => t + (200 - topOf(h.s)) * K, 0) / crew.length, lay = top + RX(w.s) * .55 * K - (200 - w.g.cy) * K;
+          if (w.st === 2) talk(crew[0], pick(J.lift), null, true);
+          if (w.st === 60) talk(w, pick(J.carried), null, true);
+          if (w.st < 30) { w.y += (lay - w.y) * .15; crew.forEach(h => { h.c = w.c + h.off; h.dir = -1; }); break; }
+          w.c -= 1.5; w.y = lay + Math.sin(w.st * .25) * 2 * K;
+          crew.forEach((h, i) => { h.c = w.c + h.off; h.dir = -1; h.y = Math.abs(Math.sin(w.st * .25 + i)) * 1.5 * K; });
+        } else {
+          w.c -= 1.3;
+          crew.forEach(h => { h.c = w.c + h.off; h.dir = -1; });
+        }
+        if (w.st % 25 === 0) dust(w, 1);
+        if (w.c <= PW + R + 12) toss(w);
+        break;
+      }
+      case 'chase': {
+        const prey = w.prey;
+        if (!prey || !['caught', 'hauled'].includes(prey.state)) { w.prey = null; setState(w, 'walk'); break; }
+        const d = prey.c + w.off - w.c;
+        if (Math.abs(d) < 3) { w.ready = true; w.dir = -1; }
+        else { ta = 1; w.ready = false; w.dir = d > 0 ? 1 : -1; move = Math.min(2.8, Math.abs(d)); }
+        break;
+      }
+      case 'haul': if (!w.prey || w.prey.state !== 'hauled') { w.prey = null; w.y = 0; setState(w, 'walk'); } else ta = .6; break;
+      case 'heave': if (w.st > 34) { w.prey = null; setState(w, 'cheer'); } break;
+      case 'slip': move = Math.sin(w.st * .12) * 1.6; if (w.st > 95) setState(w, 'walk'); break;
+      case 'wrapped': if (w.st % 20 === 0) w.jv += 1.5; if (w.st > 150) setState(w, 'walk'); break;
+      case 'sign': if (w.st % 40 === 0) w.jv += 1.2; if (w.st > 170) setState(w, 'walk'); break;
+      case 'lament': if (w.st % 45 === 0) w.jv += 1; if (w.st > 160) setState(w, 'walk'); break;
+      case 'toCollect': {
+        ta = 1; move = w.v * w.a * 1.4; w.dir = -1;
+        const lo = bounds(w, W)[0];
+        if (!ws.some(o => o.debt) || w.st > 500) setState(w, 'walk');
+        else if (w.c <= lo + 6) { setState(w, 'collect'); megaphone(w); }
+        break;
+      }
+      case 'collect':
+        w.dir = -1;
+        if (w.st === 8 || w.st === 100) talk(w, pick(J.collect));
+        if (w.st === 45) { const d = ws.filter(o => o.debt && !o.talk && !o.pend); if (d.length) pick(d).pend = { t: 15, txt: pick(J.collectReply) }; }
+        if (w.st > 180) setState(w, 'walk');
+        break;
+      case 'tunnel': {
+        // Se hunde en el pozo, sale del otro lado de la cerca y corre, hasta que lo atrapan y lo tiran de vuelta.
+        const u = w.st;
+        if (u === 1) { w.el.style.clipPath = 'inset(-400% -400% 0 -400%)'; hole(w.c, R); }
+        if (u % 4 === 0) puff(w.c + (Math.random() - .5) * R, floorY() - (200 - FL) * K, 5 + Math.random() * 5, 'rgba(140,110,80,.6)', (Math.random() - .5) * 50, -12 - Math.random() * 22, 600);
+        if (u === 30) { w.c = Math.min(W - R, PW + R + 30 + Math.random() * 60); w.dir = 1; hole(w.c, R); }
+        w.inf.style.translate = `0 ${u <= 30 ? u / 30 * 100 : Math.max(0, (60 - u) / 30 * 100)}%`;
+        if (u >= 60) { setState(w, 'escape'); talk(w, pick(J.tunnelOut)); }
+        break;
+      }
+      case 'escape': {
+        ta = 1; move = w.v * 1.8 + .6; w.dir = 1;
+        if (w.c > W - R) w.c = W - R;
+        if (!w.debt) { setState(w, 'walk'); break; }
+        if (w.st === 40 && roundup(w)) break;
+        if (w.st === 85) {
+          setState(w, 'fall');
+          const gv = .55 + s * .07; w.vy = 9 + Math.random() * 2; const t = 2 * w.vy / gv;
+          w.vx = (PW * .5 - w.c) / t; w.pend = { t: Math.round(t) + 20, txt: pick(J.back) };
+        }
+        break;
+      }
+      case 'shower':
+        if (w.st === 1) bucket(w);
+        if (w.st > 18 && w.st < 52 && w.st % 2 === 0) { const [x, y] = at(w, X + (Math.random() - .5) * w.g.hr * 2, topOf(s)); puff(x, y, 3 + Math.random() * 3, '#7cc0ff', (Math.random() - .5) * 20, (200 - topOf(s)) * K, 500, 'cubic-bezier(.5,0,1,.7)'); }
+        if (w.st === 36) clean(w);
+        if (w.st === 66) talk(w, pick(J.shower));
+        if (w.st === 80) { openGate(); setState(w, 'free'); talk(w, pick(J.freed)); }
+        break;
+      case 'free':
+        ta = 1; move = 3; w.dir = 1;
+        if (w.st < 50 && w.st % 3 === 0) confetti(w);
+        if (w.st === 1) { w.from = w.c; cheerFor(w); }
+        if ((w.st > 45 && w.c > Math.max(PW + R + 30, w.from + 120 * K / .44)) || w.st > 240 || w.c > W - R) setState(w, 'walk');
+        break;
+      case 'cheer': if (w.st % 16 === 0) w.jv += 2.5; if (w.st > 80) setState(w, 'walk'); break;
+      case 'catch': if (w.st > 90) setState(w, 'walk'); break;
+      case 'five':
+        if (w.st === 16 && w.five && w.c < w.five.c) {
+          const x = (w.c + w.five.c) / 2, y = at(w, w.g.fx, w.g.fy - 14)[1];
+          for (let i = 0; i < 8; i++) puff(x, y, 3 + Math.random() * 3, i % 2 ? '#ffd23f' : '#fff3b0', (Math.random() - .5) * 50, (Math.random() - .7) * 40, 450);
+          talk(w, pick(J.five), w.five.name);
+        }
+        if (w.st > 42) { w.cool = 300; setState(w, 'walk'); }
+        break;
+      case 'joy':
+        w.y = Math.abs(Math.sin(Math.PI * Math.min(w.st, 50) / 25)) * 26 * K / .8;
+        if (w.st === 25) { w.land = 8; dust(w, 2); }
+        if (w.st >= 50) { w.y = 0; w.land = 10; dust(w, 3); setState(w, 'walk'); }
+        break;
+      case 'sleep': if (w.st % 70 === 35) zzz(w); if (w.st % 90 === 0) w.jv += .8; break;
       case 'leave': ta = 1; move = s >= 6 ? 3.4 : 3; if (s >= 6) w.ang += move * 360 / (2 * Math.PI * R); break;
       case 'drag': {
         // Los más gordos siguen al cursor con más pereza y se balancean más.
@@ -430,8 +758,9 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     w.a += (ta - w.a) * .1;
     w.p += (.17 - s * .009) * (w.state === 'leave' || w.state === 'enter' ? 1.6 : 1);
     w.c += w.dir * move;
+    if (w.fat) w.fat = w.fat > .004 ? w.fat * .9985 : 0;
     if (w.state === 'enter') w.dir = w.goal > w.c ? 1 : -1;
-    else if (w.state !== 'leave' && w.state !== 'drag' && w.state !== 'fall') {
+    else if (!['leave', 'drag', 'fall', 'tunnel', 'escape', 'shower', 'free', 'caught', 'hauled', 'chase', 'haul', 'heave'].includes(w.state)) {
       // Paredes y cerca: quien quedó del lado equivocado (lo soltaron ahí, pagó o pasó a deber) camina hacia su lado.
       const [lo, hi] = bounds(w, W), out = w.c < lo ? 1 : w.c > hi ? -1 : 0;
       if (out && w.inside) {
@@ -458,6 +787,8 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     let k = contact * (.05 + s * .012);
     if (w.state === 'crouch') k += Math.min(1, w.st / 18) * .2;
     if (w.state === 'beg' || w.state === 'dig') k += Math.min(1, w.st / 12) * .2;
+    if (w.state === 'sleep') k += Math.min(1, w.st / 20) * .16;
+    if (w.state === 'lament') k += .06;
     if (w.land > 0) { k += w.land / 12 * .24 * w.amp; if (--w.land === 0) w.amp = 1; }
     let sx = 1 + k, sy = Math.max(.28, 1 - k);
     const air = w.state === 'drag' || w.state === 'fall';
@@ -473,10 +804,15 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     let legA = air ? Math.sin(w.st * (w.state === 'drag' ? .35 : .7)) * (w.state === 'drag' ? 24 : 14) : sp * 26 * a, lo = rolling || (w.state === 'crouch' && w.st > 14) ? 0 : 1;
     if (w.state === 'dig') legA = Math.sin(w.st * 1.2) * 30;
     if (w.state === 'climb') legA = Math.sin(w.st * .6) * 28;
+    if (w.state === 'slip' || w.state === 'caught') legA = Math.sin(w.st * .9) * 38;
+    if (w.state === 'hauled') legA = w.carry ? Math.sin(w.st * .8) * 30 : 18 + Math.sin(w.st * .3) * 6;
+    if (w.state === 'joy') legA = Math.sin(w.st * .5) * 16;
+    if (['wrapped', 'sleep', 'collect', 'sign', 'lament', 'catch', 'cheer', 'five', 'shower'].includes(w.state)) legA = 0;
     r.lL.setAttribute('transform', `rotate(${legA} 145 180)`); r.lR.setAttribute('transform', `rotate(${-legA} 155 180)`);
     r.lL.setAttribute('opacity', lo); r.lR.setAttribute('opacity', lo);
     const bb = g.cy + g.ry;
-    r.belly.setAttribute('transform', `translate(${X} ${bb}) scale(${1 - w.j * .022} ${1 + w.j * .04}) translate(${-X} ${-bb})`);
+    const fat = w.fat || 0;
+    r.belly.setAttribute('transform', `translate(${X} ${bb}) scale(${(1 - w.j * .022) * (1 + fat)} ${(1 + w.j * .04) * (1 + fat * .35)}) translate(${-X} ${-bb})`);
     const headTransform = `translate(0 ${w.hl}) rotate(${Math.sin(w.p + 1) * 4 * a + (w.state === 'dizzy' ? Math.sin(w.st * .3) * 8 : 0)} ${X} ${g.hy + g.hr})`;
     r.head.setAttribute('transform', headTransform);
     r.hairBack.setAttribute('transform', headTransform);
@@ -497,8 +833,21 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (w.state === 'beg') armF = -95 + Math.sin(w.st * .3) * 20;
     if (w.state === 'dig') armF = 55 + Math.sin(w.st * .8) * 40;
     if (w.state === 'cry') armF = -120 + Math.sin(w.st * .25) * 8;
-    const aBx = w.state === 'shake' || w.state === 'climb' ? 150 - Math.sin(w.st * .9) * 15 : w.state === 'beg' ? 95 - Math.sin(w.st * .3) * 20 : w.state === 'dig' ? -40 + Math.sin(w.st * .8 + 2) * 40 : w.state === 'cry' ? 120 - Math.sin(w.st * .25) * 8 : null;
+    let aBx = w.state === 'shake' || w.state === 'climb' ? 150 - Math.sin(w.st * .9) * 15 : w.state === 'beg' ? 95 - Math.sin(w.st * .3) * 20 : w.state === 'dig' ? -40 + Math.sin(w.st * .8 + 2) * 40 : w.state === 'cry' ? 120 - Math.sin(w.st * .25) * 8 : null;
     if (w.state === 'throw') armF = w.st < 20 ? 25 + w.st * 5 : -160 + Math.min(1, (w.st - 20) / 14) * 120;
+    if (w.state === 'slip') { armF = -120 + Math.sin(w.st * .6) * 40; aBx = 120 + Math.sin(w.st * .6 + 1) * 40; }
+    if (w.state === 'wrapped') { armF = 12; aBx = -12; }
+    if (w.state === 'caught' || w.state === 'hauled') { armF = -140 + Math.sin(w.st * .7) * 25; aBx = 140 - Math.sin(w.st * .7) * 25; }
+    if (w.state === 'haul' || (w.state === 'chase' && w.ready)) { armF = -70 + Math.sin(w.st * .4) * 8; aBx = 70; }
+    if (w.state === 'haul' && w.prey?.carry) { const u = Math.min(1, w.prey.st / 25); armF = -70 - 95 * u + Math.sin(w.st * .4) * 6; aBx = 70 + 95 * u; }
+    if (w.state === 'heave') { armF = -40 - Math.min(1, w.st / 10) * 130; aBx = 40 + Math.min(1, w.st / 10) * 130; }
+    if (w.state === 'collect') armF = -80;
+    if (w.state === 'sign' || w.state === 'joy' || w.state === 'shower') { armF = -150; aBx = 150; }
+    if (w.state === 'cheer') { armF = -150 + Math.sin(w.st * .5) * 22; aBx = 150 - Math.sin(w.st * .5) * 22; }
+    if (w.state === 'lament') { armF = 40; aBx = -40; }
+    if (w.state === 'catch') { armF = -70; aBx = 70; }
+    if (w.state === 'sleep') { armF = 25; aBx = -25; }
+    if (w.state === 'five') armF = w.st < 14 ? -w.st * 9.5 : w.st < 30 ? -130 : -130 + (w.st - 30) * 10;
     r.aF.setAttribute('transform', `rotate(${armF} ${g.fx} ${g.fy})`);
     r.aB.setAttribute('transform', `rotate(${aBx !== null ? aBx : air ? 130 - Math.sin(w.st * .5 + 1) * 18 : rolling ? 40 : -sp * 28 * a} ${g.bx} ${g.fy})`);
     r.food.setAttribute('transform', `translate(${fdx} ${fdy}) translate(${fx} ${fy}) rotate(${frot}) scale(${fsc}) translate(${-fx} ${-fy})`);
@@ -512,6 +861,11 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (w.state === 'cry' || w.state === 'dig') { px = 0; py = 1.8; }
     if (w.state === 'drag') { px = 0; py = 2.2; }
     if (w.state === 'fall') { px = 0; py = w.vy > 0 ? -2 : 2.2; }
+    if (w.state === 'slip') { px = Math.cos(w.st * .35) * 2.3; py = Math.sin(w.st * .35) * 2.3; }
+    if (w.state === 'catch' || w.state === 'sign' || w.state === 'joy' || w.state === 'shower') { px = 0; py = -2.2; }
+    if (w.state === 'lament' || w.state === 'wrapped') { px = 0; py = 1.8; }
+    if (w.state === 'collect' || w.state === 'haul') { px = 2.2; py = 0; }
+    if (w.state === 'caught' || w.state === 'hauled') { px = Math.sin(w.st * .2) * 2.2; py = -1.4; }
     w.ppx += (px - w.ppx) * .3; w.ppy += (py + w.hl * .35 - w.ppy) * .3;
     const L = Math.hypot(w.ppx, w.ppy), m = L > 2.5 ? 2.5 / L : 1;
     const narrowEyes=['almendrados','dormidos'].includes(w.look.eye_style);
@@ -523,6 +877,9 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (w.state === 'dizzy') lid = Math.max(lid, .45);
     if (w.state === 'cry') lid = Math.max(lid, .6);
     if (w.state === 'crouch') lid = Math.max(lid, .3);
+    if (w.state === 'sleep') lid = Math.min(1, w.st / 25);
+    if (w.state === 'lament') lid = Math.max(lid, .45);
+    if (w.state === 'shower' && w.st > 18 && w.st < 60) lid = 1;
     const lt = g.ey - Number(r.lids.dataset.radius || 5.1);
     if(r.customEyes)r.customEyes.setAttribute('transform',`translate(0 ${g.ey}) scale(1 ${1-lid}) translate(0 ${-g.ey})`);
     r.lids.setAttribute('transform', `translate(0 ${lt}) scale(1 ${lid}) translate(0 ${-lt})`);
@@ -530,7 +887,10 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (w.chew > 0) w.chew--;
     r.mN.setAttribute('opacity', chewing ? 0 : 1); r.mC.setAttribute('opacity', chewing ? 1 : 0);
     if (chewing) { const mt = g.my - 2, ck = air ? .9 + .1 * Math.sin(w.st * .6) : .3 + .7 * Math.abs(Math.sin(w.st * .28)); r.mC.setAttribute('transform', `translate(0 ${mt}) scale(1 ${ck}) translate(0 ${-mt})`); }
-    const tilt = w.state === 'shake' ? Math.sin(w.st * .9) * 7 : air ? w.sw : rolling ? 0 : sp * Math.min(3 + s * 1.4, 10) * a;
+    const tilt = w.state === 'shake' ? Math.sin(w.st * .9) * 7 : w.state === 'slip' ? Math.sin(w.st * .5) * 14 : w.state === 'wrapped' ? Math.sin(w.st * .4) * 5 : w.state === 'hauled' ? (w.carry ? -Math.min(1, w.st / 25) * 82 + Math.sin(w.st * .25) * 3 : -10 + Math.sin(w.st * .5) * 3) : w.state === 'caught' ? Math.sin(w.st * .6) * 6 : w.state === 'sleep' ? Math.min(1, w.st / 25) * 6 : air ? w.sw : rolling ? 0 : sp * Math.min(3 + s * 1.4, 10) * a;
+    // En andas gira sobre el centro del cuerpo, no sobre los pies.
+    const carried = w.state === 'hauled' && w.carry;
+    if (carried || w.wasCarried) { r.div.style.transformOrigin = carried ? `50% ${g.cy / 2}%` : ''; w.wasCarried = carried; }
     w.el.style.transform = `translate(${w.c - 150 * K}px,${-w.y}px)`;
     // El nombre no se corta en los bordes de la franja: la etiqueta se corre hacia adentro.
     if (!w.tw) w.tw = w.tag.offsetWidth;
@@ -547,10 +907,13 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
       if (bx !== w.bx) { w.bx = bx; w.bub.style.setProperty('--bx', `${bx}px`); }
     }
     r.div.style.transform = `scaleX(${w.dirS}) rotate(${tilt}deg)`;
+    // El recibo pegado se sigue leyendo cuando mira a la izquierda.
+    const flip = w.dirS < 0;
+    if (flip !== w.flip) { w.flip = flip; r.div.classList.toggle('is-flip', flip); }
   }
 
   function collide() {
-    const ms = ws.filter(w => !['hop', 'enter', 'leave', 'drag', 'fall', 'throw', 'toFence', 'shake', 'beg', 'cry', 'dig', 'climb'].includes(w.state)).sort((a, b) => a.c - b.c);
+    const ms = ws.filter(w => ['walk', 'idle', 'crouch', 'roll', 'dizzy'].includes(w.state)).sort((a, b) => a.c - b.c);
     for (let i = 0; i < ms.length - 1; i++) {
       const a = ms[i], b = ms[i + 1];
       if (a.debt === b.debt && b.c - a.c < (rpx(a.s) + rpx(b.s)) * .9 && !a.cool && !b.cool) {
@@ -720,7 +1083,12 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     ws.forEach(w => step(w, W));
     stage.classList.toggle('is-flying', tomatoes > 0 || ws.some(w => w.state === 'drag' || w.state === 'fall'));
     tickCloseup();
-    if (visible) { collide(); chat(); if (--tomatoT <= 0) { tomatoT = 220 + Math.random() * 360; throwTomato(); } }
+    if (visible) {
+      collide(); chat(); greet(); lament();
+      if (--tomatoT <= 0) { tomatoT = 220 + Math.random() * 360; throwTomato(); }
+      if (--collectT <= 0) { collectT = 900 + Math.random() * 900; collect(); }
+      if (performance.now() - lastAct > 60000 && Math.random() < .015) { const c = ws.filter(w => w.state === 'walk' || w.state === 'idle'); if (c.length) setState(pick(c), 'sleep'); }
+    }
     else if (ws.every(w => w.c < -rpx(w.s) - 20 || w.c > W + rpx(w.s) + 20)) { document.documentElement.classList.remove('munecos-on'); running = false; return; }
     requestAnimationFrame(() => loop(g));
   }
@@ -769,6 +1137,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
 
   function sync(data) {
     me = data.me;
+    mine = (data.people || []).find(p => p.id === me) || null;
     const thresholds = thresholdsOf(data.thresholds) || T;
     const rangesChanged = JSON.stringify(T) !== JSON.stringify(thresholds);
     T = thresholds;
@@ -793,7 +1162,11 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
         continue;
       }
       if (w.name !== p.name) { w.name = p.name; w.tag.textContent = p.name; }
-      if (!!p.debt !== w.debt) { w.debt = !!p.debt; w.inside = false; if (!w.debt) clean(w); if (visible && !reduce) talk(w, pick(w.debt ? J.jailed : J.freed)); }
+      if (!!p.debt !== w.debt) {
+        w.debt = !!p.debt; w.inside = false;
+        if (!w.debt && visible && !reduce && running && w.c < PW) setState(w, 'shower');
+        else { if (!w.debt) clean(w); if (visible && !reduce) talk(w, pick(w.debt ? J.jailed : J.freed)); }
+      }
       const look = lookOf(p);
       if (JSON.stringify(w.look) !== JSON.stringify(look)) {
         w.look = look; w.color = look.clothing_color;
@@ -801,7 +1174,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
         rebuild(w);
       }
       if (p.items !== w.items || rangesChanged) {
-        const changedItems = p.items !== w.items;
+        const changedItems = p.items !== w.items, more = p.items > w.items;
         const old = w.s; w.items = p.items;
         if (stageOf(p.items) !== old) {
           rebuild(w);
@@ -811,6 +1184,8 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
             talk(w, w.s >= 8 && old < 8 ? pick(J.planet) : w.s > old ? pick(J.up) : '¡Me desinflé!');
           }
         } else if (visible && changedItems) { w.jv += 3; w.land = 8; }
+        // Hizo su pedido: salta de alegría.
+        if (more && visible && !reduce && !rangesChanged && ['walk', 'idle', 'sleep'].includes(w.state)) { setState(w, 'joy'); if (!w.talk) talk(w, pick(J.ordered)); }
       }
     }
     document.querySelectorAll('[data-muneco-editor]').forEach(form => {
@@ -831,11 +1206,14 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   async function refresh() {
     if (!root || !root.isConnected) return;
     lastFetch = Date.now();
+    grabMoment();
     try {
       const res = await fetch(root.dataset.src, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
       if (!res.ok || !(res.headers.get('Content-Type') || '').includes('application/json')) return;
       sync(await res.json());
       paintHead();
+      paintEmpty();
+      playMoment();
       if (!running && visible) start();
     } catch { /* sin conexión: quedan como están */ }
   }
@@ -942,6 +1320,57 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     c.svg.style.transform = `scaleX(${c.w.dirS})`;
   }
 
+  // Algo que acaba de pasar (pedido, pago, cierre, entrega) llega una sola vez en la página.
+  function grabMoment() {
+    const el = document.getElementById('moment');
+    if (!el || el.dataset.used) return;
+    el.dataset.used = '1';
+    moment = { kind: el.dataset.kind, user: Number(el.dataset.user) || 0, by: Number(el.dataset.by) || 0, t: Date.now() };
+  }
+  function playMoment() {
+    const m = moment;
+    if (!m || booting) return;
+    moment = null;
+    if (!m || reduce || Date.now() - m.t > 8000) return;
+    const who = id => ws.find(w => w.id === id), free = () => ws.filter(w => !w.debt && ['walk', 'idle', 'sleep', 'cheer', 'catch'].includes(w.state));
+    if (!visible) { if ((m.kind === 'order' || m.kind === 'paid') && m.user === me) peek(2600); return; }
+    if (m.kind === 'order') {
+      // Su pedido le cae en las manos.
+      const w = who(m.user);
+      if (w) setTimeout(() => w.el.isConnected && feed(w), 1400);
+    } else if (m.kind === 'paid') {
+      const w = who(m.user), by = who(m.by);
+      if (w && w.state !== 'shower' && w.state !== 'free') {
+        if (['walk', 'idle', 'sleep'].includes(w.state)) setState(w, 'joy');
+        talk(w, pick(J.paid), null, true); confetti(w); cheerFor(w);
+      }
+      if (by && by !== w) setTimeout(() => talk(by, pick(J.cashed), w ? w.name : null, true), 1400);
+    } else if (m.kind === 'closed') {
+      // Pedido hecho al local: todos saltan una vez y un par lo comenta.
+      free().forEach((w, i) => setTimeout(() => { if (w.el.isConnected) { w.jv += 3; w.land = 6; } }, i * 90));
+      const f = free().sort(() => Math.random() - .5);
+      f.slice(0, 2).forEach((w, i) => setTimeout(() => talk(w, pick(J.closed), null, true), 300 + i * 1300));
+    } else if (m.kind === 'delivered') {
+      // Llegó la merienda: le llueve a quien está al día; en el corral miran con hambre.
+      free().forEach((w, i) => setTimeout(() => w.el.isConnected && feed(w), 200 + i * 220));
+      const f = free();
+      if (f[0]) setTimeout(() => talk(f[0], pick(J.served), null, true), 200);
+      ws.filter(w => w.debt).slice(0, 2).forEach((w, i) => setTimeout(() => talk(w, pick(J.hungry), null, true), 1600 + i * 1500));
+    }
+  }
+  // Los estados vacíos muestran al muñeco propio, quieto y sin texto.
+  function paintEmpty() {
+    if (!mine) return;
+    const look = lookOf(mine), s = Math.min(3, stageOf(mine.items)), key = JSON.stringify(look) + s;
+    document.querySelectorAll('[data-empty-muneco]').forEach(el => {
+      if (el.dataset.key === key) return;
+      el.dataset.key = key;
+      const top = topOf(s) - 8;
+      el.innerHTML = draw(look, s).replace('viewBox="0 0 300 200"', `viewBox="${X - RX(s) - 40} ${top} ${2 * (RX(s) + 40)} ${208 - top}"`);
+      el.style.setProperty('--c', look.clothing_color);
+    });
+  }
+
   function setup() {
     document.querySelectorAll('[data-muneco-editor]').forEach(paintEditor);
     document.querySelectorAll('[data-muneco-ranges]').forEach(paintRanges);
@@ -949,6 +1378,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (!el || el.dataset.ready) return;
     el.dataset.ready = '1';
     root = el; stage = el.querySelector('.munecos-stage'); btn = el.querySelector('.munecos-toggle');
+    if (!stage.querySelector('.munecos-ground')) stage.insertAdjacentHTML('afterbegin', '<div class="munecos-scenery" aria-hidden="true"></div><div class="munecos-ground" aria-hidden="true"></div>');
     me = Number(el.dataset.me) || 0; ws = []; running = false; gen++; pen = board = null; penW = -1; PW = 0;
     document.documentElement.classList.add('has-munecos');
     btn.hidden = false;
@@ -960,7 +1390,13 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     setTimeout(() => peek(3500), 1200);
     let stored = null;
     try { stored = localStorage.getItem(KEY); } catch { /* sin almacenamiento */ }
-    refresh().then(() => setVisible(stored === '1', stored === '1', false));
+    booting = true;
+    refresh().then(() => {
+      setVisible(stored === '1', stored === '1', false);
+      booting = false;
+      // Recién cargada la página, los muñecos están entrando: el momento espera a que lleguen.
+      setTimeout(playMoment, 1500);
+    });
   }
 
   // La vista previa usa el mismo dibujo y el conteo calculado por el servidor.
@@ -1029,7 +1465,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (root && !root.isConnected) { root = null; ws = []; document.documentElement.classList.remove('has-munecos', 'munecos-on'); }
   }
 
-  document.addEventListener('htmx:afterSettle', () => { teardown(); setup(); if (root) soon(); });
+  document.addEventListener('htmx:afterSettle', () => { teardown(); setup(); if (root) { paintEmpty(); soon(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && root && Date.now() - lastFetch > 15000) refresh(); });
   setInterval(() => { if (!document.hidden && root) refresh(); }, 60000);
   setInterval(() => { if (root && Math.random() < .4) peek(3000); }, 45000);

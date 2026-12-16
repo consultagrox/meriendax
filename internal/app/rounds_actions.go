@@ -133,6 +133,7 @@ func (s *Server) finishRound(action string) HandlerFunc {
 		}
 		s.notifyRoundFinished(id, CurrentUser(r).ID, action == "cancel")
 		if action == "close" {
+			sessionFrom(r).SetMoment(Moment{Kind: "closed"})
 			// Lo siguiente es controlar lo que entrega el local.
 			return s.done(w, r, "Recepción cerrada. Ya podés recibir la entrega.", roundPath(id)+"/entrega")
 		}
@@ -193,6 +194,7 @@ func (s *Server) saveOrder(w http.ResponseWriter, r *http.Request) error {
 	var placed int64
 	if s.DB.GetContext(r.Context(), &placed, "SELECT id FROM orders WHERE round_id=? AND user_id=? AND status='active'", roundID, target) == nil {
 		sessionFrom(r).SetPlaced(placed)
+		sessionFrom(r).SetMoment(Moment{Kind: "order", User: target})
 	}
 	if r.PostForm.Get("quantity_scope") == "page" && r.PostForm.Get("save_destination") != "order" {
 		// Vuelve a la misma pantalla de edición, con su búsqueda y página.
@@ -406,7 +408,7 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 	}
 	var undo *PaymentUndo
 	var msg string
-	var paidBefore, paidAfter, orderTotal int64
+	var paidBefore, paidAfter, orderTotal, payer int64
 	err = db.WithTx(r.Context(), s.DB, func(tx *sqlx.Tx) error {
 		ctx := r.Context()
 		u, err := actorInTx(r, tx)
@@ -428,8 +430,9 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 			Method string `db:"payment_method"`
 			Total  int64  `db:"total"`
 			Name   string `db:"name"`
+			UserID *int64 `db:"user_id"`
 		}
-		err = tx.GetContext(ctx, &order, "SELECT o.id,o.status,o.paid_amount,o.payment_method,COALESCE(SUM(i.quantity*i.unit_price),0) total,COALESCE(NULLIF(u.nickname,''),CASE WHEN u.id IS NOT NULL THEN 'Sin apodo' END,NULLIF(o.guest_name,''),'Sin nombre') name FROM orders o LEFT JOIN users u ON u.id=o.user_id LEFT JOIN order_items i ON i.order_id=o.id WHERE o.id=? AND o.round_id=? GROUP BY o.id", orderID, round.ID)
+		err = tx.GetContext(ctx, &order, "SELECT o.id,o.user_id,o.status,o.paid_amount,o.payment_method,COALESCE(SUM(i.quantity*i.unit_price),0) total,COALESCE(NULLIF(u.nickname,''),CASE WHEN u.id IS NOT NULL THEN 'Sin apodo' END,NULLIF(o.guest_name,''),'Sin nombre') name FROM orders o LEFT JOIN users u ON u.id=o.user_id LEFT JOIN order_items i ON i.order_id=o.id WHERE o.id=? AND o.round_id=? GROUP BY o.id", orderID, round.ID)
 		if db.IsNoRows(err) {
 			return Fail("Pedido inexistente.")
 		}
@@ -484,6 +487,9 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 			msg = "Cobraste " + Money(amount-order.Paid) + " a " + order.Name + "."
 		}
 		paidBefore, paidAfter, orderTotal = order.Paid, amount, order.Total
+		if order.UserID != nil {
+			payer = *order.UserID
+		}
 		_, err = tx.ExecContext(ctx, "UPDATE orders SET paid_amount=?,payment_method=? WHERE id=?", amount, method, order.ID)
 		return err
 	})
@@ -493,6 +499,10 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 	s.notifyPayment(roundID, orderID, CurrentUser(r).ID, paidBefore, paidAfter, orderTotal, r.PostForm.Get("undo") == "1")
 	sess := sessionFrom(r)
 	sess.SetPlaced(orderID)
+	// Quedó al día con este pago: festejan los muñecos.
+	if payer != 0 && r.PostForm.Get("undo") != "1" && orderTotal > 0 && paidBefore < orderTotal && paidAfter >= orderTotal {
+		sess.SetMoment(Moment{Kind: "paid", User: payer, By: CurrentUser(r).ID})
+	}
 	if r.PostForm.Get("undo") != "1" {
 		sess.Undo = undo
 	}

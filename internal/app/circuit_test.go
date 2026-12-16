@@ -107,14 +107,16 @@ func TestFullCircuit(t *testing.T) {
 
 	// El administrador cierra, recibe todo y cobra a Beto.
 	admin.get(rp)
-	mustContain(t, admin.follow(admin.post(rp+"/cerrar", nil)).Body, "Cerrada")
+	mustContain(t, admin.follow(admin.post(rp+"/cerrar", nil)).Body, "Cerrada", `data-kind="closed"`)
 	admin.get(rp + "/entrega")
-	admin.post(rp+"/entrega", url.Values{"received_mode": {"everything"}, "expected_total": {"6"}})
+	mustContain(t, admin.follow(admin.post(rp+"/entrega", url.Values{"received_mode": {"everything"}, "expected_total": {"6"}})).Body, `data-kind="delivered"`)
 	if got := id("SELECT SUM(quantity) FROM delivery_received WHERE round_id=?", round); got != 6 {
 		t.Fatalf("entrega recibida: %d", got)
 	}
 	mustContain(t, admin.get("/cobranzas").Body, "Cobrar G.\u00a015.000", "Cobrar G.\u00a018.000")
-	admin.post(rp+"/pedidos/"+itoa(betoOrder)+"/pago", url.Values{"payment_mode": {"paid"}, "return_to": {"collections"}, "collection_round": {"0"}, "collection_status": {"pending"}})
+	mustContain(t, admin.follow(admin.post(rp+"/pedidos/"+itoa(betoOrder)+"/pago", url.Values{"payment_mode": {"paid"}, "return_to": {"collections"}, "collection_round": {"0"}, "collection_status": {"pending"}})).Body, `data-kind="paid" data-user="`+itoa(betoID)+`"`)
+	// El momento se muestra una sola vez.
+	mustNotContain(t, admin.get("/cobranzas").Body, `id="moment"`)
 	if paid := id("SELECT paid_amount FROM orders WHERE id=?", betoOrder); paid != 15000 {
 		t.Fatalf("pago de Beto: %d", paid)
 	}

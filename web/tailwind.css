@@ -1073,3 +1073,47 @@
 .designer-tools .designer-upload span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 
 .eye-style-form .design-anchor { display: none; }
+/* Muñecos: proyectiles, marcas y utilería de los juegos del corral. */
+.muneco-tomato.muneco-egg { width: 11px; height: 14px; border-radius: 50% 50% 46% 46% / 60% 60% 40% 40%; background: radial-gradient(circle at 35% 30%, #ffffff, #f3ead7 70%, #d9ccb0); }
+.muneco-tomato.muneco-receipt { width: 11px; height: 14px; border-radius: 1px; background: repeating-linear-gradient(#fff 0 2px, #cfc8b8 2px 3px); box-shadow: 0 0 0 1px #d8d2c4; }
+.muneco-tomato.muneco-bill { width: 15px; height: 10px; border-radius: 4px; background: repeating-linear-gradient(90deg, #fffdf6 0 3px, #ddd5bf 3px 4px); box-shadow: 0 0 0 1px #d8d0bb; }
+.muneco-tomato.muneco-egg::before, .muneco-tomato.muneco-receipt::before, .muneco-tomato.muneco-bill::before { content: none; }
+.muneco-splat.is-egg { background: radial-gradient(circle at 48% 46%, #f7b52c 0 22%, #fffaf0 24% 56%, rgb(255 250 240 / .85) 58% 63%, transparent 65%); }
+.muneco-splat.is-egg::before, .muneco-splat.is-egg::after { background: #fffaf0; }
+.muneco-note { position: absolute; pointer-events: none; padding: .1em 0 .3em; background: #fff; color: #b03a24; font-weight: 800; line-height: 1.2; letter-spacing: .04em; text-align: center; box-shadow: 0 1px 2px rgb(0 0 0 / .2); clip-path: polygon(0 0, 100% 0, 100% 86%, 87% 100%, 75% 86%, 62% 100%, 50% 86%, 37% 100%, 25% 86%, 12% 100%, 0 86%); }
+.muneco-wrap { position: absolute; pointer-events: none; border-radius: 45%; background: repeating-linear-gradient(-14deg, #fffdf6 0 5px, #e3dcc8 5px 6px); box-shadow: inset 0 0 0 1px #d8d0bb, 0 1px 2px rgb(0 0 0 / .15); }
+.muneco-placard { position: absolute; left: 50%; z-index: 2; transform: translateX(-50%) rotate(-4deg); padding: .05em .45em; border: 2px solid #7a5230; border-radius: 3px; background: #fffbea; color: #5a3a1c; font-weight: 700; line-height: 1.3; white-space: nowrap; pointer-events: none; }
+.muneco-placard::after { content: ''; position: absolute; left: 50%; top: 100%; width: 3px; height: .9em; margin-left: -1.5px; background: #7a5230; }
+.muneco-megaphone { position: absolute; pointer-events: none; background: linear-gradient(90deg, #d99a2b, #f2c14e); clip-path: polygon(0 36%, 100% 0, 100% 100%, 0 64%); }
+.muneco-bucket { position: absolute; left: 50%; pointer-events: none; transform-origin: 15% 100%; background: linear-gradient(#a5b1bd, #6f7c8a); clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%); }
+.muneco-snack { position: absolute; z-index: 30; pointer-events: none; }
+.muneco-snack svg { display: block; width: 100%; height: 100%; }
+.muneco-zzz { position: absolute; z-index: 30; pointer-events: none; font-weight: 800; line-height: 1; color: #6b7aa8; }
+.munecos-corral-gate { position: absolute; right: 4px; bottom: 0; width: 1.375rem; height: 100%; transform-origin: 100% 50%; border-left: 3px solid #7a5230;
+  background: linear-gradient(#7a5230, #7a5230) 0 28% / 100% 4px no-repeat, linear-gradient(#7a5230, #7a5230) 0 74% / 100% 4px no-repeat, repeating-linear-gradient(90deg, #d4a066 0 6px, #a8763f 6px 7px, transparent 7px 8px); }
+/* Césped al pie y paisaje lejano; los dos siguen el tamaño de los muñecos (--mk). */
+.munecos-ground { position: absolute; left: 0; right: 0; bottom: 0; height: calc(1.375rem + env(safe-area-inset-bottom) + 5px * var(--mk, 1)); pointer-events: none; background: linear-gradient(#93c96f, #7db55c 55%, #6c9f4e calc(100% - 4px), #8a6a4a calc(100% - 4px)); }
+.munecos-ground::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: calc(12px * var(--mk, 1)); margin-bottom: -1px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 14'%3E%3Cpath d='M0 14 L3 5 L5 14 L8 2 L10 14 L13 6 L15 14 L18 1 L21 14 L23 7 L25 14 L28 3 L31 14 L33 6 L35 14 L38 2 L40 14Z' fill='%2387c065'/%3E%3Cpath d='M2 14 L6 8 L7 14 L16 9 L17 14 L26 8 L27 14 L36 9 L37 14Z' fill='%2373ad55'/%3E%3C/svg%3E") 0 100% / calc(34px * var(--mk, 1)) 100% repeat-x; }
+.munecos-scenery { position: absolute; left: 0; right: 0; bottom: calc(1.375rem + env(safe-area-inset-bottom) + 5px * var(--mk, 1)); height: calc(86px * var(--mk, 1)); pointer-events: none; opacity: .75; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 90'%3E%3Cg fill='%23ffffff' opacity='.7'%3E%3Cellipse cx='90' cy='22' rx='26' ry='8'/%3E%3Cellipse cx='110' cy='17' rx='18' ry='9'/%3E%3Cellipse cx='430' cy='14' rx='22' ry='7'/%3E%3Cellipse cx='446' cy='10' rx='14' ry='7'/%3E%3C/g%3E%3Cpath d='M0 70 Q70 38 150 58 T300 52 T450 60 T600 66 V90 H0Z' fill='%23d6e6c0'/%3E%3Cpath d='M0 80 Q90 58 190 74 T380 70 T600 76 V90 H0Z' fill='%23c3dba6'/%3E%3Cg fill='%238a6a4a'%3E%3Crect x='238' y='52' width='4' height='20'/%3E%3Crect x='518' y='56' width='3' height='18'/%3E%3Crect x='58' y='62' width='3' height='14'/%3E%3C/g%3E%3Cg fill='%23a9cc8a'%3E%3Ccircle cx='240' cy='46' r='12'/%3E%3Ccircle cx='232' cy='54' r='8'/%3E%3Ccircle cx='249' cy='53' r='8'/%3E%3Ccircle cx='519' cy='52' r='9'/%3E%3Ccircle cx='59' cy='58' r='7'/%3E%3C/g%3E%3Cg fill='%23b8d69c'%3E%3Cellipse cx='360' cy='78' rx='16' ry='7'/%3E%3Cellipse cx='140' cy='82' rx='12' ry='5'/%3E%3C/g%3E%3C/svg%3E") 0 100% / calc(600px * var(--mk, 1)) 100% repeat-x; }
+.muneco-body.is-flip .muneco-note { scale: -1 1; }
+/* Matitas delante de los pies: los muñecos quedan parados en el pasto, no encima del borde. */
+.munecos-ground::after { content: ''; position: absolute; z-index: 22; left: 0; right: 0; top: calc(-3px * var(--mk, 1)); height: calc(6px * var(--mk, 1)); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 8'%3E%3Cpath d='M4 8 L6 2 L8 8Z M13 8 L14 3 L16 8Z M27 8 L29 1 L31 8Z M40 8 L41 3 L43 8Z M50 8 L52 2 L54 8Z' fill='%2387c065'/%3E%3C/svg%3E") 0 0 / calc(52px * var(--mk, 1)) 100% repeat-x; }
+.munecos-hole { position: absolute; z-index: 1; pointer-events: none; border-radius: 50%; background: radial-gradient(ellipse at 50% 40%, #2e2016 0 45%, #5a3d26 55% 68%, #8a6a4a 70% 100%); box-shadow: 0 -1px 0 #a6835c; }
+/* Estado vacío: el muñeco propio, quieto, con un detalle según el caso. */
+.empty-muneco { position: relative; display: block; width: 6.5rem; height: 5.75rem; margin: 0 auto .75rem; }
+.empty-muneco:empty { display: none; }
+.empty-muneco svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.empty-muneco.is-table::before { content: ''; position: absolute; z-index: 1; left: 50%; bottom: .9rem; width: 10rem; height: .6rem; translate: -50% 0; border-radius: .3rem .3rem .15rem .15rem; background: #c99b6b; box-shadow: 0 2px 0 #a8794b, 0 6px 10px -6px rgb(90 61 38 / .5); }
+.empty-muneco.is-table::after { content: ''; position: absolute; z-index: 2; right: -2.2rem; bottom: 1.35rem; width: 2.1rem; height: .5rem; border-radius: 50%; background: #fff; box-shadow: inset 0 -2px 0 #e6ded2, 0 1px 0 #a8794b; }
+.empty-muneco.is-clear::before, .empty-muneco.is-clear::after { content: '✦'; position: absolute; color: #e9b949; font-size: 1rem; line-height: 1; }
+.empty-muneco.is-clear::before { left: -.6rem; top: .6rem; }
+.empty-muneco.is-clear::after { right: -.4rem; top: 0; font-size: .7rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .empty-muneco svg { animation: empty-bob 3.4s ease-in-out infinite; transform-origin: 50% 100%; }
+  .empty-muneco.is-clear svg { animation-name: empty-hop; animation-duration: 2.6s; }
+  .empty-muneco.is-clear::before, .empty-muneco.is-clear::after { animation: empty-twinkle 2.6s ease-in-out infinite; }
+  .empty-muneco.is-clear::after { animation-delay: -1.3s; }
+}
+@keyframes empty-bob { 50% { transform: scale(1.03, .97); } }
+@keyframes empty-hop { 0%, 60%, 100% { transform: none; } 70% { transform: scale(1.06, .92); } 80% { transform: translateY(-14%); } 90% { transform: scale(.98, 1.03); } }
+@keyframes empty-twinkle { 0%, 100% { opacity: .25; scale: .7; } 50% { opacity: 1; scale: 1; } }

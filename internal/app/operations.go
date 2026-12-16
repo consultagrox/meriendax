@@ -236,6 +236,7 @@ func (s *Server) receiveDelivery(w http.ResponseWriter, r *http.Request) error {
 	}
 	if completed {
 		s.notifyDeliveryComplete(id, u.ID)
+		sessionFrom(r).SetMoment(Moment{Kind: "delivered"})
 	}
 	// Vuelve al control conservando la búsqueda y la página.
 	base := "/recepciones/" + strconv.FormatInt(id, 10) + "/entrega"
