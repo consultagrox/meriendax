@@ -30,7 +30,7 @@ func TestEditableDefaultsApplyToGeneratedAndLegacyCharacters(t *testing.T) {
 		t.Fatal("cambió la apariencia original al incorporar el catálogo", initial)
 	}
 	var count int
-	a.S.DB.Get(&count, "SELECT COUNT(*) FROM character_items WHERE builtin_key<>''")
+	a.S.DB.Get(&count, "SELECT COUNT(*) FROM character_items WHERE builtin_key<>'' AND kind<>'skin'")
 	if count != 15 {
 		t.Fatalf("faltan estilos predeterminados: %d", count)
 	}
@@ -86,14 +86,14 @@ func TestDefaultCatalogMigrationAndImport(t *testing.T) {
 	admin := a.login("Admin", true)
 	admin.post("/cuenta/personaje", appearanceForm())
 	data := exportBytes(t, admin)
-	old := withCopy(t, data, "DELETE FROM character_items WHERE builtin_key<>''", "DROP INDEX character_builtin", "ALTER TABLE character_items DROP COLUMN builtin_key", "ALTER TABLE user_appearance DROP COLUMN eye_item_id", "DROP TABLE eye_styles", "PRAGMA user_version=12")
+	old := withCopy(t, data, "DELETE FROM character_items WHERE builtin_key<>''", "DROP INDEX character_builtin", "ALTER TABLE character_items DROP COLUMN builtin_key", "ALTER TABLE user_appearance DROP COLUMN eye_item_id", "DROP TABLE eye_styles", "ALTER TABLE user_appearance DROP COLUMN skin_item_id", "DELETE FROM character_items WHERE kind='skin'", "PRAGMA user_version=12")
 	for _, copy := range [][]byte{data, old} {
 		dst := newTestApp(t)
 		if res := importFile(dst.login("Otro", true), "claveSegura1", copy); res.Location != "/ingresar" {
 			t.Fatal("no se migró/importó el catálogo", res.Body)
 		}
 		var count int
-		if err := dst.S.DB.Get(&count, "SELECT COUNT(*) FROM character_items WHERE builtin_key<>''"); err != nil || count != 15 {
+		if err := dst.S.DB.Get(&count, "SELECT COUNT(*) FROM character_items WHERE builtin_key<>'' AND kind<>'skin'"); err != nil || count != 15 {
 			t.Fatalf("predeterminados duplicados o perdidos: %d %v", count, err)
 		}
 		var color, hair string

@@ -3,13 +3,13 @@
 <details class="catalog-item style-new"><summary><span class="style-thumb style-plus" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg></span><span class="style-name">{{.new}}</span></summary>{{template "character-item" (dict "v" $v "kind" $kind "shapes" $shapes "item" nil)}}</details>
 </div>{{end}}
 
-{{define "character-item"}}{{$v := .v}}{{$item := .item}}{{$id := "new"}}{{$shape := "custom"}}{{if $item}}{{$id = $item.ID}}{{$shape = $item.Shape}}{{end}}<form method="post" action="/ajustes/configuracion/elementos" class="catalog-form" data-muneco-editor data-kind="{{.kind}}">{{template "csrf" $v}}{{if $item}}<input type="hidden" name="id" value="{{$item.ID}}">{{end}}<input type="hidden" name="kind" value="{{.kind}}">
+{{define "character-item"}}{{$v := .v}}{{$item := .item}}{{$id := "new"}}{{$shape := "custom"}}{{if eq .kind "skin"}}{{$shape = "#f6d2b3"}}{{end}}{{if $item}}{{$id = $item.ID}}{{$shape = $item.Shape}}{{end}}<form method="post" action="/ajustes/configuracion/elementos" class="catalog-form" data-muneco-editor data-kind="{{.kind}}">{{template "csrf" $v}}{{if $item}}<input type="hidden" name="id" value="{{$item.ID}}">{{end}}<input type="hidden" name="kind" value="{{.kind}}">
 <div class="style-fields">
 <label>Nombre<input name="name" maxlength="60" value="{{if $item}}{{$item.Name}}{{end}}" required></label>
-<label>Forma<select name="shape"><option value="custom" {{if eq $shape "custom"}}selected{{end}}>Dibujo propio</option>{{range .shapes}}{{if or (ne . "ninguno") (eq . $shape)}}<option value="{{.}}" {{if eq . $shape}}selected{{end}}>{{shapeName .}}</option>{{end}}{{end}}</select></label>
+{{if eq .kind "skin"}}<label>Color *<input type="color" name="shape" value="{{$shape}}" required></label>{{else}}<label>Forma<select name="shape"><option value="custom" {{if eq $shape "custom"}}selected{{end}}>Dibujo propio</option>{{range .shapes}}{{if or (ne . "ninguno") (eq . $shape)}}<option value="{{.}}" {{if eq . $shape}}selected{{end}}>{{shapeName .}}</option>{{end}}{{end}}</select></label>{{end}}
 <div class="style-field"><label for="obtainable-{{.kind}}-{{$id}}">Obtenible</label><select id="obtainable-{{.kind}}-{{$id}}" name="obtainable" required><option value="1" {{if or (not $item) $item.Obtainable}}selected{{end}}>Sí</option><option value="0" {{if and $item (not $item.Obtainable)}}selected{{end}}>No</option></select></div>
 <label>Pedidos para desbloquear<input type="number" name="required_orders" min="0" max="1000000" step="1" value="{{if $item}}{{$item.RequiredOrders}}{{else}}0{{end}}" required inputmode="numeric"></label>
 </div>
-{{template "shape-editor" (or (and $item $item.Design) "")}}
+{{if eq .kind "skin"}}<div class="skin-catalog-preview" data-muneco-preview role="img" aria-label="Vista previa del tono de piel"></div>{{else}}{{template "shape-editor" (or (and $item $item.Design) "")}}{{end}}
 <div class="toolbar style-actions"><button class="primary">{{if $item}}Guardar{{else}}Crear{{end}}</button>{{if $item}}<button type="reset" class="secondary">Descartar cambios</button><button class="danger" name="action" value="delete" formnovalidate data-confirm="¿Quitar este elemento de todos los usuarios y eliminarlo?">Eliminar</button>{{end}}</div>
 </form>{{end}}

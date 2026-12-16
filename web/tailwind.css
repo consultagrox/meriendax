@@ -1117,3 +1117,5 @@
 @keyframes empty-bob { 50% { transform: scale(1.03, .97); } }
 @keyframes empty-hop { 0%, 60%, 100% { transform: none; } 70% { transform: scale(1.06, .92); } 80% { transform: translateY(-14%); } 90% { transform: scale(.98, 1.03); } }
 @keyframes empty-twinkle { 0%, 100% { opacity: .25; scale: .7; } 50% { opacity: 1; scale: 1; } }
+
+.catalog-form[data-kind="skin"] input[type="color"] { height: 2.75rem; padding: .25rem; cursor: pointer; }

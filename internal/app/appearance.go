@@ -9,6 +9,7 @@ import (
 
 // MunecoAppearance solo contiene elecciones visuales, nunca el tamaño del personaje.
 type MunecoAppearance struct {
+	SkinItemID      int64  `json:"skin_item_id" db:"skin_item_id"`
 	EyeItemID       int64  `json:"eye_item_id" db:"eye_item_id"`
 	EyeDesign       string `json:"eye_design" db:"eye_design"`
 	SkinColor       string `json:"skin_color" db:"skin_color"`
@@ -59,7 +60,8 @@ func (s *Server) saveAppearance(w http.ResponseWriter, r *http.Request) error {
 	}
 	// Los formularios abiertos antes de actualizar conservan las elecciones del rostro.
 	previous := defaultAppearance(CurrentUser(r).Name)
-	if err := s.DB.GetContext(r.Context(), &previous, `SELECT skin_color,eye_style,COALESCE(eye_item_id,0) eye_item_id FROM user_appearance WHERE user_id=?`, CurrentUser(r).ID); err != nil && err != sql.ErrNoRows {
+	previous.SkinItemID = -201
+	if err := s.DB.GetContext(r.Context(), &previous, `SELECT skin_color,COALESCE(skin_item_id,0) skin_item_id,eye_style,COALESCE(eye_item_id,0) eye_item_id FROM user_appearance WHERE user_id=?`, CurrentUser(r).ID); err != nil && err != sql.ErrNoRows {
 		return err
 	}
 	if !r.PostForm.Has("skin_color") {
@@ -68,10 +70,14 @@ func (s *Server) saveAppearance(w http.ResponseWriter, r *http.Request) error {
 	if !r.PostForm.Has("eye_style") {
 		a.EyeStyle = previous.EyeChoice()
 	}
-	if !appearanceColor.MatchString(a.ClothingColor) || !appearanceColor.MatchString(a.HairColor) || !appearanceColor.MatchString(a.AccessoryColor) || !appearanceColor.MatchString(a.SkinColor) {
+	if !appearanceColor.MatchString(a.ClothingColor) || !appearanceColor.MatchString(a.HairColor) || !appearanceColor.MatchString(a.AccessoryColor) {
 		return FailTo("/cuenta/contrasena", "Elegí un color válido para cada parte del personaje.")
 	}
 	var err error
+	a.SkinColor, a.SkinItemID, err = s.resolveSkinChoice(r, previous)
+	if err != nil {
+		return err
+	}
 	a.EyeStyle, a.EyeItemID, err = s.resolveEyeChoice(r, a.EyeStyle)
 	if err != nil {
 		return err
@@ -93,10 +99,10 @@ func (s *Server) saveAppearance(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	defer tx.Rollback()
-	_, err = tx.ExecContext(r.Context(), `INSERT INTO user_appearance(user_id,clothing_color,hair_color,accessory_color,hair_style,accessory,hair_item_id,accessory_item_id,skin_color,eye_style,eye_item_id)
-		VALUES(?,?,?,?,?,?,NULLIF(?,0),NULLIF(?,0),?,?,NULLIF(?,0)) ON CONFLICT(user_id) DO UPDATE SET clothing_color=excluded.clothing_color,hair_color=excluded.hair_color,
-		accessory_color=excluded.accessory_color,hair_style=excluded.hair_style,accessory=excluded.accessory,hair_item_id=excluded.hair_item_id,accessory_item_id=excluded.accessory_item_id,skin_color=excluded.skin_color,eye_style=excluded.eye_style,eye_item_id=excluded.eye_item_id`,
-		CurrentUser(r).ID, a.ClothingColor, a.HairColor, a.AccessoryColor, a.HairStyle, a.Accessory, a.HairItemID, a.AccessoryItemID, a.SkinColor, a.EyeStyle, a.EyeItemID)
+	_, err = tx.ExecContext(r.Context(), `INSERT INTO user_appearance(user_id,clothing_color,hair_color,accessory_color,hair_style,accessory,hair_item_id,accessory_item_id,skin_color,eye_style,eye_item_id,skin_item_id)
+		VALUES(?,?,?,?,?,?,NULLIF(?,0),NULLIF(?,0),?,?,NULLIF(?,0),NULLIF(?,0)) ON CONFLICT(user_id) DO UPDATE SET clothing_color=excluded.clothing_color,hair_color=excluded.hair_color,
+		accessory_color=excluded.accessory_color,hair_style=excluded.hair_style,accessory=excluded.accessory,hair_item_id=excluded.hair_item_id,accessory_item_id=excluded.accessory_item_id,skin_color=excluded.skin_color,eye_style=excluded.eye_style,eye_item_id=excluded.eye_item_id,skin_item_id=excluded.skin_item_id`,
+		CurrentUser(r).ID, a.ClothingColor, a.HairColor, a.AccessoryColor, a.HairStyle, a.Accessory, a.HairItemID, a.AccessoryItemID, a.SkinColor, a.EyeStyle, a.EyeItemID, a.SkinItemID)
 	if err != nil {
 		return err
 	}

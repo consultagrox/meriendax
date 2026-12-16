@@ -1408,7 +1408,8 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
       const option = form.querySelector('select[name="'+key+'"]')?.selectedOptions[0];
       if (option?.dataset.shape) fields[key]=option.dataset.shape;
     }
-    if (form.dataset.kind) fields[form.dataset.kind==='eye'?'eye_style':form.dataset.kind==='hair'?'hair_style':'accessory']=fields.shape;
+    if(form.dataset.kind==='skin')fields.skin_color=fields.shape;
+    if (form.dataset.kind && form.dataset.kind!=='skin') fields[form.dataset.kind==='eye'?'eye_style':form.dataset.kind==='hair'?'hair_style':'accessory']=fields.shape;
     const s = stageOf(Number(preview.dataset.items) || 0, thresholdsOf(preview.dataset.thresholds) || T), top = topOf(s) - 8;
     const viewBox = `${X - RX(s) - 40} ${top} ${2 * (RX(s) + 40)} ${208 - top}`;
     if(form.dataset.kind){
@@ -1421,6 +1422,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if(form.wardrobeLook) Object.assign(fields,form.wardrobeLook());
     preview.innerHTML = draw(lookOf(fields), s).replace('viewBox="0 0 300 200"', `viewBox="${viewBox}"`);
     fitPreview(preview.firstElementChild);
+    if(form.dataset.kind==='skin'){const thumb=form.closest('details')?.querySelector('[data-catalog-thumb]');if(thumb){const g=geo(0),[x,y,side]=window.CharacterShapes.focus('head',g,.85);thumb.innerHTML=draw(lookOf(fields),0).replace('viewBox="0 0 300 200"',`viewBox="${x} ${y} ${side} ${side}"`);}}
   }
   function fitPreview(svg) {
     if(!svg?.querySelector('.character-design'))return;

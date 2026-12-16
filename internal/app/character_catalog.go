@@ -77,7 +77,7 @@ func (s *Server) saveCharacterItem(w http.ResponseWriter, r *http.Request) error
 					if _, err := tx.ExecContext(r.Context(), "UPDATE user_appearance SET hair_style='rapado' WHERE hair_item_id IS NULL AND hair_style=?", item.BuiltinKey); err != nil {
 						return err
 					}
-				} else {
+				} else if item.Kind == "accessory" {
 					if _, err := tx.ExecContext(r.Context(), "DELETE FROM user_accessories WHERE item_id IS NULL AND shape=?", item.BuiltinKey); err != nil {
 						return err
 					}
@@ -92,6 +92,7 @@ func (s *Server) saveCharacterItem(w http.ResponseWriter, r *http.Request) error
 				"DELETE FROM user_accessories WHERE item_id=?",
 				"UPDATE user_appearance SET hair_item_id=NULL,hair_style='corto' WHERE hair_item_id=?",
 				"UPDATE user_appearance SET accessory_item_id=NULL,accessory='ninguno' WHERE accessory_item_id=?",
+				"UPDATE user_appearance SET skin_item_id=NULL,skin_color='#f6d2b3' WHERE skin_item_id=?",
 				"DELETE FROM character_items WHERE id=?",
 			} {
 				if _, err := tx.ExecContext(r.Context(), query, id); err != nil {
@@ -121,14 +122,17 @@ func (s *Server) saveCharacterItem(w http.ResponseWriter, r *http.Request) error
 	}
 	n, err := strconv.ParseInt(r.PostForm.Get("required_orders"), 10, 64)
 	design := ""
-	if shape == "custom" {
+	if kind == "skin" {
+		shape = strings.ToLower(shape)
+	}
+	if shape == "custom" && kind != "skin" {
 		var designErr error
 		design, designErr = validateCharacterDesign(r.PostForm.Get("design"))
 		if designErr != nil {
 			return FailTo(configurationPath, designErr.Error())
 		}
 	}
-	if (kind != "hair" && kind != "accessory") || name == "" || utf8.RuneCountInString(name) > 60 || (shape != "custom" && !slices.Contains(shapes, shape)) || !digitsOnly.MatchString(r.PostForm.Get("required_orders")) || err != nil || n < 0 || n > 1000000 {
+	if (kind != "hair" && kind != "accessory" && kind != "skin") || name == "" || utf8.RuneCountInString(name) > 60 || ((kind == "skin" && !appearanceColor.MatchString(shape)) || (kind != "skin" && shape != "custom" && !slices.Contains(shapes, shape))) || !digitsOnly.MatchString(r.PostForm.Get("required_orders")) || err != nil || n < 0 || n > 1000000 {
 		return FailTo(configurationPath, "Completá el nombre, una forma válida y una meta entre 0 y 1.000.000 pedidos.")
 	}
 	if id != 0 {

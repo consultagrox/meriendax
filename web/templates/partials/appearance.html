@@ -1,11 +1,13 @@
 {{define "appearance"}}{{$v := .}}{{with .Data.Muneco}}<section class="card appearance-card"{{template "panel" "personaje"}} hidden><h2>Mi personaje</h2>
 <form method="post" action="/cuenta/personaje" class="appearance-editor" data-muneco-editor data-wardrobe data-eyes="{{json $v.Data.EyeStyles}}" data-catalog="{{json $v.Data.CharacterItems}}" data-equipped="{{json .Accessories}}">{{template "csrf" $v}}
+<input type="hidden" name="skin_item" value="{{.SkinChoice}}"><input type="hidden" name="skin_color" value="{{.SkinColor}}">
 <input type="hidden" name="hair_style" value="{{if .HairItemID}}item:{{.HairItemID}}{{else}}{{.HairStyle}}{{end}}"><input type="hidden" name="accessory" value="ninguno"><input type="hidden" name="accessory_color" value="{{.AccessoryColor}}"><input type="hidden" name="accessories" value="{{json .AccessoryChoices}}">
 <div class="appearance-stage"><div data-muneco-preview data-items="{{.Items}}" data-thresholds="{{json $v.Data.MunecoThresholds}}" role="img" aria-label="Vista previa de tu personaje"></div>
-<div class="appearance-colors"><label class="color-chip"><input type="color" name="clothing_color" value="{{.ClothingColor}}" required><span>Ropa</span></label><label class="color-chip"><input type="color" name="hair_color" value="{{.HairColor}}" required><span>Cabello</span></label><label class="color-chip"><input type="color" name="skin_color" value="{{.SkinColor}}" required><span>Piel</span></label></div></div>
+<div class="appearance-colors"><label class="color-chip"><input type="color" name="clothing_color" value="{{.ClothingColor}}" required><span>Ropa</span></label><label class="color-chip"><input type="color" name="hair_color" value="{{.HairColor}}" required><span>Cabello</span></label></div></div>
 <div class="appearance-choices"><div><label for="muneco-eye-style">Estilo de ojos *</label><select id="muneco-eye-style" name="eye_style" required>
 {{$choice := .EyeChoice}}{{range $v.Data.EyeStyles}}{{$value := printf "eye:%d" .ID}}<option value="{{$value}}"{{if eq $choice $value}} selected{{end}}>{{.Name}}</option>{{end}}
 </select></div>
+<fieldset><legend>Tono de piel</legend><div class="wardrobe-list" data-skin-list></div></fieldset>
 <fieldset><legend>Peinado</legend><div class="wardrobe-list" data-hair-list></div></fieldset>
 <fieldset><legend>Accesorios</legend><div class="wardrobe-list" data-accessory-list></div></fieldset></div>
 <div class="toolbar appearance-actions"><button class="primary" data-save-character>Guardar personaje</button><button type="reset" class="secondary" data-discard>Descartar cambios</button></div>

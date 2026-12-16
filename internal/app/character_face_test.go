@@ -9,6 +9,7 @@ import (
 func TestCharacterFacePersistenceAndValidation(t *testing.T) {
 	a := newTestApp(t)
 	c := a.login("Ana", false)
+	addTestSkin(a, "#8d5524")
 	other := a.login("Beto", false)
 	for _, style := range []string{"clasicos", "almendrados", "rimel", "ojeras", "dormidos"} {
 		form := appearanceForm()
@@ -51,6 +52,7 @@ func TestCharacterFacePersistenceAndValidation(t *testing.T) {
 func TestFaceMigrationAndExport(t *testing.T) {
 	a := newTestApp(t)
 	admin := a.login("Admin", true)
+	addTestSkin(a, "#c68642")
 	form := appearanceForm()
 	form.Set("skin_color", "#c68642")
 	form.Set("eye_style", "rimel")
@@ -59,7 +61,7 @@ func TestFaceMigrationAndExport(t *testing.T) {
 	for _, old := range []bool{false, true} {
 		copy := data
 		if old {
-			copy = withCopy(t, data, "ALTER TABLE user_appearance DROP COLUMN skin_color", "ALTER TABLE user_appearance DROP COLUMN eye_style", "DELETE FROM character_items WHERE builtin_key<>''", "DROP INDEX character_builtin", "ALTER TABLE character_items DROP COLUMN builtin_key", "ALTER TABLE user_appearance DROP COLUMN eye_item_id", "DROP TABLE eye_styles", "PRAGMA user_version=11")
+			copy = withCopy(t, data, "ALTER TABLE user_appearance DROP COLUMN skin_color", "ALTER TABLE user_appearance DROP COLUMN eye_style", "DELETE FROM character_items WHERE builtin_key<>''", "DROP INDEX character_builtin", "ALTER TABLE character_items DROP COLUMN builtin_key", "ALTER TABLE user_appearance DROP COLUMN eye_item_id", "DROP TABLE eye_styles", "ALTER TABLE user_appearance DROP COLUMN skin_item_id", "DELETE FROM character_items WHERE kind='skin'", "PRAGMA user_version=11")
 		}
 		dst := newTestApp(t)
 		if res := importFile(dst.login("Otro", true), "claveSegura1", copy); res.Location != "/ingresar" {
