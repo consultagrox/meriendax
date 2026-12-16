@@ -28,8 +28,8 @@ type designTransform struct {
 	MirrorY  bool    `json:"mirror_y"`
 }
 
-// designAnchors son los lugares del muñeco donde se pega un dibujo: cabeza, pecho, cintura (crece con la panza) y pies (se repite en cada pie).
-var designAnchors = []string{"head", "torso", "waist", "feet"}
+// designAnchors son los lugares del muñeco donde se pega un dibujo: cabeza, boca, pecho, cintura (crece con la panza) y pies (se repite en cada pie).
+var designAnchors = []string{"head", "eyes", "mouth", "torso", "waist", "feet"}
 
 type characterDesign struct {
 	Anchor string `json:"anchor"`

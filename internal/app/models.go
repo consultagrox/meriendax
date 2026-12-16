@@ -22,6 +22,7 @@ func CurrentUser(r *http.Request) *User {
 
 // Round es una recepción de pedidos.
 type Round struct {
+	CollectorUsername     string  `db:"collector_username" json:"-"`
 	CollectorPaymentAlias string  `db:"collector_payment_alias"`
 	ID                    int64   `db:"id"`
 	CollectorID           int64   `db:"collector_id"`

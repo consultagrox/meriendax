@@ -22,7 +22,7 @@ func testDesign(anchor string) string {
 
 func TestCharacterDesignValidation(t *testing.T) {
 	raw := testDesign("torso")
-	for _, anchor := range []string{"head", "torso", "waist", "feet"} {
+	for _, anchor := range []string{"head", "mouth", "torso", "waist", "feet"} {
 		if _, err := validateCharacterDesign(testDesign(anchor)); err != nil {
 			t.Fatalf("%s: %v", anchor, err)
 		}
@@ -137,7 +137,7 @@ func TestMigrateLegacyAccessory(t *testing.T) {
 	admin.get("/cuenta/contrasena")
 	admin.post("/cuenta/personaje", appearanceForm())
 	data := exportBytes(t, admin)
-	old := withCopy(t, data, "DROP TABLE user_accessories", "ALTER TABLE character_items DROP COLUMN design", "ALTER TABLE users DROP COLUMN nickname", "ALTER TABLE users DROP COLUMN payment_alias", "ALTER TABLE character_items DROP COLUMN obtainable", "PRAGMA user_version=8")
+	old := withCopy(t, data, "DROP TABLE user_accessories", "ALTER TABLE character_items DROP COLUMN design", "ALTER TABLE users DROP COLUMN nickname", "ALTER TABLE users DROP COLUMN payment_alias", "ALTER TABLE character_items DROP COLUMN obtainable", "ALTER TABLE user_appearance DROP COLUMN skin_color", "ALTER TABLE user_appearance DROP COLUMN eye_style", "DELETE FROM character_items WHERE builtin_key<>''", "DROP INDEX character_builtin", "ALTER TABLE character_items DROP COLUMN builtin_key", "ALTER TABLE user_appearance DROP COLUMN eye_item_id", "DROP TABLE eye_styles", "PRAGMA user_version=8")
 	dst := newTestApp(t)
 	other := dst.login("Other", true)
 	response := importFile(other, "claveSegura1", old)

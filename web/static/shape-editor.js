@@ -13,6 +13,7 @@ document.addEventListener('alpine:init', () => {
     // Estado que no necesita reactividad: el arrastre en curso y el agrupado de pasos para deshacer.
     let form, select, drag = null, saved = '', timer = 0;
     const gfx = window.CharacterShapes, renderer = window.MeriendaxCharacters;
+    const kindAnchor=(kind,drawing,anchor)=>kind==='eye'?'eyes':drawing?anchor:'head';
     return {
       names,
       design: gfx.empty(),
@@ -73,6 +74,7 @@ document.addEventListener('alpine:init', () => {
       },
       load(raw) {
         const d = gfx.parse(raw) || gfx.empty();
+        if(form.dataset.kind==='eye')d.anchor='eyes';
         clearTimeout(timer); timer = 0;
         saved = JSON.stringify(d);
         this.design = d;
@@ -141,6 +143,7 @@ document.addEventListener('alpine:init', () => {
         const kind = form.dataset.kind, custom = this.drawing, design = custom ? this.json : '';
         return renderer.lookOf({
           clothing_color: '#7b9a9b', hair_color: '#563726', accessory: 'ninguno',
+          eye_style:kind==='eye'?this.shape:'clasicos',eye_design:kind==='eye'?design:'',
           hair_style: kind === 'hair' ? this.shape : 'corto', hair_design: kind === 'hair' ? design : '',
           accessories: kind === 'accessory' ? [{ shape: this.shape, color: '#c31c3c', design }] : [],
         });
@@ -150,7 +153,7 @@ document.addEventListener('alpine:init', () => {
         const svg = renderer.draw(this.look(), 2), g = renderer.geo(2);
         const view = (x, y, w, h) => svg.replace('viewBox="0 0 300 200"', `viewBox="${x} ${y} ${w} ${h}"`);
         // Lienzo: de cerca, sobre el lugar del muñeco donde va el dibujo.
-        const anchor = this.drawing ? this.design.anchor : 'head';
+        const anchor = kindAnchor(form.dataset.kind,this.drawing,this.design.anchor);
         const [x, y, side] = gfx.focus(anchor, g, 1.25);
         const canvas = this.$refs.canvas;
         canvas.innerHTML = view(x, y, side, side);

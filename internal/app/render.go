@@ -84,7 +84,7 @@ func (s *Server) RenderStatus(w http.ResponseWriter, r *http.Request, status int
 	}
 	v := s.view(r, title, screen, data)
 	if v.User != nil && v.User.Ready() {
-		if err := s.DB.GetContext(r.Context(), &v.BattlePassActive, "SELECT EXISTS(SELECT 1 FROM character_items WHERE obtainable=1)"); err != nil {
+		if err := s.DB.GetContext(r.Context(), &v.BattlePassActive, "SELECT EXISTS(SELECT 1 FROM character_items WHERE obtainable=1 AND (builtin_key='' OR required_orders>0))"); err != nil {
 			return err
 		}
 	}

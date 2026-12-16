@@ -45,7 +45,9 @@ func (s *Server) loadBattlePass(r *http.Request) (battlePassData, error) {
 	if err != nil {
 		return data, err
 	}
-	data.Rewards = slices.DeleteFunc(data.Rewards, func(item characterItem) bool { return !item.Obtainable })
+	data.Rewards = slices.DeleteFunc(data.Rewards, func(item characterItem) bool {
+		return !item.Obtainable || (item.BuiltinKey != "" && item.RequiredOrders == 0)
+	})
 	slices.SortStableFunc(data.Rewards, func(a, b characterItem) int {
 		if n := cmp.Compare(a.RequiredOrders, b.RequiredOrders); n != 0 {
 			return n

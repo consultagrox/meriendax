@@ -2,7 +2,6 @@ package app
 
 import (
 	"net/http"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -47,6 +46,9 @@ func (s *Server) parseAccessories(r *http.Request, legacy MunecoAppearance) ([]E
 	byValue := map[string]characterItem{}
 	for _, i := range catalog {
 		byValue[i.Value()] = i
+		if i.BuiltinKey != "" {
+			byValue[i.BuiltinKey] = i
+		}
 	}
 	result := make([]EquippedAccessory, 0, len(choices))
 	for _, choice := range choices {
@@ -57,7 +59,7 @@ func (s *Server) parseAccessories(r *http.Request, legacy MunecoAppearance) ([]E
 		if i, ok := byValue[choice.Value]; ok && i.Kind == "accessory" && i.Available {
 			a.ItemID = i.ID
 			a.Shape = "ninguno"
-		} else if !slices.Contains([]string{"anteojos", "gorro", "moño", "vincha"}, choice.Value) {
+		} else {
 			return nil, FailTo("/cuenta/contrasena", "Solo podés guardar accesorios desbloqueados.")
 		}
 		result = append(result, a)

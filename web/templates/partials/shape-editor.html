@@ -2,6 +2,8 @@
 <input type="hidden" name="design" value="{{.}}" x-ref="design" :value="json">
 <div class="design-anchor" x-show="drawing"><span class="design-label">Va en</span><div class="design-choice" role="radiogroup" aria-label="Va en">
 <label><input type="radio" name="design_anchor" value="head" x-model="design.anchor"><span>Cabeza</span></label>
+<label><input type="radio" name="design_anchor" value="eyes" x-model="design.anchor"><span>Ojos</span></label>
+<label><input type="radio" name="design_anchor" value="mouth" x-model="design.anchor"><span>Boca</span></label>
 <label><input type="radio" name="design_anchor" value="torso" x-model="design.anchor"><span>Pecho</span></label>
 <label><input type="radio" name="design_anchor" value="waist" x-model="design.anchor"><span>Cintura</span></label>
 <label><input type="radio" name="design_anchor" value="feet" x-model="design.anchor"><span>Pies</span></label>

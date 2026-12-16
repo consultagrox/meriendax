@@ -27,7 +27,7 @@ func (s *Server) routesRounds(mux *http.ServeMux) {
 // activeRound devuelve la recepción abierta (con su organizador) o nil.
 func (s *Server) activeRound(r *http.Request) (*Round, error) {
 	var round Round
-	err := s.DB.GetContext(r.Context(), &round, "SELECT r.*,COALESCE(NULLIF(u.nickname,''),u.name) collector_name,u.payment_alias collector_payment_alias FROM rounds r JOIN users u ON u.id=r.collector_id WHERE r.status='open'")
+	err := s.DB.GetContext(r.Context(), &round, "SELECT r.*,COALESCE(NULLIF(u.nickname,''),'Sin apodo') collector_name,u.name collector_username,u.payment_alias collector_payment_alias FROM rounds r JOIN users u ON u.id=r.collector_id WHERE r.status='open'")
 	if db.IsNoRows(err) {
 		return nil, nil
 	}
@@ -163,14 +163,14 @@ func (s *Server) historyPage(w http.ResponseWriter, r *http.Request) error {
 	if _, ok := RoundStatusLabels[data.Status]; ok {
 		data.Search.Hidden["status"] = data.Status
 	}
-	q := "SELECT r.*,COALESCE(NULLIF(u.nickname,''),u.name) collector_name,u.payment_alias collector_payment_alias," +
+	q := "SELECT r.*,COALESCE(NULLIF(u.nickname,''),'Sin apodo') collector_name,u.name collector_username,u.payment_alias collector_payment_alias," +
 		"(SELECT COUNT(*) FROM orders o WHERE o.round_id=r.id AND o.status='active') order_count," +
 		"(SELECT COALESCE(SUM(i.quantity*i.unit_price),0) FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.round_id=r.id AND o.status='active') order_total" +
 		" FROM rounds r JOIN users u ON u.id=r.collector_id WHERE 1=1"
 	var args []any
 	if data.Q != "" {
-		q += " AND (search_contains(r.venue_name,?)=1 OR search_contains(COALESCE(NULLIF(u.nickname,''),u.name),?)=1)"
-		args = append(args, data.Q, data.Q)
+		q += " AND (search_contains(r.venue_name,?)=1 OR search_contains(COALESCE(NULLIF(u.nickname,''),'Sin apodo'),?)=1 OR search_contains(u.name,?)=1)"
+		args = append(args, data.Q, data.Q, data.Q)
 	}
 	if _, ok := RoundStatusLabels[data.Status]; ok {
 		q += " AND r.status=?"
@@ -187,6 +187,7 @@ func (s *Server) historyPage(w http.ResponseWriter, r *http.Request) error {
 
 // teamOrderRow es un pedido individual de la recepción con su total.
 type teamOrderRow struct {
+	Username string `db:"username" json:"-"`
 	Order
 	Name           string `db:"name"`
 	Total          int64  `db:"total"`
@@ -241,12 +242,12 @@ func (s *Server) orderPage(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	d := &orderPageData{OrderContext: ctx, Search: NewSearch(r, "Buscar persona")}
-	q := `SELECT o.*,COALESCE(NULLIF(u.nickname,''),u.name,NULLIF(o.guest_name,''),'Sin nombre') name,COALESCE(SUM(i.quantity*i.unit_price),0) total
+	q := `SELECT o.*,COALESCE(u.name,'') username,COALESCE(NULLIF(u.nickname,''),CASE WHEN u.id IS NOT NULL THEN 'Sin apodo' END,NULLIF(o.guest_name,''),'Sin nombre') name,COALESCE(SUM(i.quantity*i.unit_price),0) total
 		FROM orders o LEFT JOIN users u ON u.id=o.user_id LEFT JOIN order_items i ON i.order_id=o.id WHERE o.round_id=? GROUP BY o.id,u.name,u.nickname`
 	args := []any{ctx.Round.ID}
 	if d.Search.Q != "" {
-		q += " HAVING search_contains(COALESCE(NULLIF(u.nickname,''),u.name,o.guest_name),?)=1"
-		args = append(args, d.Search.Q)
+		q += " HAVING (search_contains(COALESCE(NULLIF(u.nickname,''),u.name,o.guest_name),?)=1 OR search_contains(u.name,?)=1)"
+		args = append(args, d.Search.Q, d.Search.Q)
 	}
 	if d.Pager, err = s.Paginate(r, &d.Orders, q+" ORDER BY o.id", args, 15, "p"); err != nil {
 		return err
@@ -299,7 +300,7 @@ func (s *Server) editPage(w http.ResponseWriter, r *http.Request) error {
 	}
 	ctx.EditID = editID
 	d := &editPageData{OrderContext: ctx}
-	err = s.DB.GetContext(r.Context(), &d.EditName, "SELECT COALESCE(NULLIF(nickname,''),name) FROM users WHERE id=? AND approval_status='approved'", editID)
+	err = s.DB.GetContext(r.Context(), &d.EditName, "SELECT COALESCE(NULLIF(nickname,''),'Sin apodo') FROM users WHERE id=? AND approval_status='approved'", editID)
 	if db.IsNoRows(err) {
 		return notFound("Usuario inexistente.")
 	}
@@ -344,9 +345,10 @@ func (s *Server) editPage(w http.ResponseWriter, r *http.Request) error {
 // ---------- Pedido para otra persona ----------
 
 type addPersonRow struct {
-	ID      int64  `db:"id"`
-	Name    string `db:"name"`
-	OrderID *int64 `db:"order_id"`
+	Username string `db:"username" json:"-"`
+	ID       int64  `db:"id"`
+	Name     string `db:"name"`
+	OrderID  *int64 `db:"order_id"`
 }
 
 func (s *Server) addPersonPage(w http.ResponseWriter, r *http.Request) error {
@@ -366,11 +368,11 @@ func (s *Server) addPersonPage(w http.ResponseWriter, r *http.Request) error {
 		People []addPersonRow
 		Pager  Pager
 	}{OrderContext: ctx, Search: NewSearch(r, "Buscar persona")}
-	q := "SELECT u.id,COALESCE(NULLIF(u.nickname,''),u.name) name,o.id order_id FROM users u LEFT JOIN orders o ON o.user_id=u.id AND o.round_id=? AND o.status='active' WHERE u.approval_status='approved'"
+	q := "SELECT u.id,u.name username,COALESCE(NULLIF(u.nickname,''),'Sin apodo') name,o.id order_id FROM users u LEFT JOIN orders o ON o.user_id=u.id AND o.round_id=? AND o.status='active' WHERE u.approval_status='approved'"
 	args := []any{ctx.Round.ID}
 	if d.Search.Q != "" {
-		q += " AND search_contains(COALESCE(NULLIF(u.nickname,''),u.name),?)=1"
-		args = append(args, d.Search.Q)
+		q += " AND (search_contains(COALESCE(NULLIF(u.nickname,''),'Sin apodo'),?)=1 OR search_contains(u.name,?)=1)"
+		args = append(args, d.Search.Q, d.Search.Q)
 	}
 	if d.Pager, err = s.Paginate(r, &d.People, q+" ORDER BY name,u.id", args, 15, "p"); err != nil {
 		return err

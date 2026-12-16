@@ -115,11 +115,15 @@ func (s *Server) passwordPage(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	eyes, err := s.eyeStyles(r)
+	if err != nil {
+		return err
+	}
 	title := "Mi cuenta"
 	if u.MustChange {
 		title = "Cambiar contraseña"
 	}
-	return s.Render(w, r, "password", title, "password", map[string]any{"Passkeys": passkeys, "Muneco": people[0], "MunecoThresholds": thresholds, "CharacterItems": catalog})
+	return s.Render(w, r, "password", title, "password", map[string]any{"Passkeys": passkeys, "Muneco": people[0], "MunecoThresholds": thresholds, "CharacterItems": catalog, "EyeStyles": eyes})
 }
 
 func (s *Server) changeUsername(w http.ResponseWriter, r *http.Request) error {

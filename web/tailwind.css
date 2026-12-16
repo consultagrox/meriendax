@@ -1071,3 +1071,5 @@
 .design-anchor .design-choice { min-width: min(100%, 24rem); }
 .designer-tools .designer-upload { grid-column: 1 / -1; display: inline-flex; gap: .5rem; justify-content: center; }
 .designer-tools .designer-upload span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+
+.eye-style-form .design-anchor { display: none; }

@@ -10,7 +10,8 @@
     } catch { return null; }
   };
   const stageOf = (n, thresholds = T) => { let s = 0; while (s < thresholds.length && n >= thresholds[s]) s++; return s; };
-  const SK = '#F6D2B3', SKD = '#E2B08C', X = 150, FL = 183;
+  const X = 150, FL = 183;
+  const skinShadow = color => '#'+[0,1,2].map((_,i)=>Math.max(0,parseInt(color.slice(1+i*2,3+i*2),16)-[20,34,39][i]).toString(16).padStart(2,'0')).join('');
   const RX = s => 10 + s * 13.5, RY = s => 15 + s * 7.6;
   const COLORS = ['#E8735A', '#4F8FD9', '#5BB58A', '#9B7BE0', '#F0A030', '#D4537E', '#2BB3C0', '#8D6E63', '#A8B83A', '#6C7A9C'];
   const KEY_Z = 'munecos-zoom';
@@ -30,6 +31,9 @@
   const lookOf = p => {
     const color = (value, fallback) => /^#[0-9a-f]{6}$/i.test(value || '') ? value.toLowerCase() : fallback;
     return {
+      skin_color: color(p.skin_color, '#f6d2b3'),
+      eye_design:p.eye_design||'',
+      eye_style: ['clasicos','almendrados','rimel','ojeras','dormidos','custom'].includes(p.eye_style) ? p.eye_style : 'clasicos',
       clothing_color: color(p.clothing_color, COLORS[hash(p.name || '') % COLORS.length].toLowerCase()),
       hair_color: color(p.hair_color, '#5a3b2a'), accessory_color: color(p.accessory_color, '#222222'),
       hair_style: ['corto', 'largo', 'rizado', 'cresta', 'rapado', 'cola', 'trenzas', 'afro', 'custom'].includes(p.hair_style) ? p.hair_style : 'corto',
@@ -39,9 +43,21 @@
     };
   };
 
+  function eyes(style,g,skin,design) {
+    if(style==='custom')return `<g data-eye-style="custom"><g class="custom-eyes">${window.CharacterShapes.draw(design,'#222222',g)}</g><g class="lids" data-radius="5.1"></g></g>`;
+    const {ey}=g, narrow=style==='almendrados'||style==='dormidos', ry=style==='dormidos'?1.7:narrow?2.6:4.6;
+    const whites=[-4.5,4.5].map(x=>`<ellipse cx="${X+x}" cy="${ey}" rx="4.6" ry="${ry}" fill="#fff" stroke="#222" stroke-width=".7"/>`).join('');
+    const pupils=[-4.5,4.5].map(x=>`<ellipse class="pup" cx="${X+x}" cy="${ey}" rx="${narrow?1.6:2.1}" ry="${narrow?ry*.67:2.1}" fill="#222"/>`).join('');
+    const circles=style==='ojeras'?[-4.5,4.5].map(x=>`<path d="M${X+x-4} ${ey+4.4} Q${X+x} ${ey+8.5} ${X+x+4} ${ey+4.4}" stroke="#665173" stroke-width="2.1" opacity=".65" fill="none" stroke-linecap="round"/>`).join(''):'';
+    const lashes=style==='rimel'?[-4.5,4.5].map(x=>`<g fill="none" stroke="#222" stroke-width="1.3" stroke-linecap="round"><path d="M${X+x-4.6} ${ey-1} Q${X+x} ${ey-8} ${X+x+4.6} ${ey-1}"/>${[-1,0,1].map(k=>`<path d="M${X+x+k*2.8} ${ey-4+Math.abs(k)} l${k*2} -4.5"/>`).join('')}</g>`).join(''):'';
+    const lids=`<g class="lids" data-radius="${ry+.5}">${[-4.5,4.5].map(x=>`<ellipse cx="${X+x}" cy="${ey}" rx="5.1" ry="${ry+.5}" fill="${skin}"/>`).join('')}</g>`;
+    return `<g data-eye-style="${style}">${circles}${whites}${pupils}${lids}${lashes}</g>`;
+  }
+
   function draw(look, s) {
-    const c = look.clothing_color, hc = look.hair_color, ac = look.accessory_color;
+    const c = look.clothing_color, hc = look.hair_color, ac = look.accessory_color, SK=look.skin_color||'#f6d2b3', SKD=skinShadow(SK);
     const g = geo(s), { rx, ry, cy, hr, hy, ey, my, fx, fy, bx } = g;
+    let mouthFront='',mouthBack='';
     let h = '', h2 = '', backHair = '', torsoFront='',torsoBack='', feetL=['',''], feetR=['',''];
     if (look.hair_style === 'largo') backHair = `<path d="M${X - hr * 1.1} ${hy} Q${X - hr * 1.2} ${hy - hr * 1.5} ${X} ${hy - hr * 1.15} Q${X + hr * 1.2} ${hy - hr * 1.5} ${X + hr * 1.1} ${hy} L${X + hr * 1.35} ${hy + hr * 1.5} Q${X} ${hy + hr * 1.1} ${X - hr * 1.35} ${hy + hr * 1.5}Z" fill="${hc}"/>`;
     if (['corto','largo','cola','trenzas'].includes(look.hair_style)) h = `<path d="M${X - hr} ${hy - 2} Q${X - hr * .6} ${hy - hr * 1.4} ${X} ${hy - hr * 1.1} Q${X + hr * .6} ${hy - hr * 1.5} ${X + hr} ${hy - 2} Q${X + hr * .2} ${hy - hr * .6} ${X} ${hy - hr * .55} Q${X - hr * .3} ${hy - hr * .7} ${X - hr} ${hy - 2}Z" fill="${hc}"/>`;
@@ -56,7 +72,8 @@
     const custom=(design,color)=>{
       const d=window.CharacterShapes.parse(design);if(!d)return;
       const svg=window.CharacterShapes.draw(d,color,g);
-      if(d.anchor==='feet'){const k=d.layer==='back'?0:1;feetL[k]+=window.CharacterShapes.draw(d,color,g,'L');feetR[k]+=svg;}
+      if(d.anchor==='mouth'){if(d.layer==='back')mouthBack+=svg;else mouthFront+=svg;}
+      else if(d.anchor==='feet'){const k=d.layer==='back'?0:1;feetL[k]+=window.CharacterShapes.draw(d,color,g,'L');feetR[k]+=svg;}
       else if(d.anchor==='torso'||d.anchor==='waist'){if(d.layer==='back')torsoBack+=svg;else torsoFront+=svg;}
       else if(d.layer==='back')backHair+=svg;else h2+=svg;
     };
@@ -90,10 +107,8 @@
 <g class="bellyG">${torsoBack}<ellipse cx="${X}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${c}"/><ellipse cx="${X - rx * .38}" cy="${cy - ry * .45}" rx="${rx * .22}" ry="${ry * .16}" fill="#fff" opacity=".25"/>${belly}${rolls}${btn}${crumbs}${torsoFront}</g>
 <g class="armF"><path d="M${fx} ${fy} q5 -1 7 -5" stroke="${SK}" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>
 <g class="head"><circle cx="${X}" cy="${hy}" r="${hr}" fill="${SK}"/>${chin}${h}
-<circle cx="${X - 4.5}" cy="${ey}" r="4.6" fill="#fff" stroke="#222" stroke-width=".7"/><circle cx="${X + 4.5}" cy="${ey}" r="4.6" fill="#fff" stroke="#222" stroke-width=".7"/>
-<circle class="pup" cx="${X - 4.5}" cy="${ey}" r="2.1" fill="#222"/><circle class="pup" cx="${X + 4.5}" cy="${ey}" r="2.1" fill="#222"/>
-<g class="lids"><circle cx="${X - 4.5}" cy="${ey}" r="5.1" fill="${SK}"/><circle cx="${X + 4.5}" cy="${ey}" r="5.1" fill="${SK}"/></g>${h2}
-${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" rx="4.5" ry="4" fill="#7a2b2b" opacity="0"/>${sweat}</g>
+${eyes(look.eye_style,g,SK,look.eye_design)}${h2}
+${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" rx="4.5" ry="4" fill="#7a2b2b" opacity="0"/>${mouthFront}${sweat}</g>
 <g class="food"><g transform="translate(${fx + 9} ${fy - 6}) rotate(-20)">${croissant}</g></g>
 </g>${moons}</svg>`;
   }
@@ -311,7 +326,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     w.inf.querySelector('svg').id = `muneco-svg-${w.id}`;
     if (closeup && closeup.w === w) closeupFrame(w);
     const q = k => w.inf.querySelector('.' + k);
-    w.r = { div: q('muneco-body'), body: q('bodyG'), lL: q('lgL'), lR: q('lgR'), belly: q('bellyG'), head: q('head'), hairBack: q('hairBack'), aB: q('armB'), aF: q('armF'), food: q('food'), pups: w.inf.querySelectorAll('.pup'), lids: q('lids'), mN: q('mN'), mC: q('mC') };
+    w.r = { div: q('muneco-body'), body: q('bodyG'), lL: q('lgL'), lR: q('lgR'), belly: q('bellyG'), head: q('head'), hairBack: q('hairBack'), aB: q('armB'), aF: q('armF'), food: q('food'), pups: w.inf.querySelectorAll('.pup'), lids: q('lids'), customEyes:q('custom-eyes'), mN: q('mN'), mC: q('mC') };
     w.inf.querySelectorAll('.orbit').forEach(o => { const k = +o.dataset.k; Object.assign(o.style, { transformOrigin: `${X}px ${w.g.cy}px`, animationDuration: `${3.5 + k * 1.7}s`, animationDelay: `-${k}s` }); });
     w.v = Math.max(.2, 1.1 - w.s * .11);
     w.el.style.zIndex = String(20 - w.s);
@@ -499,7 +514,8 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     if (w.state === 'fall') { px = 0; py = w.vy > 0 ? -2 : 2.2; }
     w.ppx += (px - w.ppx) * .3; w.ppy += (py + w.hl * .35 - w.ppy) * .3;
     const L = Math.hypot(w.ppx, w.ppy), m = L > 2.5 ? 2.5 / L : 1;
-    r.pups.forEach(p => p.setAttribute('transform', `translate(${w.ppx * m} ${w.ppy * m})`));
+    const narrowEyes=['almendrados','dormidos'].includes(w.look.eye_style);
+    r.pups.forEach(p => p.setAttribute('transform', `translate(${w.ppx * m * (narrowEyes?.6:1)} ${w.ppy * m * (narrowEyes?.25:1)})`));
     w.bt--;
     if (w.bt < 0 && !w.bf) w.bf = 1;
     let lid = 0;
@@ -507,7 +523,8 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     if (w.state === 'dizzy') lid = Math.max(lid, .45);
     if (w.state === 'cry') lid = Math.max(lid, .6);
     if (w.state === 'crouch') lid = Math.max(lid, .3);
-    const lt = g.ey - 5.1;
+    const lt = g.ey - Number(r.lids.dataset.radius || 5.1);
+    if(r.customEyes)r.customEyes.setAttribute('transform',`translate(0 ${g.ey}) scale(1 ${1-lid}) translate(0 ${-g.ey})`);
     r.lids.setAttribute('transform', `translate(0 ${lt}) scale(1 ${lid}) translate(0 ${-lt})`);
     const chewing = air || w.chew > 0 || (s >= 4 && !reduce);
     if (w.chew > 0) w.chew--;
@@ -859,7 +876,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     group.setAttribute('transform', `translate(24 24) scale(1.36) translate(${-X} ${-geo(0).hy})`);
     group.append(template.content.querySelector('.hairBack'), head);
     const svg = btn.querySelector('svg');
-    const hands = Array.from(svg.querySelectorAll(':scope > ellipse'), el => el.cloneNode(true));
+    const hands = Array.from(svg.querySelectorAll(':scope > ellipse'), el => {const hand=el.cloneNode(true);hand.setAttribute('fill',mine.look.skin_color);hand.setAttribute('stroke',skinShadow(mine.look.skin_color));return hand;});
     svg.replaceChildren(group, ...hands);
   }
 
@@ -955,12 +972,13 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
       const option = form.querySelector('select[name="'+key+'"]')?.selectedOptions[0];
       if (option?.dataset.shape) fields[key]=option.dataset.shape;
     }
-    if (form.dataset.kind) fields[form.dataset.kind==='hair'?'hair_style':'accessory']=fields.shape;
+    if (form.dataset.kind) fields[form.dataset.kind==='eye'?'eye_style':form.dataset.kind==='hair'?'hair_style':'accessory']=fields.shape;
     const s = stageOf(Number(preview.dataset.items) || 0, thresholdsOf(preview.dataset.thresholds) || T), top = topOf(s) - 8;
     const viewBox = `${X - RX(s) - 40} ${top} ${2 * (RX(s) + 40)} ${208 - top}`;
     if(form.dataset.kind){
       if(fields.shape==='custom'){
-        if(form.dataset.kind==='hair') fields.hair_design=fields.design;
+        if(form.dataset.kind==='eye')fields.eye_design=fields.design;
+        else if(form.dataset.kind==='hair') fields.hair_design=fields.design;
         else fields.accessories=[{shape:'custom',color:fields.accessory_color||'#222222',design:fields.design}];
       }
     }

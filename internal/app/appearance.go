@@ -1,6 +1,7 @@
 package app
 
 import (
+	"database/sql"
 	"net/http"
 	"regexp"
 	"strings"
@@ -8,6 +9,10 @@ import (
 
 // MunecoAppearance solo contiene elecciones visuales, nunca el tamaño del personaje.
 type MunecoAppearance struct {
+	EyeItemID       int64  `json:"eye_item_id" db:"eye_item_id"`
+	EyeDesign       string `json:"eye_design" db:"eye_design"`
+	SkinColor       string `json:"skin_color" db:"skin_color"`
+	EyeStyle        string `json:"eye_style" db:"eye_style"`
 	HairDesign      string `json:"hair_design" db:"hair_design"`
 	HairItemID      int64  `json:"hair_item_id" db:"hair_item_id"`
 	AccessoryItemID int64  `json:"accessory_item_id" db:"accessory_item_id"`
@@ -37,6 +42,7 @@ func defaultAppearance(name string) MunecoAppearance {
 	case "vincha":
 		a.AccessoryColor = "#f2c744"
 	}
+	a.SkinColor, a.EyeStyle = "#f6d2b3", "clasicos"
 	return a
 }
 
@@ -44,15 +50,32 @@ var appearanceColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
 func (s *Server) saveAppearance(w http.ResponseWriter, r *http.Request) error {
 	a := MunecoAppearance{
+		SkinColor:      strings.ToLower(r.PostForm.Get("skin_color")),
+		EyeStyle:       r.PostForm.Get("eye_style"),
 		ClothingColor:  strings.ToLower(r.PostForm.Get("clothing_color")),
 		HairColor:      strings.ToLower(r.PostForm.Get("hair_color")),
 		AccessoryColor: strings.ToLower(r.PostForm.Get("accessory_color")),
 		HairStyle:      r.PostForm.Get("hair_style"), Accessory: r.PostForm.Get("accessory"),
 	}
-	if !appearanceColor.MatchString(a.ClothingColor) || !appearanceColor.MatchString(a.HairColor) || !appearanceColor.MatchString(a.AccessoryColor) {
+	// Los formularios abiertos antes de actualizar conservan las elecciones del rostro.
+	previous := defaultAppearance(CurrentUser(r).Name)
+	if err := s.DB.GetContext(r.Context(), &previous, `SELECT skin_color,eye_style,COALESCE(eye_item_id,0) eye_item_id FROM user_appearance WHERE user_id=?`, CurrentUser(r).ID); err != nil && err != sql.ErrNoRows {
+		return err
+	}
+	if !r.PostForm.Has("skin_color") {
+		a.SkinColor = previous.SkinColor
+	}
+	if !r.PostForm.Has("eye_style") {
+		a.EyeStyle = previous.EyeChoice()
+	}
+	if !appearanceColor.MatchString(a.ClothingColor) || !appearanceColor.MatchString(a.HairColor) || !appearanceColor.MatchString(a.AccessoryColor) || !appearanceColor.MatchString(a.SkinColor) {
 		return FailTo("/cuenta/contrasena", "Elegí un color válido para cada parte del personaje.")
 	}
 	var err error
+	a.EyeStyle, a.EyeItemID, err = s.resolveEyeChoice(r, a.EyeStyle)
+	if err != nil {
+		return err
+	}
 	a.HairStyle, a.HairItemID, err = s.resolveCharacterChoice(r, "hair", a.HairStyle)
 	if err != nil {
 		return err
@@ -70,10 +93,10 @@ func (s *Server) saveAppearance(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	defer tx.Rollback()
-	_, err = tx.ExecContext(r.Context(), `INSERT INTO user_appearance(user_id,clothing_color,hair_color,accessory_color,hair_style,accessory,hair_item_id,accessory_item_id)
-		VALUES(?,?,?,?,?,?,NULLIF(?,0),NULLIF(?,0)) ON CONFLICT(user_id) DO UPDATE SET clothing_color=excluded.clothing_color,hair_color=excluded.hair_color,
-		accessory_color=excluded.accessory_color,hair_style=excluded.hair_style,accessory=excluded.accessory,hair_item_id=excluded.hair_item_id,accessory_item_id=excluded.accessory_item_id`,
-		CurrentUser(r).ID, a.ClothingColor, a.HairColor, a.AccessoryColor, a.HairStyle, a.Accessory, a.HairItemID, a.AccessoryItemID)
+	_, err = tx.ExecContext(r.Context(), `INSERT INTO user_appearance(user_id,clothing_color,hair_color,accessory_color,hair_style,accessory,hair_item_id,accessory_item_id,skin_color,eye_style,eye_item_id)
+		VALUES(?,?,?,?,?,?,NULLIF(?,0),NULLIF(?,0),?,?,NULLIF(?,0)) ON CONFLICT(user_id) DO UPDATE SET clothing_color=excluded.clothing_color,hair_color=excluded.hair_color,
+		accessory_color=excluded.accessory_color,hair_style=excluded.hair_style,accessory=excluded.accessory,hair_item_id=excluded.hair_item_id,accessory_item_id=excluded.accessory_item_id,skin_color=excluded.skin_color,eye_style=excluded.eye_style,eye_item_id=excluded.eye_item_id`,
+		CurrentUser(r).ID, a.ClothingColor, a.HairColor, a.AccessoryColor, a.HairStyle, a.Accessory, a.HairItemID, a.AccessoryItemID, a.SkinColor, a.EyeStyle, a.EyeItemID)
 	if err != nil {
 		return err
 	}

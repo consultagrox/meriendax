@@ -1,0 +1,11 @@
+{{define "eye-settings"}}{{$v := .}}<section class="card configuration-region"{{template "panel" "ojos"}} hidden><div class="style-list">
+{{range .Data.EyeStyles}}<details class="catalog-item"><summary><span class="style-thumb" data-catalog-thumb aria-hidden="true"></span><span class="style-name">{{.Name}}{{if .BuiltinKey}} · Predeterminado{{end}}</span></summary>{{template "eye-item" (dict "v" $v "item" .)}}</details>{{end}}
+<details class="catalog-item style-new"><summary><span class="style-thumb style-plus" aria-hidden="true">+</span><span class="style-name">Nuevo estilo de ojos</span></summary>{{template "eye-item" (dict "v" $v "item" nil)}}</details>
+</div></section>{{end}}
+
+{{define "eye-item"}}{{$v := .v}}{{$item := .item}}{{$shape := "custom"}}{{if $item}}{{$shape = $item.Shape}}{{end}}
+<form method="post" action="/ajustes/configuracion/ojos" class="catalog-form eye-style-form" data-muneco-editor data-kind="eye">{{template "csrf" $v}}{{if $item}}<input type="hidden" name="id" value="{{$item.ID}}">{{end}}
+<div class="style-fields"><label>Nombre *<input name="name" maxlength="60" value="{{if $item}}{{$item.Name}}{{end}}" required></label>
+<label>Forma *<select name="shape" required><option value="custom"{{if eq $shape "custom"}} selected{{end}}>Dibujo propio</option>{{range $v.Data.EyeShapes}}<option value="{{.}}"{{if eq . $shape}} selected{{end}}>{{shapeName .}}</option>{{end}}</select></label></div>
+{{template "shape-editor" (or (and $item $item.Design) "")}}
+<div class="toolbar style-actions"><button class="primary">{{if $item}}Guardar{{else}}Crear{{end}}</button>{{if $item}}<button type="reset" class="secondary">Descartar cambios</button>{{end}}</div></form>{{end}}

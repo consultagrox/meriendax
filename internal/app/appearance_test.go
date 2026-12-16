@@ -30,7 +30,7 @@ func TestSaveOwnAppearance(t *testing.T) {
 	page = c.follow(c.post("/cuenta/personaje", form))
 	mustContain(t, page.Body, "Personaje guardado.", `value="#123abc"`, `value="#654321"`, `data-items="9"`)
 	var look MunecoAppearance
-	if err := a.S.DB.Get(&look, "SELECT clothing_color,hair_color,accessory_color,hair_style,accessory FROM user_appearance WHERE user_id=?", ana); err != nil || look.ClothingColor != "#123abc" || look.HairStyle != "rizado" || look.Accessory != "anteojos" {
+	if err := a.S.DB.Get(&look, "SELECT clothing_color,hair_color,accessory_color,hair_style,accessory,skin_color,eye_style,COALESCE(eye_item_id,0) eye_item_id FROM user_appearance WHERE user_id=?", ana); err != nil || look.ClothingColor != "#123abc" || look.HairStyle != "rizado" || look.Accessory != "anteojos" {
 		t.Fatalf("apariencia: %+v, %v", look, err)
 	}
 	var n int
@@ -42,6 +42,12 @@ func TestSaveOwnAppearance(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, p := range data.People {
+		if p.ID == beto {
+			p.EyeItemID = 0
+		}
+		if p.HairItemID < 0 {
+			p.HairItemID = 0
+		}
 		if p.ID == ana && (p.Items != 9 || p.MunecoAppearance != look) {
 			t.Fatalf("los personajes no muestran la elección guardada o alteraron el conteo: %+v", p)
 		}

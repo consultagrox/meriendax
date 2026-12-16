@@ -8,7 +8,7 @@
  const finite=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi;
  const transformOK=t=>finite(t.x,-100,100)&&finite(t.y,-100,100)&&finite(t.rotation,-180,180)&&finite(t.skew_x,-75,75)&&finite(t.skew_y,-75,75);
  const transform=()=>({x:0,y:0,rotation:0,skew_x:0,skew_y:0,mirror_x:false,mirror_y:false});
- const anchors=['head','torso','waist','feet'];
+ const anchors=['head','eyes','mouth','torso','waist','feet'];
  const empty=()=>({anchor:'head',layer:'front',...transform(),scale_x:1,scale_y:1,shapes:[]});
  const shape=type=>({type,...transform(),width:20,height:12,radius:0,fill:type==='line'?'none':'primary',stroke:type==='line'?'primary':'none',stroke_width:type==='line'?2:1});
  function parse(raw){
@@ -22,6 +22,8 @@
  const matrix=t=>`rotate(${t.rotation}) skewX(${t.skew_x}) skewY(${t.skew_y}) scale(${t.mirror_x?-1:1} ${t.mirror_y?-1:1})`;
  // focus: recuadro cuadrado [x,y,lado] que encuadra el lugar del dibujo; k agranda el margen.
  function focus(anchor,g,k=1){
+  if(anchor==='eyes'){const h=g.hr*1.4*k;return [150-h,g.ey-h,2*h];}
+  if(anchor==='mouth'){const h=g.hr*1.15*k;return [150-h,g.my-h,2*h];}
   if(anchor==='feet')return [150-15*k,186-15*k,30*k];
   if(anchor==='torso'||anchor==='waist'){const h=Math.max(g.rx,g.ry)*1.25*k;return [150-h,g.cy-h,2*h];}
   const h=g.hr*2.4*k;return [150-h,g.hy-h,2*h];
@@ -43,6 +45,8 @@
    return `<g data-design-shape="${i}" transform="translate(${p.x} ${p.y}) ${matrix(p)}" fill="${fill}" stroke="${stroke}" stroke-width="${p.stroke_width}" stroke-linejoin="round" stroke-linecap="round">${node}</g>`;
   }).join('');
   let at=`translate(150 ${d.anchor==='head'?g.hy:g.cy-g.ry*.65}) scale(${g.hr/20})`,body=shapes;
+  if(d.anchor==='eyes')at=`translate(150 ${g.ey}) scale(${g.hr/20})`;
+  if(d.anchor==='mouth')at=`translate(150 ${g.my+2}) scale(${g.hr/20})`;
   if(d.anchor==='waist')at=`translate(150 ${g.cy}) scale(${g.rx/20})`;
   if(d.anchor==='feet'){at=side==='L'?'translate(144 191) scale(-.25 .25)':'translate(156 191) scale(.25)';if(side==='L')body=shapes.replace(/ data-design-shape="\d+"/g,'');}
   return `<g class="character-design" data-anchor="${d.anchor}"${side==='L'?' data-mirror':''} transform="${at} ${matrix(d)} scale(${d.scale_x} ${d.scale_y}) translate(${d.x} ${d.y})">${body}</g>`;

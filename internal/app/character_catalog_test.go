@@ -25,10 +25,16 @@ func TestCharacterUnlocksAndGrants(t *testing.T) {
 		t.Helper()
 		r, _ := http.NewRequest("GET", a.URL, nil)
 		items, err := a.S.characterCatalog(r, ana)
-		if err != nil || len(items) != 1 {
+		if err != nil {
 			t.Fatalf("catálogo: %v %v", items, err)
 		}
-		return items[0].Available
+		for _, item := range items {
+			if item.ID == id {
+				return item.Available
+			}
+		}
+		t.Fatal("falta elemento creado")
+		return false
 	}
 	save := func() response {
 		person.get("/cuenta/contrasena")
@@ -116,7 +122,7 @@ func TestCharacterConfigurationPermissionsAndValidation(t *testing.T) {
 		mustContain(t, admin.follow(admin.post(configurationPath+"/elementos", form)).Body, "Completá el nombre")
 	}
 	var n int
-	a.S.DB.Get(&n, "SELECT COUNT(*) FROM character_items")
+	a.S.DB.Get(&n, "SELECT COUNT(*) FROM character_items WHERE builtin_key=''")
 	if n != 0 {
 		t.Fatal("se aceptaron elementos inválidos")
 	}

@@ -349,8 +349,8 @@ func (s *Server) loadCollections(r *http.Request, round int64) (*opsCollectionsD
 		args = append(args, sessionFrom(r).Placed)
 	}
 	if d.Q != "" {
-		where = append(where, "search_contains(name,?)=1")
-		args = append(args, d.Q)
+		where = append(where, "(search_contains(name,?)=1 OR search_contains(username,?)=1)")
+		args = append(args, d.Q, d.Q)
 	}
 	filtered := "SELECT * FROM (" + q + ") billing_rows"
 	if len(where) > 0 {

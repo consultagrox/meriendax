@@ -281,7 +281,7 @@ type roundNoticeInfo struct {
 
 func (s *Server) roundNoticeInfo(roundID int64) (roundNoticeInfo, bool) {
 	var r roundNoticeInfo
-	if err := s.DB.Get(&r, "SELECT r.venue_name,COALESCE(NULLIF(u.nickname,''),u.name) collector_name FROM rounds r JOIN users u ON u.id=r.collector_id WHERE r.id=?", roundID); err != nil {
+	if err := s.DB.Get(&r, "SELECT r.venue_name,COALESCE(NULLIF(u.nickname,''),'Sin apodo') collector_name FROM rounds r JOIN users u ON u.id=r.collector_id WHERE r.id=?", roundID); err != nil {
 		s.Log.Error("no se pudo preparar el aviso de recepción", "err", err)
 		return r, false
 	}
