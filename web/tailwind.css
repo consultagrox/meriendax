@@ -1083,7 +1083,7 @@
 .muneco-note { position: absolute; pointer-events: none; padding: .1em 0 .3em; background: #fff; color: #b03a24; font-weight: 800; line-height: 1.2; letter-spacing: .04em; text-align: center; box-shadow: 0 1px 2px rgb(0 0 0 / .2); clip-path: polygon(0 0, 100% 0, 100% 86%, 87% 100%, 75% 86%, 62% 100%, 50% 86%, 37% 100%, 25% 86%, 12% 100%, 0 86%); }
 .muneco-wrap { position: absolute; pointer-events: none; border-radius: 45%; background: repeating-linear-gradient(-14deg, #fffdf6 0 5px, #e3dcc8 5px 6px); box-shadow: inset 0 0 0 1px #d8d0bb, 0 1px 2px rgb(0 0 0 / .15); }
 .muneco-placard { position: absolute; left: 50%; z-index: 2; transform: translateX(-50%) rotate(-4deg); padding: .05em .45em; border: 2px solid #7a5230; border-radius: 3px; background: #fffbea; color: #5a3a1c; font-weight: 700; line-height: 1.3; white-space: nowrap; pointer-events: none; }
-.muneco-placard::after { content: ''; position: absolute; left: 50%; top: 100%; width: 3px; height: .9em; margin-left: -1.5px; background: #7a5230; }
+.muneco-placard::after { content: ''; position: absolute; left: calc(50% - var(--dx, 0px)); top: 100%; width: 3px; height: .9em; margin-left: -1.5px; background: #7a5230; }
 .muneco-megaphone { position: absolute; pointer-events: none; background: linear-gradient(90deg, #d99a2b, #f2c14e); clip-path: polygon(0 36%, 100% 0, 100% 100%, 0 64%); }
 .muneco-bucket { position: absolute; left: 50%; pointer-events: none; transform-origin: 15% 100%; background: linear-gradient(#a5b1bd, #6f7c8a); clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%); }
 .muneco-snack { position: absolute; z-index: 30; pointer-events: none; }

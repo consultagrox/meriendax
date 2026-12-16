@@ -464,8 +464,10 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     const n = document.createElement('span');
     n.className = 'muneco-placard'; n.textContent = pick(J.sign);
     n.style.bottom = `${(200 - topOf(w.s) + 4) * K}px`;
-    n.style.fontSize = `${Math.max(9, 26 * K)}px`;
+    // Más chico que el letrero del corral, y siempre dentro de la franja.
+    n.style.fontSize = `${Math.max(9, Math.min(13, 18 * K))}px`;
     w.el.appendChild(n);
+    w.plc = n; w.plw = n.offsetWidth; w.pdx = 0;
     n.animate([{ translate: '0 60%', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 300, easing: 'ease-out' });
   }
   function megaphone(w) {
@@ -892,6 +894,13 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     const carried = w.state === 'hauled' && w.carry;
     if (carried || w.wasCarried) { r.div.style.transformOrigin = carried ? `50% ${g.cy / 2}%` : ''; w.wasCarried = carried; }
     w.el.style.transform = `translate(${w.c - 150 * K}px,${-w.y}px)`;
+    if (w.plc) {
+      if (!w.plc.isConnected) w.plc = null;
+      else {
+        const h = w.plw / 2, dx = Math.round(Math.max(0, 4 + h - w.c) + Math.min(0, SW - 4 - h - w.c));
+        if (dx !== w.pdx) { w.pdx = dx; w.plc.style.marginLeft = `${dx}px`; w.plc.style.setProperty('--dx', `${dx}px`); }
+      }
+    }
     // El nombre no se corta en los bordes de la franja: la etiqueta se corre hacia adentro.
     if (!w.tw) w.tw = w.tag.offsetWidth;
     const half = w.tw / 2;
