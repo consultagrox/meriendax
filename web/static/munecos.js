@@ -522,6 +522,17 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
       if (i < 2) o.pend = { t: 8 + i * 30, txt: pick(J.applause) };
     });
   }
+  // El túnel deja hoyos en el pasto, que se van tapando solos.
+  function hole(x, R) {
+    const n = document.createElement('span'), wd = Math.max(28, R * 2.3), ht = Math.max(9, R * .6);
+    n.className = 'munecos-hole';
+    Object.assign(n.style, { left: `${x - wd / 2}px`, top: `${floorY() - (200 - 191) * K - ht / 2}px`, width: `${wd}px`, height: `${ht}px` });
+    stage.appendChild(n);
+    const old = stage.querySelectorAll('.munecos-hole');
+    if (old.length > 8) old[0].remove();
+    n.animate([{ scale: '.2' }, { scale: '1' }], { duration: 400, easing: 'ease-out' });
+    n.animate([{ opacity: 1 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 40000 }).onfinish = () => n.remove();
+  }
   function zzz(w) {
     const n = document.createElement('span'), [x, y] = at(w, X + w.g.hr * .8, w.g.hy - w.g.hr);
     n.className = 'muneco-zzz'; n.textContent = 'z';
@@ -626,9 +637,9 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
       case 'tunnel': {
         // Se hunde en el pozo, sale del otro lado de la cerca y corre, hasta que lo atrapan y lo tiran de vuelta.
         const u = w.st;
-        if (u === 1) w.el.style.clipPath = 'inset(-400% -400% 0 -400%)';
+        if (u === 1) { w.el.style.clipPath = 'inset(-400% -400% 0 -400%)'; hole(w.c, R); }
         if (u % 4 === 0) puff(w.c + (Math.random() - .5) * R, floorY() - (200 - FL) * K, 5 + Math.random() * 5, 'rgba(140,110,80,.6)', (Math.random() - .5) * 50, -12 - Math.random() * 22, 600);
-        if (u === 30) { w.c = Math.min(W - R, PW + R + 30 + Math.random() * 60); w.dir = 1; }
+        if (u === 30) { w.c = Math.min(W - R, PW + R + 30 + Math.random() * 60); w.dir = 1; hole(w.c, R); }
         w.inf.style.translate = `0 ${u <= 30 ? u / 30 * 100 : Math.max(0, (60 - u) / 30 * 100)}%`;
         if (u >= 60) { setState(w, 'escape'); talk(w, pick(J.tunnelOut)); }
         break;
