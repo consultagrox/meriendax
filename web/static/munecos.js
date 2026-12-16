@@ -153,6 +153,8 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     collectReply: ['¡No escucho, hay interferencia!', '¡Mañana, mañana!', '¿Cuánto era?', 'Hablá con mi contador'],
     tunnelOut: ['¡Libre! ¡Libre!', 'Salí del otro lado', 'Nadie me vio...', '¡El túnel funcionó!'],
     catch: ['¡Volvé al corral!', '¡Alto ahí!', '¡Te vi, eh!', '¡Se escapa uno!'],
+    lift: ['¡Arriba!', '¡Upa!', 'Pesa más de lo que parece', '¡Al hombro!', 'Cuidado la cabeza'],
+    carried: ['¡Bájenme!', '¡Tengo vértigo!', 'Así no se trata a un cliente', '¡Qué vista hay desde acá!'],
     roundup: ['¡Todos juntos!', '¡Agárrenlo!', '¡A la una, a las dos...!', '¡Que no se escape!'],
     toss: ['¡Adentro!', '¡Y no salgas más!', '¡Volvé cuando pagues!', '¡Al corral!'],
     caught: ['¡Suéltenme!', '¡Era una broma!', '¡Pago mañana, lo juro!', '¡Esto es un secuestro!'],
@@ -492,9 +494,13 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     const crew = ws.filter(o => !o.debt && ['walk', 'idle', 'cheer', 'sleep'].includes(o.state)).sort((a, b) => Math.abs(a.c - w.c) - Math.abs(b.c - w.c)).slice(0, 3);
     if (!crew.length) return false;
     w.crew = crew; setState(w, 'caught'); talk(w, pick(J.caught));
+    // Entre dos o más, a veces lo llevan en andas, acostado sobre las cabezas.
+    w.carry = crew.length >= 2 && Math.random() < .5;
+    const len = (200 - topOf(w.s)) * K;
     let off = rpx(w.s) * .8;
     crew.forEach((h, i) => {
-      const r = rpx(h.s); h.off = off + r * .7; off += r * 1.4;
+      if (w.carry) h.off = (i / (crew.length - 1) - .5) * len * .75;
+      else { const r = rpx(h.s); h.off = off + r * .7; off += r * 1.4; }
       h.prey = w; h.ready = false; setState(h, 'chase');
       if (i === 0) h.pend = { t: 12, txt: pick(J.catch) };
       if (i === 1) h.pend = { t: 50, txt: pick(J.roundup) };
@@ -507,8 +513,8 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     setState(w, 'fall');
     const gv = .55 + w.s * .07; w.vy = 9 + Math.random() * 1.5; const t = 2 * w.vy / gv;
     w.vx = (PW * .45 - w.c) / t; w.pend = { t: Math.round(t) + 20, txt: pick(J.back) };
-    crew.forEach((h, i) => { setState(h, 'heave'); if (i === 0) talk(h, pick(J.toss)); });
-    w.crew = [];
+    crew.forEach((h, i) => { h.y = 0; setState(h, 'heave'); if (i === 0) talk(h, pick(J.toss)); });
+    w.crew = []; w.carry = false;
   }
   // Pagó: un baldazo de agua lo limpia, se abre la puerta y sale entre aplausos.
   function bucket(w) {
@@ -609,9 +615,24 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
       case 'hauled': {
         w.dir = 1;
         const crew = w.crew.filter(h => holding(h, w));
-        if (!w.debt || !crew.length) { w.crew = []; setState(w, 'walk'); w.rc = 300; break; }
-        w.c -= 1.3;
-        crew.forEach(h => { h.c = w.c + h.off; h.dir = -1; });
+        if (!w.debt || !crew.length) {
+          w.crew = []; w.rc = 300;
+          // Lo sueltan: si estaba en andas, cae.
+          if (w.carry && w.y > 0) { w.carry = false; w.vx = 0; w.vy = 0; setState(w, 'fall'); } else setState(w, 'walk');
+          break;
+        }
+        if (w.carry) {
+          // Lo levantan sobre las cabezas y lo llevan acostado, con la cabeza hacia el corral.
+          const top = crew.reduce((t, h) => t + (200 - topOf(h.s)) * K, 0) / crew.length, lay = top + RX(w.s) * .55 * K - (200 - w.g.cy) * K;
+          if (w.st === 2) talk(crew[0], pick(J.lift), null, true);
+          if (w.st === 60) talk(w, pick(J.carried), null, true);
+          if (w.st < 30) { w.y += (lay - w.y) * .15; crew.forEach(h => { h.c = w.c + h.off; h.dir = -1; }); break; }
+          w.c -= 1.5; w.y = lay + Math.sin(w.st * .25) * 2 * K;
+          crew.forEach((h, i) => { h.c = w.c + h.off; h.dir = -1; h.y = Math.abs(Math.sin(w.st * .25 + i)) * 1.5 * K; });
+        } else {
+          w.c -= 1.3;
+          crew.forEach(h => { h.c = w.c + h.off; h.dir = -1; });
+        }
         if (w.st % 25 === 0) dust(w, 1);
         if (w.c <= PW + R + 12) toss(w);
         break;
@@ -624,7 +645,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
         else { ta = 1; w.ready = false; w.dir = d > 0 ? 1 : -1; move = Math.min(2.8, Math.abs(d)); }
         break;
       }
-      case 'haul': if (!w.prey || w.prey.state !== 'hauled') { w.prey = null; setState(w, 'walk'); } else ta = .6; break;
+      case 'haul': if (!w.prey || w.prey.state !== 'hauled') { w.prey = null; w.y = 0; setState(w, 'walk'); } else ta = .6; break;
       case 'heave': if (w.st > 34) { w.prey = null; setState(w, 'cheer'); } break;
       case 'slip': move = Math.sin(w.st * .12) * 1.6; if (w.st > 95) setState(w, 'walk'); break;
       case 'wrapped': if (w.st % 20 === 0) w.jv += 1.5; if (w.st > 150) setState(w, 'walk'); break;
@@ -769,7 +790,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     if (w.state === 'dig') legA = Math.sin(w.st * 1.2) * 30;
     if (w.state === 'climb') legA = Math.sin(w.st * .6) * 28;
     if (w.state === 'slip' || w.state === 'caught') legA = Math.sin(w.st * .9) * 38;
-    if (w.state === 'hauled') legA = 18 + Math.sin(w.st * .3) * 6;
+    if (w.state === 'hauled') legA = w.carry ? Math.sin(w.st * .8) * 30 : 18 + Math.sin(w.st * .3) * 6;
     if (w.state === 'joy') legA = Math.sin(w.st * .5) * 16;
     if (['wrapped', 'sleep', 'collect', 'sign', 'lament', 'catch', 'cheer', 'five', 'shower'].includes(w.state)) legA = 0;
     r.lL.setAttribute('transform', `rotate(${legA} 145 180)`); r.lR.setAttribute('transform', `rotate(${-legA} 155 180)`);
@@ -803,6 +824,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     if (w.state === 'wrapped') { armF = 12; aBx = -12; }
     if (w.state === 'caught' || w.state === 'hauled') { armF = -140 + Math.sin(w.st * .7) * 25; aBx = 140 - Math.sin(w.st * .7) * 25; }
     if (w.state === 'haul' || (w.state === 'chase' && w.ready)) { armF = -70 + Math.sin(w.st * .4) * 8; aBx = 70; }
+    if (w.state === 'haul' && w.prey?.carry) { const u = Math.min(1, w.prey.st / 25); armF = -70 - 95 * u + Math.sin(w.st * .4) * 6; aBx = 70 + 95 * u; }
     if (w.state === 'heave') { armF = -40 - Math.min(1, w.st / 10) * 130; aBx = 40 + Math.min(1, w.st / 10) * 130; }
     if (w.state === 'collect') armF = -80;
     if (w.state === 'sign' || w.state === 'joy' || w.state === 'shower') { armF = -150; aBx = 150; }
@@ -848,7 +870,10 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     if (w.chew > 0) w.chew--;
     r.mN.setAttribute('opacity', chewing ? 0 : 1); r.mC.setAttribute('opacity', chewing ? 1 : 0);
     if (chewing) { const mt = g.my - 2, ck = air ? .9 + .1 * Math.sin(w.st * .6) : .3 + .7 * Math.abs(Math.sin(w.st * .28)); r.mC.setAttribute('transform', `translate(0 ${mt}) scale(1 ${ck}) translate(0 ${-mt})`); }
-    const tilt = w.state === 'shake' ? Math.sin(w.st * .9) * 7 : w.state === 'slip' ? Math.sin(w.st * .5) * 14 : w.state === 'wrapped' ? Math.sin(w.st * .4) * 5 : w.state === 'hauled' ? -10 + Math.sin(w.st * .5) * 3 : w.state === 'caught' ? Math.sin(w.st * .6) * 6 : w.state === 'sleep' ? Math.min(1, w.st / 25) * 6 : air ? w.sw : rolling ? 0 : sp * Math.min(3 + s * 1.4, 10) * a;
+    const tilt = w.state === 'shake' ? Math.sin(w.st * .9) * 7 : w.state === 'slip' ? Math.sin(w.st * .5) * 14 : w.state === 'wrapped' ? Math.sin(w.st * .4) * 5 : w.state === 'hauled' ? (w.carry ? -Math.min(1, w.st / 25) * 82 + Math.sin(w.st * .25) * 3 : -10 + Math.sin(w.st * .5) * 3) : w.state === 'caught' ? Math.sin(w.st * .6) * 6 : w.state === 'sleep' ? Math.min(1, w.st / 25) * 6 : air ? w.sw : rolling ? 0 : sp * Math.min(3 + s * 1.4, 10) * a;
+    // En andas gira sobre el centro del cuerpo, no sobre los pies.
+    const carried = w.state === 'hauled' && w.carry;
+    if (carried || w.wasCarried) { r.div.style.transformOrigin = carried ? `50% ${g.cy / 2}%` : ''; w.wasCarried = carried; }
     w.el.style.transform = `translate(${w.c - 150 * K}px,${-w.y}px)`;
     // El nombre no se corta en los bordes de la franja: la etiqueta se corre hacia adentro.
     if (!w.tw) w.tw = w.tag.offsetWidth;
