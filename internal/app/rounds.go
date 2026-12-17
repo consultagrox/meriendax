@@ -2,6 +2,7 @@ package app
 
 import (
 	"net/http"
+	"slices"
 	"time"
 
 	"meriendax/internal/db"
@@ -63,6 +64,7 @@ func (s *Server) homeUser(w http.ResponseWriter, r *http.Request) error {
 	}
 	data := struct {
 		Leaders     []homeLeader
+		Me          *homeLeader // puesto propio, si no está entre los tres primeros
 		Active      *Round
 		Pending     *PendingData
 		Manages     bool           // administra o recepciona la recepción activa
@@ -122,6 +124,14 @@ func (s *Server) homeUser(w http.ResponseWriter, r *http.Request) error {
 	data.Leaders, err = s.monthLeaders(r, time.Now())
 	if err != nil {
 		return err
+	}
+	if !slices.ContainsFunc(data.Leaders, func(l homeLeader) bool { return l.ID == CurrentUser(r).ID }) {
+		me, err := s.monthPlace(r, time.Now(), CurrentUser(r).ID)
+		if err == nil {
+			data.Me = &me
+		} else if !db.IsNoRows(err) {
+			return err
+		}
 	}
 	return s.Render(w, r, "home", "Inicio", "home", data)
 }

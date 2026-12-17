@@ -67,6 +67,16 @@ func TestHomeLeadersUseCharacterMonthlyQuantities(t *testing.T) {
 			t.Fatal("el ranking incluyó un nombre o una cuenta incorrecta", hidden)
 		}
 	}
+	if !strings.Contains(region, "<span class=\"home-leader-place\" aria-hidden=\"true\">–</span><span class=\"home-leader-name\">Admin <small>(vos)</small>") {
+		t.Fatal("falta el puesto propio de quien todavía no pidió", region)
+	}
+	own := a.login("LoginCuatro", false).get("/").Body
+	own = strings.SplitN(own[strings.Index(own, `<aside class="card home-leaders"`):], "</aside>", 2)[0]
+	mustContain(t, own, `<span class="home-leader-place" aria-hidden="true">4</span><span class="home-leader-name">Zeta <small>(vos)</small>`)
+	first := a.login("LoginUno", false).get("/").Body
+	if strings.Contains(first, "home-leader-own") || !strings.Contains(first, `class="is-me"`) {
+		t.Fatal("quien está entre los tres primeros se marca en su fila, sin repetirse")
+	}
 	// Nicknames and totals update when the home page is rendered again.
 	a.S.DB.MustExec("UPDATE users SET nickname='' WHERE id=?", ids[0])
 	leaders, err = a.S.monthLeaders(r, time.Now())
