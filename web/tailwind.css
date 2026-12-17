@@ -1153,3 +1153,11 @@ html:not(.munecos-on) .munecos-ground { pointer-events: none; }
 .munecos-ball svg { display: block; }
 .munecos-goal { position: absolute; z-index: 2; pointer-events: none; border: 0 solid #fdfdfd; border-top-width: 3px; border-left-width: 3px; border-radius: 2px 2px 0 0; background: repeating-linear-gradient(0deg, rgb(70 70 70 / .22) 0 1px, transparent 1px 5px), repeating-linear-gradient(90deg, rgb(70 70 70 / .22) 0 1px, transparent 1px 5px); filter: drop-shadow(0 1px 0 rgb(0 0 0 / .35)); }
 .munecos-goal.is-left { border-left-width: 0; border-right-width: 3px; }
+
+/* Usuarios → Muñeco: altura del personaje con vista previa. */
+.height-form { display: grid; gap: .75rem; }
+.height-preview { display: block; height: 10rem; border-radius: 8px; background: linear-gradient(rgb(242 238 228) 86%, #93c96f 86%); overflow: hidden; }
+.height-preview svg { display: block; width: 100%; height: 100%; }
+.height-form output { font-variant-numeric: tabular-nums; font-weight: 600; }
+.height-form label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .375rem .75rem; }
+.height-form label input[type="range"] { grid-column: 1 / -1; width: 100%; margin: 0; padding: 0; accent-color: var(--color-ballpoint); }

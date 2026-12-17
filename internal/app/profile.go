@@ -1,7 +1,9 @@
 package app
 
 import (
+	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/jmoiron/sqlx"
@@ -84,6 +86,35 @@ func (s *Server) adminProfile(w http.ResponseWriter, r *http.Request) error {
 	}
 	if count == 0 {
 		return Fail("El usuario no existe.")
+	}
+	return s.saved(w, r, "/usuarios")
+}
+
+// Alturas posibles del muñeco, en porcentaje de la normal.
+const (
+	characterHeightMin = 80
+	characterHeightMax = 130
+)
+
+// characterHeight guarda la altura del muñeco de una persona.
+func (s *Server) characterHeight(w http.ResponseWriter, r *http.Request) error {
+	id, err := PathID(r, "id")
+	if err != nil {
+		return err
+	}
+	height, err := strconv.Atoi(strings.TrimSpace(r.FormValue("height")))
+	if err != nil || height < characterHeightMin || height > characterHeightMax {
+		return Fail(fmt.Sprintf("La altura tiene que estar entre %d %% y %d %%.", characterHeightMin, characterHeightMax))
+	}
+	var exists bool
+	if err := s.DB.GetContext(r.Context(), &exists, "SELECT EXISTS(SELECT 1 FROM users WHERE id=?)", id); err != nil {
+		return err
+	}
+	if !exists {
+		return Fail("El usuario no existe.")
+	}
+	if _, err := s.DB.ExecContext(r.Context(), "INSERT INTO character_heights(user_id,height) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET height=excluded.height", id, height); err != nil {
+		return err
 	}
 	return s.saved(w, r, "/usuarios")
 }

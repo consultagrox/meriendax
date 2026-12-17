@@ -30,6 +30,8 @@ type MunecoPerson struct {
 	Debt bool `json:"debt" db:"debt"`
 	// DebtDays: días desde que cerró la recepción más vieja que todavía debe.
 	DebtDays int64 `json:"debt_days,omitempty" db:"-"`
+	// Height: altura del muñeco en porcentaje de la normal (la elige un administrador).
+	Height int `json:"height" db:"height"`
 	// Rank: puesto en el ranking del mes (1 a 3), 0 si no está en el podio.
 	Rank int `json:"rank,omitempty" db:"-"`
 	MunecoAppearance
@@ -66,7 +68,7 @@ func (s *Server) MonthItems(r *http.Request, now time.Time) ([]MunecoPerson, err
 func (s *Server) monthItems(r *http.Request, now time.Time, userID int64) ([]MunecoPerson, error) {
 	month := now.In(Asuncion).Format("2006-01")
 	var people []MunecoPerson
-	query := `SELECT u.id,COALESCE(NULLIF(u.nickname,''),u.name) name,u.name appearance_seed,
+	query := `SELECT u.id,COALESCE(NULLIF(u.nickname,''),u.name) name,u.name appearance_seed,COALESCE((SELECT height FROM character_heights WHERE user_id=u.id),100) height,
 		` + monthlyItemCountSQL + ` items,
 		EXISTS(SELECT 1 FROM orders o JOIN rounds r ON r.id=o.round_id WHERE o.user_id=u.id AND o.status='active' AND r.status='closed'
 			AND (SELECT COALESCE(SUM(i.quantity*i.unit_price),0) FROM order_items i WHERE i.order_id=o.id)>o.paid_amount) debt,

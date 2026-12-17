@@ -19,6 +19,7 @@ func (s *Server) routesUsers(mux *http.ServeMux) {
 	mux.HandleFunc("POST /usuarios/{id}/contrasena", s.RequireAdmin(usersForbidden, s.userAction("password")))
 	mux.HandleFunc("POST /usuarios/{id}/restablecer", s.RequireAdmin(usersForbidden, s.userAction("reset")))
 	mux.HandleFunc("POST /usuarios/{id}/perfil", s.RequireAdmin(usersForbidden, s.adminProfile))
+	mux.HandleFunc("POST /usuarios/{id}/altura", s.RequireAdmin(usersForbidden, s.characterHeight))
 	mux.HandleFunc("POST /usuarios/{id}/nombre", s.RequireAdmin(usersForbidden, s.userAction("name")))
 	mux.HandleFunc("POST /usuarios/{id}/eliminar", s.RequireAdmin(usersForbidden, s.userAction("delete")))
 }
@@ -32,6 +33,7 @@ type memberRow struct {
 	CreatedAt    string `db:"created_at"`
 	OrderCount   int64  `db:"order_count"`
 	MustChange   bool   `db:"must_change_password"`
+	Height       int    `db:"character_height"`
 	Self         bool   `db:"-"`
 }
 
@@ -43,7 +45,7 @@ func (s *Server) usersPage(w http.ResponseWriter, r *http.Request) error {
 		Admins  []memberRow
 		People  []memberRow
 	}{Search: NewSearch(r, "Buscar por nombre")}
-	q := `SELECT u.id,u.name,u.nickname,u.payment_alias,u.is_admin,u.created_at,u.must_change_password,
+	q := `SELECT u.id,u.name,u.nickname,u.payment_alias,u.is_admin,u.created_at,u.must_change_password,COALESCE((SELECT height FROM character_heights WHERE user_id=u.id),100) character_height,
 		(SELECT COUNT(*) FROM orders o WHERE o.user_id=u.id) order_count FROM users u`
 	var args []any
 	if data.Search.Q != "" {

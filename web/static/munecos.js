@@ -22,11 +22,14 @@
   const hash = s => { let h = 2166136261; for (const ch of s.toLowerCase()) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function geo(s) {
-    const rx = RX(s), ry = RY(s), cy = FL - ry, hr = 11 + s * 1.1, hy = cy - ry - hr * .4 + s * 3.1;
-    return { rx, ry, cy, hr, hy, ey: hy - 1, my: hy + hr * .45, fx: X + rx - 3, fy: cy - ry * .25, bx: X - rx + 3 };
+  // ht: altura en porcentaje de la normal; alarga o acorta las piernas y el cuerpo, la cabeza queda igual.
+  function geo(s, ht = 100) {
+    const lx = (ht - 100) * .4, fl = FL - lx;
+    const rx = RX(s), ry = RY(s) * (1 + (ht - 100) / 200), cy = fl - ry, hr = 11 + s * 1.1, hy = cy - ry - hr * .4 + s * 3.1;
+    return { rx, ry, cy, hr, hy, ey: hy - 1, my: hy + hr * .45, fx: X + rx - 3, fy: cy - ry * .25, bx: X - rx + 3, fl, lt: 179 - lx, lh: 11 + lx, ly: 180 - lx };
   }
-  const topOf = s => { const g = geo(s); return g.hy - g.hr * 1.9; };
+  const topOf = (s, ht) => { const g = geo(s, ht); return g.hy - g.hr * 1.9; };
+  const tw = w => topOf(w.s, w.look.height);
 
   const lookOf = p => {
     const color = (value, fallback) => /^#[0-9a-f]{6}$/i.test(value || '') ? value.toLowerCase() : fallback;
@@ -38,6 +41,7 @@
       hair_color: color(p.hair_color, '#5a3b2a'), accessory_color: color(p.accessory_color, '#222222'),
       hair_style: ['corto', 'largo', 'rizado', 'cresta', 'rapado', 'cola', 'trenzas', 'afro', 'custom'].includes(p.hair_style) ? p.hair_style : 'corto',
       hair_design: p.hair_design || '',
+      height: Math.max(80, Math.min(130, Math.round(Number(p.height) || 100))),
       accessories: Array.isArray(p.accessories) ? p.accessories.map(a=>({shape:a.shape,color:color(a.color,'#222222'),design:a.design||''})) : null,
       accessory: ['ninguno', 'anteojos', 'gorro', 'moño', 'vincha', 'corona', 'auriculares', 'estrella', 'custom'].includes(p.accessory) ? p.accessory : 'ninguno'
     };
@@ -56,7 +60,7 @@
 
   function draw(look, s) {
     const c = look.clothing_color, hc = look.hair_color, ac = look.accessory_color, SK=look.skin_color||'#f6d2b3', SKD=skinShadow(SK);
-    const g = geo(s), { rx, ry, cy, hr, hy, ey, my, fx, fy, bx } = g;
+    const g = geo(s, look.height), { rx, ry, cy, hr, hy, ey, my, fx, fy, bx } = g;
     let mouthFront='',mouthBack='';
     let h = '', h2 = '', backHair = '', torsoFront='',torsoBack='', feetL=['',''], feetR=['',''];
     if (look.hair_style === 'largo') backHair = `<path d="M${X - hr * 1.1} ${hy} Q${X - hr * 1.2} ${hy - hr * 1.5} ${X} ${hy - hr * 1.15} Q${X + hr * 1.2} ${hy - hr * 1.5} ${X + hr * 1.1} ${hy} L${X + hr * 1.35} ${hy + hr * 1.5} Q${X} ${hy + hr * 1.1} ${X - hr * 1.35} ${hy + hr * 1.5}Z" fill="${hc}"/>`;
@@ -99,8 +103,8 @@
     const cracks = s >= 8 ? `<path d="M${X - rx * .6} 194 l8 -3 l6 4 l9 -4 M${X + rx * .3} 194 l7 -4 l5 3 l10 -3" stroke="#8a7a66" stroke-width="1.2" fill="none"/>` : '';
     const cheeks = s >= 2 ? `<circle cx="${X - hr * .7}" cy="${my - 1}" r="${2 + s * .6}" fill="#F29A9A" opacity=".75"/><circle cx="${X + hr * .7}" cy="${my - 1}" r="${2 + s * .6}" fill="#F29A9A" opacity=".75"/>` : '';
     return `<svg viewBox="0 0 300 200" width="100%" height="100%" focusable="false">${cracks}
-<g class="lgL">${feetL[0]}<rect x="143" y="179" width="4" height="11" rx="2" fill="#3a3a3a"/><ellipse cx="144" cy="191" rx="4.5" ry="2.4" fill="#222"/>${feetL[1]}</g>
-<g class="lgR">${feetR[0]}<rect x="153" y="179" width="4" height="11" rx="2" fill="#3a3a3a"/><ellipse cx="156" cy="191" rx="4.5" ry="2.4" fill="#222"/>${feetR[1]}</g>
+<g class="lgL">${feetL[0]}<rect x="143" y="${g.lt}" width="4" height="${g.lh}" rx="2" fill="#3a3a3a"/><ellipse cx="144" cy="191" rx="4.5" ry="2.4" fill="#222"/>${feetL[1]}</g>
+<g class="lgR">${feetR[0]}<rect x="153" y="${g.lt}" width="4" height="${g.lh}" rx="2" fill="#3a3a3a"/><ellipse cx="156" cy="191" rx="4.5" ry="2.4" fill="#222"/>${feetR[1]}</g>
 <g class="bodyG">
 <g class="hairBack">${backHair}</g>
 <g class="armB"><path d="M${bx} ${fy} q-8 4 -8 12" stroke="${SK}" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>
@@ -220,6 +224,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     ['¿Me convidás?', 'Ni en sueños'], ['¿Viste el pedido de hoy?', 'Lo vi, lo pedí y lo comí'], ['¿Hacemos dieta juntos?', 'Dale, después de la merienda'], ['¿Pedimos para compartir?', 'Compartir es pedir dos'], ['¿Quién paga hoy?', 'El último que llega a la medialuna'], ['Te veo cambiado', 'Es la luz... y los bollos'], ['¿Corremos una carrera?', 'Solo si la meta es la panadería'], ['¿Cuántas comiste?', 'Contando esta... ¿o sin contar esta?']];
 
   let Z = 1, closeup = null, moment = null, mine = null, booting = false;
+  let everyone = [];
   let round = null, podium = null, podiumEl = null, table = null, TX = 0, ball = null;
   let pen = null, board = null, penW = -1, PW = 0, tomatoT = 240, tomatoes = 0, collectT = 900, lastAct = performance.now();
   let gen = 0, root, stage, btn, me = 0, ws = [], K = .6, visible = false, running = false, refreshTimer = 0, lastFetch = 0;
@@ -434,7 +439,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   }
   function rebuild(w) {
     w.s = stageOf(w.items);
-    w.g = geo(w.s);
+    w.g = geo(w.s, w.look.height);
     w.inf.innerHTML = `<div class="muneco-body">${draw(w.look, w.s)}</div>`;
     w.inf.querySelector('svg').id = `muneco-svg-${w.id}`;
     if (closeup && closeup.w === w) closeupFrame(w);
@@ -448,17 +453,17 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   }
   function size(w) {
     Object.assign(w.el.style, { width: `${300 * K}px`, height: `${200 * K}px` });
-    w.bub.style.bottom = `${Math.min((200 - topOf(w.s) + 6) * K, stage.clientHeight - 48)}px`;
+    w.bub.style.bottom = `${Math.min((200 - tw(w) + 6) * K, stage.clientHeight - 48)}px`;
     render(w);
   }
   function fitScale() {
     SW = stage.clientWidth; BW = btn ? btn.offsetWidth + 24 : 4;
-    const maxS = ws.reduce((m, w) => Math.max(m, w.s), 0);
+    const minTop = ws.reduce((m, w) => Math.min(m, tw(w)), topOf(0));
     const avail = stage.clientHeight - parseFloat(getComputedStyle(stage).paddingBottom || 0) - 30;
     // Más chicos que el alto disponible, para que no se encimen.
     // En pantallas angostas también según el ancho que ocupan todos juntos.
     const wide = ws.reduce((t, w) => t + 2 * RX(w.s), 0);
-    const k = Math.min(.44 * Z, avail / (195 - topOf(maxS)) * .75, wide ? SW * .8 / wide * Z : 1);
+    const k = Math.min(.44 * Z, avail / (195 - minTop) * .75, wide ? SW * .8 / wide * Z : 1);
     if (Math.abs(k - K) > .001) { K = k; ws.forEach(size); }
     stage.style.setProperty('--mk', (K / .44).toFixed(3)); // césped y fondo acompañan el tamaño de los muñecos
   }
@@ -493,7 +498,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   function placard(w) {
     const n = document.createElement('span');
     n.className = 'muneco-placard'; n.textContent = pick(J.sign);
-    n.style.bottom = `${(200 - topOf(w.s) + 4) * K}px`;
+    n.style.bottom = `${(200 - tw(w) + 4) * K}px`;
     // Más chico que el letrero del corral, y siempre dentro de la franja.
     n.style.fontSize = `${Math.max(9, Math.min(13, 18 * K))}px`;
     w.el.appendChild(n);
@@ -543,7 +548,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     w.crew = crew; setState(w, 'caught'); talk(w, pick(J.caught));
     // Entre dos o más, a veces lo llevan en andas, acostado sobre las cabezas.
     w.carry = crew.length >= 2 && Math.random() < .5;
-    const len = (200 - topOf(w.s)) * K;
+    const len = (200 - tw(w)) * K;
     let off = rpx(w.s) * .8;
     crew.forEach((h, i) => {
       if (w.carry) h.off = (i / (crew.length - 1) - .5) * len * .75;
@@ -567,7 +572,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   function bucket(w) {
     const n = document.createElement('span'), sz = Math.max(14, w.g.hr * K * 1.8);
     n.className = 'muneco-bucket';
-    Object.assign(n.style, { bottom: `${(200 - topOf(w.s) + 6) * K}px`, width: `${sz}px`, height: `${sz * .8}px`, marginLeft: `${-sz / 2}px` });
+    Object.assign(n.style, { bottom: `${(200 - tw(w) + 6) * K}px`, width: `${sz}px`, height: `${sz * .8}px`, marginLeft: `${-sz / 2}px` });
     w.el.appendChild(n);
     n.animate([{ rotate: '0deg' }, { rotate: '0deg', offset: .2 }, { rotate: '-120deg', offset: .45 }, { rotate: '-120deg', offset: .8 }, { rotate: '0deg' }], { duration: 1100, easing: 'ease-in-out' });
   }
@@ -810,7 +815,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (b.kept) {
       const k = b.kept;
       if (!k.el.isConnected || k.state !== 'keep') { endBall(false); return; }
-      b.x = k.c; b.h = (200 - topOf(k.s)) * K - 2; b.vx = 0;
+      b.x = k.c; b.h = (200 - tw(k)) * K - 2; b.vx = 0;
     } else if (b.pause > 0 || b.end) {
       if (b.pause > 0 && --b.pause === 0 && !b.end) { b.x = (gl + gw + gr) / 2; b.h = 90 * K / .44; b.vx = (Math.random() - .5) * 2; b.vy = 0; }
     } else {
@@ -944,7 +949,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
         }
         if (w.carry) {
           // Lo levantan sobre las cabezas y lo llevan acostado, con la cabeza hacia el corral.
-          const top = crew.reduce((t, h) => t + (200 - topOf(h.s)) * K, 0) / crew.length, lay = top + RX(w.s) * .55 * K - (200 - w.g.cy) * K;
+          const top = crew.reduce((t, h) => t + (200 - tw(h)) * K, 0) / crew.length, lay = top + RX(w.s) * .55 * K - (200 - w.g.cy) * K;
           if (w.st === 2) talk(crew[0], pick(J.lift), null, true);
           if (w.st === 60) talk(w, pick(J.carried), null, true);
           if (w.st < 30) { w.y += (lay - w.y) * .15; crew.forEach(h => { h.c = w.c + h.off; h.dir = -1; }); break; }
@@ -1015,7 +1020,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
       }
       case 'shower':
         if (w.st === 1) bucket(w);
-        if (w.st > 18 && w.st < 52 && w.st % 2 === 0) { const [x, y] = at(w, X + (Math.random() - .5) * w.g.hr * 2, topOf(s)); puff(x, y, 3 + Math.random() * 3, '#7cc0ff', (Math.random() - .5) * 20, (200 - topOf(s)) * K, 500, 'cubic-bezier(.5,0,1,.7)'); }
+        if (w.st > 18 && w.st < 52 && w.st % 2 === 0) { const [x, y] = at(w, X + (Math.random() - .5) * w.g.hr * 2, tw(w)); puff(x, y, 3 + Math.random() * 3, '#7cc0ff', (Math.random() - .5) * 20, (200 - topOf(s)) * K, 500, 'cubic-bezier(.5,0,1,.7)'); }
         if (w.st === 36) { clean(w); if (w.dressed !== dressKey(w)) { dress(w); dust(w, 6); } }
         if (w.st === 66) talk(w, pick(J.shower));
         if (w.st === 80) { openGate(); setState(w, 'free'); talk(w, pick(J.freed)); }
@@ -1220,7 +1225,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     w.jv += (-dl * (.8 + s * .25) - w.j) * .18; w.jv *= .84; w.j = Math.max(-5, Math.min(5, w.j + w.jv));
     w.hv += (-dl * 2.2 - w.hl) * .2; w.hv *= .78; w.hl += w.hv;
     const bounce = rolling ? Math.abs(Math.sin(w.ang * Math.PI / 90)) * 3 : 0;
-    r.body.setAttribute('transform', `translate(0 ${-lift - bounce}) rotate(${w.ang} ${X} ${g.cy}) translate(${X} ${FL}) scale(${sx} ${sy}) translate(${-X} ${-FL})`);
+    r.body.setAttribute('transform', `translate(0 ${-lift - bounce}) rotate(${w.ang} ${X} ${g.cy}) translate(${X} ${g.fl}) scale(${sx} ${sy}) translate(${-X} ${-g.fl})`);
     let legA = air ? Math.sin(w.st * (w.state === 'drag' ? .35 : .7)) * (w.state === 'drag' ? 24 : 14) : sp * 26 * a, lo = rolling || (w.state === 'crouch' && w.st > 14) ? 0 : 1;
     if (w.state === 'dig') legA = Math.sin(w.st * 1.2) * 30;
     if (w.state === 'climb') legA = Math.sin(w.st * .6) * 28;
@@ -1233,7 +1238,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (w.state === 'dance') legA = Math.sin(w.st * .4 + w.dph) * 22;
     if (w.state === 'play' && w.kicked > 0) legA = -45 * w.kicked / 10;
     if (w.state === 'sit') lo = 0;
-    r.lL.setAttribute('transform', `rotate(${legA} 145 180)`); r.lR.setAttribute('transform', `rotate(${-legA} 155 180)`);
+    r.lL.setAttribute('transform', `rotate(${legA} 145 ${g.ly})`); r.lR.setAttribute('transform', `rotate(${-legA} 155 ${g.ly})`);
     r.lL.setAttribute('opacity', lo); r.lR.setAttribute('opacity', lo);
     const bb = g.cy + g.ry;
     const fat = w.fat || 0;
@@ -1378,7 +1383,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   }
   // Arrastrar y soltar: con el mouse o el dedo se levanta un muñeco; al soltarlo cae según su peso.
   const tier = s => s < 3 ? 0 : s < 6 ? 1 : s < 8 ? 2 : 3;
-  const maxY = w => Math.max(0, stage.getBoundingClientRect().top + floorY() - (FL - topOf(w.s)) * K - 8);
+  const maxY = w => Math.max(0, stage.getBoundingClientRect().top + floorY() - (FL - tw(w)) * K - 8);
   let drag = null;
   function startDrag(w, e) {
     if (reduce || !visible || e.button > 0 || drag || w.state === 'enter' || w.state === 'leave') return;
@@ -1588,6 +1593,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   function sync(data) {
     me = data.me;
     mine = (data.people || []).find(p => p.id === me) || null;
+    everyone = data.people || [];
     round = data.round || null;
     podium = data.podium?.length ? { ids: data.podium, month: data.podium_month } : null;
     const thresholds = thresholdsOf(data.thresholds) || T;
@@ -1668,6 +1674,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
       const res = await fetch(root.dataset.src, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
       if (!res.ok || !(res.headers.get('Content-Type') || '').includes('application/json')) return;
       sync(await res.json());
+      document.querySelectorAll('[data-height-form]').forEach(paintHeight);
       paintHead();
       paintEmpty();
       playMoment();
@@ -1756,7 +1763,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (!running && visible) start();
   }
   function closeupFrame(w) {
-    const g = geo(w.s), top = topOf(w.s) - 14, h = 200 - top + 4, wv = Math.max(2 * g.rx + 70, h * 1.05);
+    const g = w.g, top = tw(w) - 14, h = 200 - top + 4, wv = Math.max(2 * g.rx + 70, h * 1.05);
     closeup.svg.setAttribute('viewBox', `${X - wv / 2} ${top} ${wv} ${h}`);
   }
   function closeupKey(e) { if (e.key === 'Escape') closeCloseup(); }
@@ -1823,11 +1830,22 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     document.querySelectorAll('[data-empty-muneco]').forEach(el => {
       if (el.dataset.key === key) return;
       el.dataset.key = key;
-      const top = topOf(s) - 8;
+      const top = topOf(s, look.height) - 8;
       el.innerHTML = draw(look, s).replace('viewBox="0 0 300 200"', `viewBox="${X - RX(s) - 40} ${top} ${2 * (RX(s) + 40)} ${208 - top}"`);
       el.style.setProperty('--c', look.clothing_color);
     });
   }
+
+  // Usuarios → Muñeco: vista previa de la altura que elige el administrador, en un marco fijo
+  // para que se note la diferencia al mover el control.
+  function paintHeight(form) {
+    const preview = form.querySelector('[data-height-preview]'), p = everyone.find(o => o.id === Number(form.dataset.heightForm));
+    if (!preview || !p) return;
+    const look = lookOf({ ...p, height: form.querySelector('[name="height"]')?.value }), s = stageOf(p.items), top = topOf(s, 130) - 8;
+    preview.innerHTML = draw(look, s).replace('viewBox="0 0 300 200"', `viewBox="${X - RX(s) - 40} ${top} ${2 * (RX(s) + 40)} ${200 - top}"`);
+    preview.style.setProperty('--c', look.clothing_color);
+  }
+  document.addEventListener('input', e => { const f = e.target.closest?.('[data-height-form]'); if (f) paintHeight(f); });
 
   // El pasto se puede tocar: doble clic tira una pelota y un toque largo hace sonar el silbato.
   function groundPlay(g) {
@@ -1891,7 +1909,9 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     }
     if(form.dataset.kind==='skin')fields.skin_color=fields.shape;
     if (form.dataset.kind && form.dataset.kind!=='skin') fields[form.dataset.kind==='eye'?'eye_style':form.dataset.kind==='hair'?'hair_style':'accessory']=fields.shape;
-    const s = stageOf(Number(preview.dataset.items) || 0, thresholdsOf(preview.dataset.thresholds) || T), top = topOf(s) - 8;
+    // El muñeco propio se ve con la altura que le dio un administrador.
+    fields.height = !form.dataset.kind && mine ? mine.height : 100;
+    const s = stageOf(Number(preview.dataset.items) || 0, thresholdsOf(preview.dataset.thresholds) || T), top = topOf(s, lookOf(fields).height) - 8;
     const viewBox = `${X - RX(s) - 40} ${top} ${2 * (RX(s) + 40)} ${208 - top}`;
     if(form.dataset.kind){
       if(fields.shape==='custom'){
