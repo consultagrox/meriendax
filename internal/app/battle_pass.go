@@ -45,6 +45,13 @@ func (s *Server) loadBattlePass(r *http.Request) (battlePassData, error) {
 	if err != nil {
 		return data, err
 	}
+	eyes, err := s.eyeStyles(r)
+	if err != nil {
+		return data, err
+	}
+	for _, eye := range eyes {
+		data.Rewards = append(data.Rewards, characterItem{ID: eye.ID, Kind: "eye", Name: eye.Name, Shape: eye.Shape, Design: eye.Design, BuiltinKey: eye.BuiltinKey, RequiredOrders: eye.RequiredOrders, Obtainable: eye.Obtainable, Available: eye.Available})
+	}
 	data.Rewards = slices.DeleteFunc(data.Rewards, func(item characterItem) bool {
 		return !item.Obtainable || (item.BuiltinKey != "" && item.RequiredOrders == 0)
 	})

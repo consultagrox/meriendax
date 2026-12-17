@@ -137,7 +137,7 @@ func TestMigrateLegacyAccessory(t *testing.T) {
 	admin.get("/cuenta/contrasena")
 	admin.post("/cuenta/personaje", appearanceForm())
 	data := exportBytes(t, admin)
-	old := withCopy(t, data, "DROP TABLE user_accessories", "ALTER TABLE character_items DROP COLUMN design", "ALTER TABLE users DROP COLUMN nickname", "ALTER TABLE users DROP COLUMN payment_alias", "ALTER TABLE character_items DROP COLUMN obtainable", "ALTER TABLE user_appearance DROP COLUMN skin_color", "ALTER TABLE user_appearance DROP COLUMN eye_style", "DELETE FROM character_items WHERE builtin_key<>''", "DROP INDEX character_builtin", "ALTER TABLE character_items DROP COLUMN builtin_key", "ALTER TABLE user_appearance DROP COLUMN eye_item_id", "DROP TABLE eye_styles", "ALTER TABLE user_appearance DROP COLUMN skin_item_id", "DELETE FROM character_items WHERE kind='skin'", "PRAGMA user_version=8")
+	old := withCopy(t, data, "DROP TABLE user_accessories", "ALTER TABLE character_items DROP COLUMN design", "ALTER TABLE users DROP COLUMN nickname", "ALTER TABLE users DROP COLUMN payment_alias", "ALTER TABLE character_items DROP COLUMN obtainable", "ALTER TABLE user_appearance DROP COLUMN skin_color", "ALTER TABLE user_appearance DROP COLUMN eye_style", "DELETE FROM character_items WHERE builtin_key<>''", "DROP INDEX character_builtin", "ALTER TABLE character_items DROP COLUMN builtin_key", "ALTER TABLE user_appearance DROP COLUMN eye_item_id", "DROP TABLE eye_styles", "ALTER TABLE user_appearance DROP COLUMN skin_item_id", "DELETE FROM character_items WHERE kind='skin'", "DROP TABLE eye_grants", "PRAGMA user_version=8")
 	dst := newTestApp(t)
 	other := dst.login("Other", true)
 	response := importFile(other, "claveSegura1", old)

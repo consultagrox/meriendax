@@ -5,7 +5,7 @@
 <div class="appearance-stage"><div data-muneco-preview data-items="{{.Items}}" data-thresholds="{{json $v.Data.MunecoThresholds}}" role="img" aria-label="Vista previa de tu personaje"></div>
 <div class="appearance-colors"><label class="color-chip"><input type="color" name="clothing_color" value="{{.ClothingColor}}" required><span>Ropa</span></label><label class="color-chip"><input type="color" name="hair_color" value="{{.HairColor}}" required><span>Cabello</span></label></div></div>
 <div class="appearance-choices"><div><label for="muneco-eye-style">Estilo de ojos *</label><select id="muneco-eye-style" name="eye_style" required>
-{{$choice := .EyeChoice}}{{range $v.Data.EyeStyles}}{{$value := printf "eye:%d" .ID}}<option value="{{$value}}"{{if eq $choice $value}} selected{{end}}>{{.Name}}</option>{{end}}
+{{$choice := .EyeChoice}}{{if eq $choice "base"}}<option value="base" selected>Clásicos</option>{{end}}{{range $v.Data.EyeStyles}}{{$value := printf "eye:%d" .ID}}<option value="{{$value}}"{{if eq $choice $value}} selected{{end}}>{{.Name}}{{if not .Available}}{{if not .Obtainable}} · Solo asignación{{else}} · {{.RequiredOrders}} pedidos{{end}}{{end}}</option>{{end}}
 </select></div>
 <fieldset><legend>Tono de piel</legend><div class="wardrobe-list" data-skin-list></div></fieldset>
 <fieldset><legend>Peinado</legend><div class="wardrobe-list" data-hair-list></div></fieldset>

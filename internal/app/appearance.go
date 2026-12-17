@@ -69,6 +69,9 @@ func (s *Server) saveAppearance(w http.ResponseWriter, r *http.Request) error {
 	}
 	if !r.PostForm.Has("eye_style") {
 		a.EyeStyle = previous.EyeChoice()
+		if previous.EyeItemID == 0 {
+			a.EyeStyle = previous.EyeStyle
+		}
 	}
 	if !appearanceColor.MatchString(a.ClothingColor) || !appearanceColor.MatchString(a.HairColor) || !appearanceColor.MatchString(a.AccessoryColor) {
 		return FailTo("/cuenta/contrasena", "Elegí un color válido para cada parte del personaje.")

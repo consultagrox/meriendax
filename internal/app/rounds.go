@@ -2,6 +2,7 @@ package app
 
 import (
 	"net/http"
+	"time"
 
 	"meriendax/internal/db"
 )
@@ -61,6 +62,7 @@ func (s *Server) homeUser(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	data := struct {
+		Leaders     []homeLeader
 		Active      *Round
 		Pending     *PendingData
 		Manages     bool           // administra o recepciona la recepción activa
@@ -116,6 +118,10 @@ func (s *Server) homeUser(w http.ResponseWriter, r *http.Request) error {
 		if t.Pending > 0 || t.Refund > 0 {
 			data.Collections = &t
 		}
+	}
+	data.Leaders, err = s.monthLeaders(r, time.Now())
+	if err != nil {
+		return err
 	}
 	return s.Render(w, r, "home", "Inicio", "home", data)
 }

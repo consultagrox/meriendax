@@ -38,6 +38,10 @@ type munecosData struct {
 	Thresholds []int64        `json:"thresholds"`
 }
 
+// Conteo mensual compartido por los personajes y el ranking del inicio.
+const monthlyItemCountSQL = `(SELECT COALESCE(SUM(i.quantity),0) FROM order_items i JOIN orders o ON o.id=i.order_id JOIN rounds r ON r.id=o.round_id
+	WHERE o.user_id=u.id AND o.status='active' AND r.status<>'cancelled' AND substr(r.created_at,1,7)=?)`
+
 // MonthItems suma las unidades de artículos de los pedidos vigentes de cada persona en
 // recepciones no canceladas del mes.
 func (s *Server) MonthItems(r *http.Request, now time.Time) ([]MunecoPerson, error) {
@@ -48,8 +52,7 @@ func (s *Server) monthItems(r *http.Request, now time.Time, userID int64) ([]Mun
 	month := now.In(Asuncion).Format("2006-01")
 	var people []MunecoPerson
 	query := `SELECT u.id,COALESCE(NULLIF(u.nickname,''),'Sin apodo') name,u.name appearance_seed,
-		(SELECT COALESCE(SUM(i.quantity),0) FROM order_items i JOIN orders o ON o.id=i.order_id JOIN rounds r ON r.id=o.round_id
-			WHERE o.user_id=u.id AND o.status='active' AND r.status<>'cancelled' AND substr(r.created_at,1,7)=?) items,
+		` + monthlyItemCountSQL + ` items,
 		EXISTS(SELECT 1 FROM orders o JOIN rounds r ON r.id=o.round_id WHERE o.user_id=u.id AND o.status='active' AND r.status='closed'
 			AND (SELECT COALESCE(SUM(i.quantity*i.unit_price),0) FROM order_items i WHERE i.order_id=o.id)>o.paid_amount) debt,
 		COALESCE(a.eye_item_id,0) eye_item_id,COALESCE(sk.shape,'#f6d2b3') skin_color,COALESCE(sk.id,0) skin_item_id,COALESCE(a.eye_style,'clasicos') eye_style,

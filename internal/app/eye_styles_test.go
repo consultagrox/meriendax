@@ -88,7 +88,7 @@ func TestEyeStylesMigrationAndExport(t *testing.T) {
 	f.Set("eye_style", "ojeras")
 	admin.post("/cuenta/personaje", f)
 	data := exportBytes(t, admin)
-	old := withCopy(t, data, "ALTER TABLE user_appearance DROP COLUMN eye_item_id", "DROP TABLE eye_styles", "ALTER TABLE user_appearance DROP COLUMN skin_item_id", "DELETE FROM character_items WHERE kind='skin'", "PRAGMA user_version=13")
+	old := withCopy(t, data, "ALTER TABLE user_appearance DROP COLUMN eye_item_id", "DROP TABLE eye_styles", "ALTER TABLE user_appearance DROP COLUMN skin_item_id", "DELETE FROM character_items WHERE kind='skin'", "DROP TABLE eye_grants", "PRAGMA user_version=13")
 	for _, copy := range [][]byte{data, old} {
 		dst := newTestApp(t)
 		if res := importFile(dst.login("Otro", true), "claveSegura1", copy); res.Location != "/ingresar" {

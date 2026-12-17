@@ -125,7 +125,7 @@ func TestSkinMigrationPreservesReferencesAndLegacyTones(t *testing.T) {
 	a.S.DB.MustExec("INSERT INTO user_accessories(user_id,slot,item_id,shape,color) VALUES(?,4,-101,'ninguno','#abcdef')", ana)
 	a.S.DB.MustExec("INSERT INTO character_items(id,kind,name,shape,required_orders) VALUES(900,'hair','Eliminado','cola',0)")
 	a.S.DB.MustExec("DELETE FROM character_items WHERE id=900")
-	data := withCopy(t, exportBytes(t, admin), "ALTER TABLE user_appearance DROP COLUMN skin_item_id", "DELETE FROM character_items WHERE kind='skin'", "PRAGMA user_version=14")
+	data := withCopy(t, exportBytes(t, admin), "ALTER TABLE user_appearance DROP COLUMN skin_item_id", "DELETE FROM character_items WHERE kind='skin'", "DROP TABLE eye_grants", "ALTER TABLE eye_styles DROP COLUMN required_orders", "ALTER TABLE eye_styles DROP COLUMN obtainable", "PRAGMA user_version=14")
 	dst := newTestApp(t)
 	if res := importFile(dst.login("Otro", true), "claveSegura1", data); res.Location != "/ingresar" {
 		t.Fatal("falló la migración", res.Body)

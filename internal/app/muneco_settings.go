@@ -81,7 +81,7 @@ func (s *Server) munecoSettingsPage(w http.ResponseWriter, r *http.Request) erro
 		return err
 	}
 	grants := []characterGrant{}
-	if err := s.DB.SelectContext(r.Context(), &grants, "SELECT g.user_id,g.item_id,COALESCE(NULLIF(u.nickname,''),u.name)||' ('||u.name||')' user_name,i.name item_name FROM character_grants g JOIN users u ON u.id=g.user_id JOIN character_items i ON i.id=g.item_id ORDER BY sort_key(u.name),i.name"); err != nil {
+	if err := s.DB.SelectContext(r.Context(), &grants, "SELECT g.user_id,g.item_id,CAST(g.item_id AS TEXT) item_value,COALESCE(NULLIF(u.nickname,''),u.name)||' ('||u.name||')' user_name,i.name item_name FROM character_grants g JOIN users u ON u.id=g.user_id JOIN character_items i ON i.id=g.item_id UNION ALL SELECT g.user_id,g.item_id,'eye:'||g.item_id item_value,COALESCE(NULLIF(u.nickname,''),u.name)||' ('||u.name||')' user_name,e.name item_name FROM eye_grants g JOIN users u ON u.id=g.user_id JOIN eye_styles e ON e.id=g.item_id ORDER BY user_name,item_name"); err != nil {
 		return err
 	}
 	return s.Render(w, r, "muneco-settings", "Configuración", "muneco-settings", map[string]any{"Ranges": rows, "Items": items, "Users": users, "Grants": grants, "EyeStyles": eyes, "EyeShapes": eyeShapes, "HairShapes": hairShapes, "AccessoryShapes": accessoryShapes})

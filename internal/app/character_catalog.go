@@ -51,10 +51,11 @@ type characterUser struct {
 	Name string
 }
 type characterGrant struct {
-	UserID   int64  `db:"user_id"`
-	ItemID   int64  `db:"item_id"`
-	UserName string `db:"user_name"`
-	ItemName string `db:"item_name"`
+	ItemValue string `db:"item_value"`
+	UserID    int64  `db:"user_id"`
+	ItemID    int64  `db:"item_id"`
+	UserName  string `db:"user_name"`
+	ItemName  string `db:"item_name"`
 }
 
 const orderCountSQL = `(SELECT COUNT(*) FROM orders o JOIN rounds r ON r.id=o.round_id WHERE o.user_id=? AND o.status='active' AND r.status<>'cancelled')`
@@ -146,6 +147,9 @@ func (s *Server) saveCharacterItem(w http.ResponseWriter, r *http.Request) error
 	return s.done(w, r, "Elemento guardado.", configurationPath)
 }
 func (s *Server) grantCharacterItem(w http.ResponseWriter, r *http.Request) error {
+	if strings.HasPrefix(r.PostForm.Get("item_id"), "eye:") {
+		return s.grantEyeStyle(w, r)
+	}
 	userID, e1 := strconv.ParseInt(r.PostForm.Get("user_id"), 10, 64)
 	itemID, e2 := strconv.ParseInt(r.PostForm.Get("item_id"), 10, 64)
 	var valid bool

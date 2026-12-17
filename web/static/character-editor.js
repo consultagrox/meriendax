@@ -12,7 +12,7 @@
   if($(form,'[name=skin_item]').value==='base'){const base={value:'base',kind:'skin',name:'Original',shape:'#f6d2b3',available:true};catalog.unshift(base);byValue.set(base.value,base);}
   const skinInput=$(form,'[name=skin_item]');
   const hairInput=$(form,'[name=hair_style]'),accessoryInput=$(form,'[name=accessories]'),defaultColor=$(form,'[name=accessory_color]').value;
-  const eyeStyles=parse(form.dataset.eyes),eyeLook=()=>{const value=$(form,'[name=eye_style]').value,item=eyeStyles.find(i=>'eye:'+i.id===value);return {eye_style:item?.shape||'clasicos',eye_design:item?.design||''};};
+  const eyeStyles=parse(form.dataset.eyes),selectedEye=()=>eyeStyles.find(i=>'eye:'+i.id===$(form,'[name=eye_style]').value),eyeLook=()=>{const value=$(form,'[name=eye_style]').value,item=eyeStyles.find(i=>'eye:'+i.id===value);return {eye_style:item?.shape||'clasicos',eye_design:item?.design||''};};
   const colorInputs=all(form,'[name=clothing_color],[name=hair_color],[name=skin_color],[name=eye_style]');
   const originalFields=new Map(colorInputs.map(c=>[c,c.value]));
   // Un accesorio de cada tipo: si había repetidos, queda el primero.
@@ -39,7 +39,7 @@
     const color=$(card,'.wardrobe-color');if(color){color.hidden=!worn;if(worn)$(color,'input').value=worn.color;}
    }
    const dirty=skin!==initial.skin||hair!==initial.hair||JSON.stringify(equipped)!==JSON.stringify(initial.equipped)||colorInputs.some(c=>c.value!==originalFields.get(c));
-   save.disabled=!dirty||byValue.get(skin)?.available===false;discard.disabled=!dirty;
+   save.disabled=!dirty||byValue.get(skin)?.available===false||selectedEye()?.available===false;discard.disabled=!dirty;
    renderer.paintEditor(form);
   }
   function cards(){

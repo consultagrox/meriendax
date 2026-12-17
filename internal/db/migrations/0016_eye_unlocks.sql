@@ -1,0 +1,7 @@
+ALTER TABLE eye_styles ADD COLUMN required_orders INTEGER NOT NULL DEFAULT 0 CHECK(required_orders BETWEEN 0 AND 1000000);
+ALTER TABLE eye_styles ADD COLUMN obtainable INTEGER NOT NULL DEFAULT 1 CHECK(obtainable IN (0,1));
+CREATE TABLE eye_grants (
+ user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ item_id INTEGER NOT NULL REFERENCES eye_styles(id) ON DELETE CASCADE,
+ PRIMARY KEY(user_id,item_id)
+);

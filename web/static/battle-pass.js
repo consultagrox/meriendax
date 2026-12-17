@@ -66,15 +66,15 @@
 
     function rewardCard(item, person, orders, thresholds) {
       const card = make('article', 'battle-reward');
-      card.dataset.rewardId = item.id;
+      card.dataset.rewardId = item.id;card.dataset.rewardKind=item.kind;
       card.dataset.available = String(item.available);
       card.append(make('h2', 'battle-reward-name', item.name));
-      card.append(make('span', 'battle-kind', item.kind === 'skin' ? 'Piel' : item.kind === 'hair' ? 'Cabello' : 'Accesorio'));
+      card.append(make('span', 'battle-kind', item.kind === 'eye' ? 'Ojos' : item.kind === 'skin' ? 'Piel' : item.kind === 'hair' ? 'Cabello' : 'Accesorio'));
       const preview = make('div', 'battle-preview');
       preview.setAttribute('role', 'img');
       preview.setAttribute('aria-label', `${person.name} con ${item.name}`);
       const look = { ...person, accessories: (person.accessories || []).map(a => ({ ...a })) };
-      if(item.kind==='skin'){look.skin_color=item.shape;} else if (item.kind === 'hair') {
+      if(item.kind==='eye'){look.eye_style=item.shape;look.eye_design=item.design;} else if(item.kind==='skin'){look.skin_color=item.shape;} else if (item.kind === 'hair') {
         look.hair_style = item.shape;
         look.hair_design = item.design;
       } else if (!look.accessories.some(a => a.item_id === item.id)) {

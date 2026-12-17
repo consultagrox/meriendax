@@ -236,7 +236,7 @@ func TestDataImportMigratesOldCopy(t *testing.T) {
 	src := newTestApp(t)
 	data := exportBytes(t, src.login("Carla", true))
 	// Copia de la versión anterior: sin la tabla de huellas.
-	old := withCopy(t, data, "DROP TABLE user_accessories", "DROP TABLE character_grants", "DROP TABLE user_appearance", "DROP TABLE character_items", "DROP TABLE passkeys", "ALTER TABLE users DROP COLUMN nickname", "ALTER TABLE users DROP COLUMN payment_alias", "DROP TABLE eye_styles", "PRAGMA user_version=5")
+	old := withCopy(t, data, "DROP TABLE user_accessories", "DROP TABLE character_grants", "DROP TABLE user_appearance", "DROP TABLE character_items", "DROP TABLE passkeys", "ALTER TABLE users DROP COLUMN nickname", "ALTER TABLE users DROP COLUMN payment_alias", "DROP TABLE eye_styles", "DROP TABLE eye_grants", "PRAGMA user_version=5")
 	dst := newTestApp(t)
 	admin := dst.login("Admin", true)
 	if res := importFile(admin, "claveSegura1", old); res.Location != "/ingresar" {
