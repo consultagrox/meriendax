@@ -299,43 +299,85 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   }
   const at = (w, svgX, svgY) => [w.c + (svgX - X) * K * w.dirS, floorY() - w.y - w.ev - (200 - svgY) * K];
 
-  // La tarima: un segundo piso de madera con un escalón a cada lado. Quien pasa por ahí sube y baja de un salto.
-  const DH = 40;
-  let deck = null, DX = 0, DWp = 0, giant = false;
-  const stepW = () => 16 * K / .44;
-  function groundAt(x) {
-    if (!deck || deck.hidden) return 0;
-    const d = Math.abs(x - DX);
-    return d < DWp / 2 ? DH * K : d < DWp / 2 + stepW() ? DH * K / 2 : 0;
+  // El puente: un segundo piso a lo largo de la franja para repartir a la gente en dos alturas.
+  // Se sube y se baja por las escaleras de las puntas; los de abajo pasan por debajo.
+  const BHU = 60, STEPS = 5;
+  const BRIDGE_OK = new Set(['walk', 'idle', 'sleep', 'yawn', 'dance', 'laugh', 'cheer', 'hop', 'joy', 'dizzy', 'crouch', 'roll', 'lament', 'sign', 'five']);
+  let bridge = null, giant = false, upN = 0, upT = 0;
+  const B = { x0: 0, x1: 0, sw: 0, h: 0 };
+  const bridgeOn = () => !!bridge && !bridge.hidden;
+  const onDeck = x => x >= B.x0 + B.sw && x <= B.x1 - B.sw;
+  // Altura del piso de arriba en cada lugar: plana en el medio, en escalones en las puntas.
+  function profile(x) {
+    if (x <= B.x0 || x >= B.x1) return 0;
+    const f = Math.min(1, (x - B.x0) / B.sw, (B.x1 - x) / B.sw);
+    return B.h * Math.ceil(f * STEPS) / STEPS;
   }
-  function placeDeck() {
-    const room = SW - PW, w = Math.round(Math.min(150 * K / .44, room * .26)), x = Math.round(PW + room * (SW < 500 ? .3 : .36));
-    if (!deck || !deck.isConnected) {
-      deck = document.createElement('div');
-      deck.className = 'munecos-deck'; deck.setAttribute('aria-hidden', 'true');
-      stage.querySelector('.munecos-ground').after(deck);
+  function setLvl(w, l) {
+    if ((w.lvl || 0) === l) return;
+    w.lvl = l;
+    if (l && bridge) bridge.after(w.el); else stage.appendChild(w.el); // los de arriba quedan detrás de los de abajo
+  }
+  function placeBridge() {
+    const room = SW - PW, hide = reduce || room < 300;
+    if (!bridge || !bridge.isConnected) {
+      bridge = document.createElement('div');
+      bridge.className = 'munecos-bridge'; bridge.setAttribute('aria-hidden', 'true');
+      stage.querySelector('.munecos-ground').after(bridge);
     }
-    const hide = room < 240 || !!podiumEl, key = `${x}|${w}|${K.toFixed(3)}|${hide}`;
-    if (deck.dataset.k === key) return;
-    deck.dataset.k = key; DX = x; DWp = w; deck.hidden = hide;
-    const sw = stepW(), t = 6 * K, H = (DH + 12) * K, Wt = w + 2 * sw, mid = DH * K / 2, n = Math.max(2, Math.round(w / (22 * K)));
-    const box = (x0, y0, bw) => `<rect x="${x0}" y="${y0}" width="${bw}" height="${H - y0}" fill="#a8763f" stroke="#7a5230" stroke-width="${1.2 * K}"/><rect x="${x0}" y="${y0}" width="${bw}" height="${t}" fill="#c99a5e" stroke="#7a5230" stroke-width="${1.2 * K}"/>`;
-    let planks = '';
-    for (let i = 1; i < n; i++) planks += `<line x1="${sw + w * i / n}" y1="${t}" x2="${sw + w * i / n}" y2="${H}" stroke="#7a5230" stroke-width="${K}" opacity=".45"/>`;
-    deck.innerHTML = `<svg viewBox="0 0 ${Wt} ${H}" width="100%" height="100%">${box(0, mid, sw + 2)}${box(Wt - sw - 2, mid, sw + 2)}${box(sw, 0, w)}${planks}<rect x="${sw}" y="${H - 3 * K}" width="${w}" height="${3 * K}" fill="#000" opacity=".15"/></svg>`;
-    Object.assign(deck.style, { left: `${x - w / 2 - sw}px`, width: `${Wt}px`, height: `${H}px`, bottom: `calc(1.375rem + env(safe-area-inset-bottom) + ${17 * K + DH * K - (H - t / 2)}px)` });
+    const x0 = Math.round(PW + room * .1), x1 = Math.round(SW - BW - room * .03), key = `${x0}|${x1}|${K.toFixed(3)}|${hide}`;
+    if (bridge.dataset.k === key) return;
+    bridge.dataset.k = key; bridge.hidden = hide;
+    Object.assign(B, { x0, x1, sw: 44 * K / .44, h: BHU * K });
+    if (hide) return;
+    const W2 = x1 - x0, F = 17 * K, H = B.h + F + 26 * K, gy = H - F, top = gy - B.h, sw = B.sw, lw = 1.2 * K;
+    const wood = '#a8763f', dark = '#7a5230', light = '#c99a5e';
+    let svg = '';
+    // Baranda de atrás.
+    const rails = Math.max(3, Math.round((W2 - 2 * sw) / (34 * K)));
+    for (let i = 0; i <= rails; i++) { const x = sw + (W2 - 2 * sw) * i / rails; svg += `<rect x="${x - 1.5 * K}" y="${top - 22 * K}" width="${3 * K}" height="${22 * K}" fill="${dark}"/>`; }
+    svg += `<rect x="${sw}" y="${top - 23 * K}" width="${W2 - 2 * sw}" height="${3.5 * K}" rx="${1.5 * K}" fill="${wood}" stroke="${dark}" stroke-width="${lw}"/><rect x="${sw}" y="${top - 12 * K}" width="${W2 - 2 * sw}" height="${2.5 * K}" fill="${wood}" opacity=".8"/>`;
+    // Pilares.
+    const cols = Math.max(2, Math.round((W2 - 2 * sw) / (110 * K)));
+    for (let i = 0; i <= cols; i++) { const x = sw + 6 * K + (W2 - 2 * sw - 12 * K) * i / cols; svg += `<rect x="${x - 3 * K}" y="${top}" width="${6 * K}" height="${B.h + 4 * K}" fill="${dark}"/>`; }
+    // Tablero.
+    svg += `<rect x="${sw - 2 * K}" y="${top - 2 * K}" width="${W2 - 2 * sw + 4 * K}" height="${5 * K}" fill="${light}" stroke="${dark}" stroke-width="${lw}"/><rect x="${sw - 2 * K}" y="${top + 3 * K}" width="${W2 - 2 * sw + 4 * K}" height="${6 * K}" fill="${wood}" stroke="${dark}" stroke-width="${lw}"/>`;
+    // Escaleras de las dos puntas.
+    for (const side of [0, 1]) {
+      const X0 = side ? W2 : 0, d = side ? -1 : 1;
+      svg += `<line x1="${X0}" y1="${gy + 2 * K}" x2="${X0 + d * sw}" y2="${top + 6 * K}" stroke="${dark}" stroke-width="${4 * K}" stroke-linecap="round"/>`;
+      for (let i = 0; i < STEPS; i++) {
+        const xa = X0 + d * sw * i / STEPS, xb = X0 + d * sw * (i + 1) / STEPS, y = gy - B.h * (i + 1) / STEPS;
+        svg += `<rect x="${Math.min(xa, xb)}" y="${y - 2 * K}" width="${Math.abs(xb - xa) + .5}" height="${4 * K}" rx="${K}" fill="${light}" stroke="${dark}" stroke-width="${lw}"/>`;
+      }
+    }
+    bridge.innerHTML = `<svg viewBox="0 0 ${W2} ${H}" width="100%" height="100%">${svg}</svg>`;
+    Object.assign(bridge.style, { left: `${x0}px`, width: `${W2}px`, height: `${H}px` });
   }
-  // Sube o baja hasta el piso que tiene abajo: hacia arriba con un saltito, hacia abajo cayendo.
+  // Cada cuadro: quien está arriba camina por el puente y, al llegar a una punta, a veces baja;
+  // quien está abajo, al pie de una escalera, a veces sube. Así quedan repartidos en los dos pisos.
   function climb(w) {
     if (w.state === 'drag' || w.state === 'fall') return;
-    const t = groundAt(w.c);
-    if (Math.abs(t - w.gt) > 1) { w.gf = w.ev; w.gt = t; w.gu = 0; }
-    if (w.gu >= 1) { w.gt = t; w.ev = t; return; }
-    const up = w.gt > w.gf;
-    w.gu = Math.min(1, w.gu + (up ? .08 : .12));
-    const u = w.gu;
-    w.ev = w.gf + (w.gt - w.gf) * (up ? Math.sin(u * Math.PI / 2) : u * u) + (up ? Math.sin(Math.PI * u) * 7 * K : 0);
-    if (u >= 1) { w.ev = w.gt; w.land = up ? 5 : 8; if (!up) dust(w, 2); }
+    if (w.lvl && (!bridgeOn() || w.debt || !BRIDGE_OK.has(w.state))) { setLvl(w, 0); w.going = false; }
+    if (w.lvl) {
+      const a = B.x0 + B.sw, b = B.x1 - B.sw;
+      if (w.c < a || w.c > b) {
+        const out = w.c < a ? -1 : 1;
+        if (!w.going && w.dir === out) {
+          if (Math.random() < (upN > upT ? .7 : .25)) w.going = true;
+          else { w.dir = -out; w.c = out < 0 ? a : b; }
+        }
+        if (w.c <= B.x0 || w.c >= B.x1) { setLvl(w, 0); w.going = false; }
+      } else w.going = false;
+    } else if (bridgeOn() && w.state === 'walk' && !w.debt && upN < upT && w.ev < 1) {
+      if ((w.dir > 0 && w.c > B.x0 - 3 && w.c < B.x0 + 3) || (w.dir < 0 && w.c > B.x1 - 3 && w.c < B.x1 + 3)) {
+        if (Math.random() < .7) { setLvl(w, 1); w.going = true; upN++; }
+      }
+    }
+    const t = w.lvl ? profile(w.c) : 0;
+    if (t >= w.ev) { w.ev = Math.min(t, w.ev + 4 * K); w.evv = 0; return; }
+    w.evv = (w.evv || 0) + .6; w.ev = Math.max(t, w.ev - w.evv);
+    if (w.ev === t) { if (w.evv > 3) { w.land = 10; w.amp = 1.4; dust(w, 3); } w.evv = 0; }
   }
   // Cada tanto alguien libre le tira un tomate a alguien del corral.
   function throwTomato() {
@@ -436,7 +478,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     const look = lookOf(p);
     const w = { id: p.id, name: p.name, items: p.items, el, color: look.clothing_color, look, c: cx, dir, dirS: dir,
       bub: el.querySelector('.muneco-bub'), inf: el.querySelector('.muneco-inf'), tag: el.querySelector('.muneco-tag'),
-      p: Math.random() * 6, a: 1, y: 0, ev: 0, gt: 0, gf: 0, gu: 1, j: 0, jv: 0, hl: 0, hv: 0, pl: 0, ang: 0, land: 0, talk: 0, cool: 0, chew: 0, bt: 60 + Math.random() * 200, bf: 0, ppx: 0, ppy: 0, half: 0, state: 'walk', st: 0, pend: null, debt: !!p.debt, inside: false, target: null, amp: 1, dragged: 0, sw: 0, vx: 0, vy: 0, tx: 0, ty: 0,
+      p: Math.random() * 6, a: 1, y: 0, ev: 0, evv: 0, lvl: 0, going: false, j: 0, jv: 0, hl: 0, hv: 0, pl: 0, ang: 0, land: 0, talk: 0, cool: 0, chew: 0, bt: 60 + Math.random() * 200, bf: 0, ppx: 0, ppy: 0, half: 0, state: 'walk', st: 0, pend: null, debt: !!p.debt, inside: false, target: null, amp: 1, dragged: 0, sw: 0, vx: 0, vy: 0, tx: 0, ty: 0,
       rank: p.rank || 0, age: p.debt_days || 0, chef: !!round && round.collector === p.id, ordered: !!round && round.ordered.includes(p.id) };
     el.style.setProperty('--c', w.color);
     w.tag.textContent = p.name;
@@ -492,7 +534,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   }
   function size(w) {
     Object.assign(w.el.style, { width: `${300 * K}px`, height: `${200 * K}px` });
-    w.bub.style.bottom = `${Math.min((200 - tw(w) + 6) * K, stage.clientHeight - 48 - DH * K)}px`;
+    w.bub.style.bottom = `${Math.min((200 - tw(w) + 6) * K, stage.clientHeight - 48 - BHU * K)}px`;
     render(w);
   }
   function fitScale() {
@@ -503,10 +545,12 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     // Más chicos que el alto disponible, para que no se encimen.
     // En pantallas angostas también según el ancho que ocupan todos juntos.
     const wide = ws.reduce((t, w) => t + 2 * RX(w.s), 0);
-    const k = Math.min(.44 * Z, avail / (195 - minTop + DH) * .75, wide ? SW * .8 / wide * Z : 1);
+    // Con el puente entra la mitad de la gente en cada piso: más ancho para cada uno, menos alto.
+    const two = !reduce && SW - PW >= 300;
+    const k = Math.min(.44 * Z, avail / (195 - minTop + (two ? BHU : 0)) * (two ? .9 : .75), wide ? SW * .8 / wide * (two ? 1.8 : 1) * Z : 1);
     if (Math.abs(k - K) > .001) { K = k; ws.forEach(size); }
-    giant = ws.some(w => (200 - tw(w) + DH) * K > stage.clientHeight);
-    if (stage.querySelector('.munecos-ground')) placeDeck();
+    giant = ws.some(w => (200 - tw(w) + BHU) * K > stage.clientHeight);
+    if (stage.querySelector('.munecos-ground')) placeBridge();
     stage.style.setProperty('--mk', (K / .44).toFixed(3)); // césped y fondo acompañan el tamaño de los muñecos
   }
 
@@ -521,8 +565,8 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
       if (prev === 'keep' && ball && ball.keeper === w) endBall(false);
       if (prev === 'laugh' || prev === 'dance' || prev === 'podium') { if (s !== 'fall' && s !== 'drag') w.y = 0; }
     }
-    // Al levantarlo o tirarlo, la altura de la tarima pasa a ser parte del vuelo.
-    if ((s === 'drag' || s === 'fall') && w.ev) { w.y += w.ev; w.ev = 0; w.gt = 0; w.gu = 1; }
+    // Al levantarlo o tirarlo, la altura del puente pasa a ser parte del vuelo.
+    if ((s === 'drag' || s === 'fall') && (w.ev || w.lvl)) { w.y += w.ev; w.ev = 0; w.evv = 0; w.going = false; setLvl(w, 0); }
     w.state = s; w.st = 0;
     if (s === 'idle') {
       w.action = pick(['bite', 'bite', 'look', 'pat']);
@@ -1218,7 +1262,8 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
           if (Math.random() < .5) talk(w, pick(J.wall));
           if (s >= 6) { dust(w, 3); quake(3); }
         }
-        if (w.y <= groundAt(w.c)) land(w);
+        const deck = bridgeOn() && onDeck(w.c) && w.y - w.vy >= B.h - 1 ? B.h : 0;
+        if (w.y <= deck) land(w, deck);
         break;
       }
     }
@@ -1382,7 +1427,6 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     // En andas gira sobre el centro del cuerpo, no sobre los pies.
     const carried = w.state === 'hauled' && w.carry;
     if (carried || w.wasCarried) { r.div.style.transformOrigin = carried ? `50% ${g.cy / 2}%` : ''; w.wasCarried = carried; }
-    if (reduce) w.ev = groundAt(w.c);
     w.el.style.transform = `translate(${w.c - 150 * K}px,${-w.y - w.ev}px)`;
     if (w.plc) {
       if (!w.plc.isConnected) w.plc = null;
@@ -1412,7 +1456,8 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   }
 
   function collide() {
-    const ms = ws.filter(w => ['walk', 'idle', 'crouch', 'roll', 'dizzy'].includes(w.state)).sort((a, b) => a.c - b.c);
+    for (const L of [0, 1]) {
+    const ms = ws.filter(w => (w.lvl || 0) === L && ['walk', 'idle', 'crouch', 'roll', 'dizzy'].includes(w.state)).sort((a, b) => a.c - b.c);
     for (let i = 0; i < ms.length - 1; i++) {
       const a = ms[i], b = ms[i + 1];
       if (a.debt === b.debt && b.c - a.c < (rpx(a.s) + rpx(b.s)) * .9 && !a.cool && !b.cool) {
@@ -1424,6 +1469,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
         talk(sm, bg.state === 'roll' ? '¡Strike!' : bg.s >= 8 ? pick(J.hitPlanet) : pick(J.hit), bg.name);
         if (Math.random() < .7) bg.pend = { t: 60, txt: pick(J.sorry).replace('{otro}', sm.name) };
       }
+    }
     }
   }
   // Arrastrar y soltar: con el mouse o el dedo se levanta un muñeco; al soltarlo cae según su peso.
@@ -1488,8 +1534,8 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   }
   // Al tocar el piso: los flacos rebotan, los medianos se aplastan, los gordos hacen temblar todo
   // y los planetas largan una onda que hace volar a los más livianos.
-  function land(w) {
-    const t = tier(w.s), hit = -w.vy, bounce = [.55, .32, .1, 0][t], gh = groundAt(w.c);
+  function land(w, gh = 0) {
+    const t = tier(w.s), hit = -w.vy, bounce = [.55, .32, .1, 0][t];
     w.y = gh;
     w.amp = [1, 1.7, 2.5, 3.3][t] * Math.min(1.3, .35 + hit / 14);
     w.land = 12; w.jv += Math.min(5, hit * .4);
@@ -1497,7 +1543,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (t >= 1 && hit > 5) blast(w, t, hit);
     if (t >= 2) quake(Math.min(16, hit * (t === 3 ? 1.1 : .6)));
     if (hit * bounce > 2.5) { w.vy = hit * bounce; w.vx *= .7; return; }
-    w.vx = 0; w.vy = 0; w.sw = 0; w.y = 0; w.ev = w.gt = gh; w.gu = 1;
+    w.vx = 0; w.vy = 0; w.sw = 0; w.y = 0; w.ev = gh; w.evv = 0; setLvl(w, gh ? 1 : 0);
     if (t >= 2 && hit > 6) shockwave(w, hit * (t === 3 ? 1 : .45));
     talk(w, pick(J.land[t]));
     const [lo, hi] = bounds(w, stage.clientWidth);
@@ -1578,7 +1624,8 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (g !== gen) return;
     if (!root || !root.isConnected) { running = false; return; }
     const W = stage.clientWidth; SW = W;
-    paintPen(W); placeDeck();
+    paintPen(W); placeBridge();
+    upN = ws.filter(w => w.lvl).length; upT = Math.floor(ws.filter(w => !w.debt).length / 2);
     ws.forEach(w => { climb(w); step(w, W); });
     stage.classList.toggle('is-flying', giant || tomatoes > 0 || ws.some(w => w.state === 'drag' || w.state === 'fall'));
     tickCloseup();

@@ -1161,8 +1161,8 @@ html:not(.munecos-on) .munecos-ground { pointer-events: none; }
 .height-form output { font-variant-numeric: tabular-nums; font-weight: 600; }
 .height-form label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .375rem .75rem; }
 .height-form label input[type="range"] { grid-column: 1 / -1; width: 100%; margin: 0; padding: 0; accent-color: var(--color-ballpoint); }
-.munecos-deck { position: absolute; pointer-events: none; }
-.munecos-deck svg { display: block; overflow: visible; }
+.munecos-bridge { position: absolute; bottom: calc(1.375rem + env(safe-area-inset-bottom)); pointer-events: none; }
+.munecos-bridge svg { display: block; overflow: visible; }
 .home-leaders li.is-me .home-leader-name { color: var(--color-ballpoint); }
 .home-leaders li.home-leader-own { margin-top: .25rem; border-top: 2px dotted var(--color-rule); }
 .home-leader-name small { font-weight: 500; color: var(--color-ink-muted); }
