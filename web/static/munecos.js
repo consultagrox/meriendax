@@ -41,7 +41,7 @@
       hair_color: color(p.hair_color, '#5a3b2a'), accessory_color: color(p.accessory_color, '#222222'),
       hair_style: ['corto', 'largo', 'rizado', 'cresta', 'rapado', 'cola', 'trenzas', 'afro', 'custom'].includes(p.hair_style) ? p.hair_style : 'corto',
       hair_design: p.hair_design || '',
-      height: Math.max(80, Math.min(130, Math.round(Number(p.height) || 100))),
+      height: Math.max(80, Math.min(200, Math.round(Number(p.height) || 100))),
       accessories: Array.isArray(p.accessories) ? p.accessories.map(a=>({shape:a.shape,color:color(a.color,'#222222'),design:a.design||''})) : null,
       accessory: ['ninguno', 'anteojos', 'gorro', 'moño', 'vincha', 'corona', 'auriculares', 'estrella', 'custom'].includes(p.accessory) ? p.accessory : 'ninguno'
     };
@@ -1841,7 +1841,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   function paintHeight(form) {
     const preview = form.querySelector('[data-height-preview]'), p = everyone.find(o => o.id === Number(form.dataset.heightForm));
     if (!preview || !p) return;
-    const look = lookOf({ ...p, height: form.querySelector('[name="height"]')?.value }), s = stageOf(p.items), top = topOf(s, 130) - 8;
+    const look = lookOf({ ...p, height: form.querySelector('[name="height"]')?.value }), s = stageOf(p.items), top = topOf(s, 200) - 8;
     preview.innerHTML = draw(look, s).replace('viewBox="0 0 300 200"', `viewBox="${X - RX(s) - 40} ${top} ${2 * (RX(s) + 40)} ${200 - top}"`);
     preview.style.setProperty('--c', look.clothing_color);
   }
