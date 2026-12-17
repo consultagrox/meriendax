@@ -427,7 +427,13 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
       if (++w.doom === 3 && !w.talk) talk(w, pick(J.creak));
       if (w.doom > 40) { breakBridge(w); return; }
     }
-    if (w.lvl && inHole(w.c + w.dir * rpx(w.s) * .6)) { w.dir = -w.dir; w.going = false; }
+    if (w.lvl) {
+      // Frente a un agujero da la vuelta; si está parado sobre uno o encerrado entre dos, se cae
+      // (antes giraba de un lado al otro en cada cuadro y quedaba flotando, finito).
+      const m = rpx(w.s) * .6, ahead = inHole(w.c + w.dir * m), back = inHole(w.c - w.dir * m);
+      if (inHole(w.c) || (ahead && back)) { w.vx = 0; w.vy = 0; w.going = false; setState(w, 'fall'); return; }
+      if (ahead) { w.dir = -w.dir; w.going = false; }
+    }
     if (w.lvl) {
       const a = B.x0 + B.sw, b = B.x1 - B.sw;
       if (w.c < a || w.c > b) {
@@ -1402,7 +1408,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
           if (Math.random() < .5) talk(w, pick(J.wall));
           if (s >= 6) { dust(w, 3); quake(3); }
         }
-        const deck = bridgeOn() && onDeck(w.c) && w.y - w.vy >= B.h - 1 ? B.h : 0;
+        const deck = bridgeOn() && onDeck(w.c) && !(inHole(w.c - rpx(w.s) * .6) && inHole(w.c + rpx(w.s) * .6)) && w.y - w.vy >= B.h - 1 ? B.h : 0;
         if (w.y <= deck) land(w, deck);
         break;
       }
