@@ -1166,3 +1166,5 @@ html:not(.munecos-on) .munecos-ground { pointer-events: none; }
 .home-leaders li.is-me .home-leader-name { color: var(--color-ballpoint); }
 .home-leaders li.home-leader-own { margin-top: .25rem; border-top: 2px dotted var(--color-rule); }
 .home-leader-name small { font-weight: 500; color: var(--color-ink-muted); }
+.munecos-bridge-hole { position: absolute; pointer-events: none; }
+.munecos-bridge-hole svg { display: block; }

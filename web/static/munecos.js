@@ -304,9 +304,10 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   const BHU = 60, STEPS = 5;
   const BRIDGE_OK = new Set(['walk', 'idle', 'sleep', 'yawn', 'dance', 'laugh', 'cheer', 'hop', 'joy', 'dizzy', 'crouch', 'roll', 'lament', 'sign', 'five']);
   let bridge = null, giant = false, upN = 0, upT = 0;
-  const B = { x0: 0, x1: 0, sw: 0, h: 0 };
+  const B = { x0: 0, x1: 0, sw: 0, h: 0, holes: [] };
+  const inHole = (x, m = 0) => B.holes.some(h => x > B.x0 + h.a - m && x < B.x0 + h.b + m);
   const bridgeOn = () => !!bridge && !bridge.hidden;
-  const onDeck = x => x >= B.x0 + B.sw && x <= B.x1 - B.sw;
+  const onDeck = x => x >= B.x0 + B.sw && x <= B.x1 - B.sw && !inHole(x);
   // Altura del piso de arriba en cada lugar: plana en el medio, en escalones en las puntas.
   function profile(x) {
     if (x <= B.x0 || x >= B.x1) return 0;
@@ -318,6 +319,9 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   function setLvl(w, l) {
     if ((w.lvl || 0) === l) return;
     w.lvl = l;
+    if (!l) w.doom = 0;
+    // Los gordos (de la mitad de los tamaños para arriba) casi siempre rompen el puente.
+    else if (w.s >= HEAVY && Math.random() < .85) w.doom = 1;
     w.el.style.zIndex = String(zOf(w));
   }
   function placeBridge() {
@@ -355,12 +359,70 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     }
     bridge.innerHTML = `<svg viewBox="0 0 ${W2} ${H}" width="100%" height="100%">${svg}</svg>`;
     Object.assign(bridge.style, { left: `${x0}px`, width: `${W2}px`, height: `${H}px` });
+    paintHoles();
+  }
+  // Agujeros que dejan los gordos en el tablero; se arreglan solos al rato.
+  function paintHoles() {
+    stage.querySelectorAll('.munecos-bridge-hole').forEach(n => n.remove());
+    if (!bridgeOn()) return;
+    let after = bridge;
+    for (const h of B.holes) {
+      const n = document.createElement('span'), wd = h.b - h.a, hh = 13 * K;
+      n.className = 'munecos-bridge-hole'; n.setAttribute('aria-hidden', 'true');
+      n.innerHTML = `<svg viewBox="0 0 100 20" preserveAspectRatio="none" width="100%" height="100%"><polygon points="4,0 96,0 92,6 97,11 90,20 72,14 58,20 44,13 30,20 14,15 3,20 7,10" fill="#3e2a1a"/><polygon points="0,0 10,0 7,9 11,19 5,20" fill="#c99a5e" stroke="#7a5230" stroke-width="1"/><polygon points="100,0 90,0 93,8 88,19 95,20" fill="#c99a5e" stroke="#7a5230" stroke-width="1"/></svg>`;
+      Object.assign(n.style, { left: `${B.x0 + h.a}px`, width: `${wd}px`, height: `${hh}px`, bottom: `calc(1.375rem + env(safe-area-inset-bottom) + ${17 * K + B.h - 9 * K}px)` });
+      after.after(n); after = n;
+    }
+  }
+  Object.assign(J, {
+    creak: ['Mmm… esto cruje', '¿Escucharon eso?', 'Paso con cuidado…', 'Uy, se mueve'],
+    crash: ['¡CRACK!', '¡Nooo, el puente!', '¡Se rompióoo!', 'Sabía que no aguantaba…'],
+    stuck: ['¡Ayuda! No me puedo dar vuelta', 'Una manito, por favor…', 'Me quedé como tortuga', '¡Que alguien me dé vuelta!'],
+    rescue: ['¡A la una, a las dos… y a las tres!', '¡Upa!', 'Tranqui, te damos vuelta', '¡Fuerza, equipo!', 'Cuánto pesás…'],
+    fooled: ['¡Uy, perdón! Pensé que eras la pelota', '¡Golazo! ¿Ah, no era la pelota?', 'Ups… tan redondito, {otro}', 'Perdón {otro}, de lejos parecías la pelota'],
+    notBall: ['¡Que no soy la pelota!', '¡¿Me pateaste?!', 'Soy una persona, no un balón', 'Al menos fue gol, ¿no?'],
+    upright: ['¡Gracias, equipo!', 'Ni una palabra de esto', 'El puente estaba flojo, eh', 'Ya fue, sigo con hambre']
+  });
+  const HEAVY = 5;
+  // Cuánto hay que levantarlo para que, dado vuelta, apoye en el pasto.
+  // Girado 165°, lo más bajo es la cabeza: apoya en el pasto y se hunde un poco entre las matitas.
+  const flipLift = w => Math.max(0, w.g.cy + (w.g.cy - w.g.hy + w.g.hr) * .97 - FL - 4) * K;
+  function breakBridge(w) {
+    const R = rpx(w.s);
+    B.holes.push({ a: w.c - R * 1.15 - B.x0, b: w.c + R * 1.15 - B.x0, until: performance.now() + 25000 });
+    paintHoles();
+    const y = floorY() - B.h;
+    for (let i = 0; i < 10; i++) puff(w.c + (Math.random() - .5) * R * 2.2, y, 3 + Math.random() * 4, i % 2 ? '#a8763f' : '#7a5230', (Math.random() - .5) * 90, B.h + 6, 600 + Math.random() * 400, 'cubic-bezier(.5,0,1,.7)');
+    quake(7);
+    talk(w, pick(J.crash), null, true);
+    w.y = w.ev; w.ev = 0; w.evv = 0; w.going = false; setLvl(w, 0);
+    w.h0 = w.y; w.vy = 0; setState(w, 'crash');
+    // Quien estaba parado en ese tramo también se cae.
+    for (const o of ws) if (o !== w && o.lvl && inHole(o.c, rpx(o.s) * .5)) { o.vx = 0; o.vy = 0; setState(o, 'fall'); }
+  }
+  // Los que están cerca y libres vienen a darlo vuelta.
+  function callHelp(w) {
+    const free = ['walk', 'idle', 'sleep', 'cheer', 'dance', 'yawn', 'sit', 'queue', 'gather', 'goto'];
+    const crew = ws.filter(o => o !== w && !o.debt && free.includes(o.state) && o.then !== 'help')
+      .sort((a, b) => Math.abs(a.c - w.c) - Math.abs(b.c - w.c)).slice(0, w.s >= 8 ? 3 : 2);
+    w.helpers = crew; w.lifting = 0;
+    const R = rpx(w.s);
+    crew.forEach((h, i) => {
+      h.patient = w;
+      const side = i === 2 ? (w.c > SW / 2 ? -1 : 1) : i ? 1 : -1, gap = R * .9 + rpx(h.s) + (i === 2 ? rpx(h.s) * 2 + 2 : 0);
+      goTo(h, w.c + side * gap, 'help', 2.2);
+    });
   }
   // Cada cuadro: quien está arriba camina por el puente y, al llegar a una punta, a veces baja;
   // quien está abajo, al pie de una escalera, a veces sube. Así quedan repartidos en los dos pisos.
   function climb(w) {
     if (w.state === 'drag' || w.state === 'fall') return;
     if (w.lvl && (!bridgeOn() || w.debt || !BRIDGE_OK.has(w.state))) { setLvl(w, 0); w.going = false; }
+    if (w.lvl && w.doom && w.ev >= B.h - .5 && w.c >= B.x0 + B.sw && w.c <= B.x1 - B.sw) {
+      if (++w.doom === 3 && !w.talk) talk(w, pick(J.creak));
+      if (w.doom > 40) { breakBridge(w); return; }
+    }
+    if (w.lvl && inHole(w.c + w.dir * rpx(w.s) * .6)) { w.dir = -w.dir; w.going = false; }
     if (w.lvl) {
       const a = B.x0 + B.sw, b = B.x1 - B.sw;
       if (w.c < a || w.c > b) {
@@ -567,6 +629,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
       if (prev === 'keep' && ball && ball.keeper === w) endBall(false);
       if (prev === 'laugh' || prev === 'dance' || prev === 'podium') { if (s !== 'fall' && s !== 'drag') w.y = 0; }
     }
+    if (['crash', 'upside', 'rightup'].includes(prev) && !['crash', 'upside', 'rightup'].includes(s)) { w.tip = 0; if (s !== 'drag' && s !== 'fall') w.y = 0; }
     // Al levantarlo o tirarlo, la altura del puente pasa a ser parte del vuelo.
     if ((s === 'drag' || s === 'fall') && (w.ev || w.lvl)) { w.y += w.ev; w.ev = 0; w.evv = 0; w.going = false; setLvl(w, 0); }
     w.state = s; w.st = 0;
@@ -1131,6 +1194,55 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
         }
         if (w.st > 42) { w.cool = 300; setState(w, 'walk'); }
         break;
+      case 'crash': {
+        // Cae dándose vuelta hasta quedar patas arriba en el pasto.
+        const lift = flipLift(w);
+        w.vy -= .55 + s * .07; w.y += w.vy;
+        w.tip = 165 * Math.min(1, Math.max(0, 1 - (w.y - lift) / Math.max(1, w.h0 - lift)));
+        if (w.y <= lift) {
+          w.y = lift; w.tip = 165; w.land = 14; w.amp = 2.6;
+          dust(w, 14); quake(Math.min(16, 4 + s * 1.2));
+          setState(w, 'upside'); w.pend = { t: 50, txt: pick(J.stuck) };
+          callHelp(w);
+        }
+        break;
+      }
+      case 'upside': {
+        w.y = flipLift(w);
+        const crew = (w.helpers || []).filter(h => h.state === 'help' && h.patient === w);
+        const need = Math.max(1, (w.helpers || []).filter(h => h.patient === w && (h.state === 'help' || h.state === 'goto')).length);
+        if (crew.length && crew.length >= need) {
+          if (++w.lifting === 1) talk(crew[0], pick(J.rescue), null, true);
+          w.tip = 165 - Math.min(1, w.lifting / 100) * 25 + Math.sin(w.st * .5) * 4;
+          if (w.lifting > 105) setState(w, 'rightup');
+        } else {
+          w.lifting = 0;
+          w.tip = 165 + Math.sin(w.st * .12) * 9;
+          if (w.st % 360 === 300) { callHelp(w); if (!w.talk) talk(w, pick(J.stuck)); }
+          if (w.st > 1800) setState(w, 'rightup'); // si nadie viene, al final se las arregla solo
+        }
+        break;
+      }
+      case 'rightup': {
+        const u = Math.min(1, w.st / 28), e = 1 - Math.pow(1 - u, 3);
+        w.tip = (w.tip0 ?? 140) * (1 - e); w.y = flipLift(w) * (1 - e) + Math.sin(Math.PI * u) * 14 * K;
+        if (w.st === 1) w.tip0 = w.tip;
+        if (u >= 1) {
+          w.tip = 0; w.tip0 = null; w.y = 0; w.land = 12; w.jv += 3; dust(w, 6);
+          talk(w, pick(J.upright), null, true);
+          for (const h of w.helpers || []) if (h.patient === w) { h.patient = null; if (h.state === 'help') setState(h, 'cheer'); }
+          w.helpers = []; setState(w, 'walk');
+        }
+        break;
+      }
+      case 'help': {
+        const p = w.patient;
+        if (!p || (p.state !== 'upside' && p.state !== 'rightup')) { w.patient = null; setState(w, 'walk'); break; }
+        w.dir = p.c > w.c ? 1 : -1;
+        if (p.lifting > 0) { w.jv += Math.sin(w.st * .6) * .6; if (w.st % 14 === 0) w.land = 6; }
+        if (w.st > 1500) { w.patient = null; setState(w, 'walk'); }
+        break;
+      }
       case 'goto': {
         ta = 1;
         const d = w.gx - w.c;
@@ -1207,6 +1319,27 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
         const att = w.team ? -1 : 1;
         if (b.pause > 0 || b.end) { w.dir = b.x > w.c ? 1 : -1; break; }
         ta = 1;
+        // A veces alguien confunde a un gordo con la pelota y va a patearlo.
+        if (!w.fool && !w.kick && Math.random() < .004) {
+          w.fool = ws.filter(o => o !== w && o.s >= HEAVY && !o.lvl && o.y < 1 && ['walk', 'idle', 'sleep', 'play', 'cheer', 'yawn', 'dance', 'queue', 'sit', 'gather'].includes(o.state))
+            .sort((p, q) => Math.abs(p.c - w.c) - Math.abs(q.c - w.c))[0] || null;
+          w.foolT = 360;
+        }
+        if (w.fool) {
+          const f = w.fool;
+          if (--w.foolT <= 0 || f.y >= 1 || f.lvl || ['drag', 'fall', 'crash', 'upside', 'rightup', 'leave'].includes(f.state)) { w.fool = null; break; }
+          const d = f.c - att * (R + rpx(f.s)) * .8 - w.c;
+          w.dir = Math.abs(d) > 2 ? Math.sign(d) : att;
+          move = Math.min(Math.abs(d), w.v * 1.7 + .9);
+          if (Math.abs(f.c - w.c) < R + rpx(f.s) + 2) {
+            w.fool = null; w.kick = 40; w.kicked = 10; w.dir = att;
+            f.vx = att * (3 + Math.random() * 3); f.vy = 5 + Math.random() * 3; f.sw = 0;
+            setState(f, 'fall');
+            talk(w, pick(J.fooled), f.name, true);
+            f.pend = { t: 70, txt: pick(J.notBall) };
+          }
+          break;
+        }
         const d = b.x - att * R * .6 - w.c;
         w.dir = Math.abs(d) > 2 ? Math.sign(d) : att;
         move = Math.min(Math.abs(d), w.v * 1.7 + .7);
@@ -1275,7 +1408,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     w.c += w.dir * move;
     if (w.fat) w.fat = w.fat > .004 ? w.fat * .9985 : 0;
     if (w.state === 'enter') w.dir = w.goal > w.c ? 1 : -1;
-    else if (!['leave', 'drag', 'fall', 'tunnel', 'escape', 'shower', 'free', 'caught', 'hauled', 'chase', 'haul', 'heave', 'podium'].includes(w.state)) {
+    else if (!['leave', 'drag', 'fall', 'tunnel', 'escape', 'shower', 'free', 'caught', 'hauled', 'chase', 'haul', 'heave', 'podium', 'crash', 'upside', 'rightup'].includes(w.state)) {
       // Paredes y cerca: quien quedó del lado equivocado (lo soltaron ahí, pagó o pasó a deber) camina hacia su lado.
       const [lo, hi] = bounds(w, W), out = w.c < lo ? 1 : w.c > hi ? -1 : 0;
       if (out && w.inside) {
@@ -1326,6 +1459,8 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (['wrapped', 'sleep', 'collect', 'sign', 'lament', 'catch', 'cheer', 'five', 'shower', 'visit', 'visited', 'bribe', 'podium', 'keep', 'gather', 'yawn'].includes(w.state)) legA = 0;
     if (w.state === 'queue') legA = w.st % 90 < 20 ? Math.sin(w.st * .9) * 14 : 0;
     if (w.state === 'laugh') legA = Math.sin(w.st * 1.1) * 35;
+    if (w.state === 'upside' || w.state === 'crash') legA = Math.sin(w.st * .7) * 34;
+    if (w.state === 'help') legA = w.patient && w.patient.lifting > 0 ? 10 + Math.sin(w.st * .6) * 6 : 0;
     if (w.state === 'dance') legA = Math.sin(w.st * .4 + w.dph) * 22;
     if (w.state === 'play' && w.kicked > 0) legA = -45 * w.kicked / 10;
     if (w.state === 'sit') lo = 0;
@@ -1364,6 +1499,8 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (w.state === 'haul' || (w.state === 'chase' && w.ready)) { armF = -70 + Math.sin(w.st * .4) * 8; aBx = 70; }
     if (w.state === 'haul' && w.prey?.carry) { const u = Math.min(1, w.prey.st / 25); armF = -70 - 95 * u + Math.sin(w.st * .4) * 6; aBx = 70 + 95 * u; }
     if (w.state === 'heave') { armF = -40 - Math.min(1, w.st / 10) * 130; aBx = 40 + Math.min(1, w.st / 10) * 130; }
+    if (w.state === 'upside' || w.state === 'crash') { armF = -90 + Math.sin(w.st * .55) * 45; aBx = 90 - Math.sin(w.st * .55 + 1) * 45; }
+    if (w.state === 'help') { const push = w.patient && w.patient.lifting > 0 ? Math.sin(w.st * .6) * 12 : 0; armF = -85 + push; aBx = 70 - push; }
     if (w.state === 'collect') armF = -80;
     if (w.state === 'sign' || w.state === 'joy' || w.state === 'shower') { armF = -150; aBx = 150; }
     if (w.state === 'cheer') { armF = -150 + Math.sin(w.st * .5) * 22; aBx = 150 - Math.sin(w.st * .5) * 22; }
@@ -1429,6 +1566,8 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     // En andas gira sobre el centro del cuerpo, no sobre los pies.
     const carried = w.state === 'hauled' && w.carry;
     if (carried || w.wasCarried) { r.div.style.transformOrigin = carried ? `50% ${g.cy / 2}%` : ''; w.wasCarried = carried; }
+    const fr = w.tip ? `${w.tip.toFixed(1)}deg` : '';
+    if (w.inf.style.rotate !== fr) { w.inf.style.transformOrigin = `50% ${(w.g.cy / 2).toFixed(1)}%`; w.inf.style.rotate = fr; }
     w.el.style.transform = `translate(${w.c - 150 * K}px,${-w.y - w.ev}px)`;
     if (w.plc) {
       if (!w.plc.isConnected) w.plc = null;
@@ -1627,6 +1766,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (!root || !root.isConnected) { running = false; return; }
     const W = stage.clientWidth; SW = W;
     paintPen(W); placeBridge();
+    if (B.holes.length && B.holes[0].until < performance.now()) { B.holes.shift(); paintHoles(); }
     upN = ws.filter(w => w.lvl).length; upT = Math.floor(ws.filter(w => !w.debt).length / 2);
     ws.forEach(w => { climb(w); step(w, W); });
     stage.classList.toggle('is-flying', giant || tomatoes > 0 || ws.some(w => w.state === 'drag' || w.state === 'fall'));

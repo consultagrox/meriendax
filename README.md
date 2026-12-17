@@ -8,7 +8,7 @@ Pedidos de merienda del equipo y cuentas claras. Una recepción abierta a la vez
 - **Muñecos y lo que pasa en MeriendaX:** el primero del ranking del mes lleva corona y, los primeros tres días de cada mes, el podio del mes anterior se festeja en la franja. Con una recepción abierta aparece una mesita donde hacen fila quienes no pidieron y esperan sentados quienes ya pidieron; quien la organiza anda con gorro y bandeja. En el corral, la deuda vieja deja telarañas, barba y manta. Doble clic en el pasto tira una pelota para un partido, un toque largo hace sonar un silbato y pasar el mouse sobre un muñeco le hace cosquillas.
 - **Altura del muñeco:** en **Equipo → Editar → Muñeco**, un administrador elige la altura del muñeco de cada persona (de 80 % a 400 %, con vista previa); alarga o acorta piernas y cuerpo sin deformar la cara.
 - **Ranking del mes:** en el inicio, además de los tres primeros, cada uno ve su propio puesto (o «–» si todavía no pidió nada en el mes).
-- **Puente:** en la franja hay un puente con escaleras; la mitad de los muñecos camina arriba y la otra mitad abajo, así se ven mejor. Se los puede soltar sobre el puente.
+- **Puente:** en la franja hay un puente con escaleras; la mitad de los muñecos camina arriba y la otra mitad abajo, así se ven mejor. Se los puede soltar sobre el puente. Si sube un gordo, casi siempre rompe el puente, cae patas arriba y los demás vienen a darlo vuelta. En los partidos, a veces alguien confunde a un gordo con la pelota.
 
 Stack: Go (`net/http`, `html/template`), htmx, Alpine.js (creador de estilos), SQLite (`modernc.org/sqlite`, sin cgo), Tailwind CSS v4 y Typst para el PDF del local. Se instala como PWA.
 
