@@ -93,7 +93,7 @@ func (s *Server) adminProfile(w http.ResponseWriter, r *http.Request) error {
 // Alturas posibles del muñeco, en porcentaje de la normal.
 const (
 	characterHeightMin = 80
-	characterHeightMax = 200
+	characterHeightMax = 400
 )
 
 // characterHeight guarda la altura del muñeco de una persona.

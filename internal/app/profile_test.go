@@ -231,22 +231,22 @@ func TestAdminSetsCharacterHeight(t *testing.T) {
 	path := "/usuarios/" + itoa(ana) + "/altura"
 	admin.get("/usuarios")
 	mustContain(t, admin.get("/usuarios").Body, `action="`+path+`"`, `name="height"`, "Guardar altura")
-	mustContain(t, admin.follow(admin.post(path, url.Values{"height": {"200"}})).Body, "Cambios guardados.")
+	mustContain(t, admin.follow(admin.post(path, url.Values{"height": {"400"}})).Body, "Cambios guardados.")
 	var got munecosData
 	if err := json.Unmarshal([]byte(admin.get(munecosPath).Body), &got); err != nil {
 		t.Fatal(err)
 	}
 	for _, p := range got.People {
-		if want := map[bool]int{true: 200, false: 100}[p.ID == ana]; p.Height != want {
+		if want := map[bool]int{true: 400, false: 100}[p.ID == ana]; p.Height != want {
 			t.Errorf("%s: altura %d, se esperaba %d", p.Name, p.Height, want)
 		}
 	}
-	for _, bad := range []string{"79", "201", "alto", ""} {
+	for _, bad := range []string{"79", "401", "alto", ""} {
 		admin.get("/usuarios")
-		mustContain(t, admin.follow(admin.post(path, url.Values{"height": {bad}})).Body, "La altura tiene que estar entre 80 % y 200 %.")
+		mustContain(t, admin.follow(admin.post(path, url.Values{"height": {bad}})).Body, "La altura tiene que estar entre 80 % y 400 %.")
 	}
 	var height int
-	if err := a.S.DB.Get(&height, "SELECT height FROM character_heights WHERE user_id=?", ana); err != nil || height != 200 {
+	if err := a.S.DB.Get(&height, "SELECT height FROM character_heights WHERE user_id=?", ana); err != nil || height != 400 {
 		t.Fatalf("altura guardada %d, %v", height, err)
 	}
 	member := a.login("Beto", false)
@@ -254,7 +254,7 @@ func TestAdminSetsCharacterHeight(t *testing.T) {
 	if res := member.post(path, url.Values{"height": {"90"}}); res.Code == http.StatusOK && strings.Contains(res.Body, "Cambios guardados.") {
 		t.Fatal("un miembro pudo cambiar la altura")
 	}
-	if err := a.S.DB.Get(&height, "SELECT height FROM character_heights WHERE user_id=?", ana); err != nil || height != 200 {
+	if err := a.S.DB.Get(&height, "SELECT height FROM character_heights WHERE user_id=?", ana); err != nil || height != 400 {
 		t.Fatalf("un miembro cambió la altura a %d", height)
 	}
 }

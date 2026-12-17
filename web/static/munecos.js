@@ -41,7 +41,7 @@
       hair_color: color(p.hair_color, '#5a3b2a'), accessory_color: color(p.accessory_color, '#222222'),
       hair_style: ['corto', 'largo', 'rizado', 'cresta', 'rapado', 'cola', 'trenzas', 'afro', 'custom'].includes(p.hair_style) ? p.hair_style : 'corto',
       hair_design: p.hair_design || '',
-      height: Math.max(80, Math.min(200, Math.round(Number(p.height) || 100))),
+      height: Math.max(80, Math.min(400, Math.round(Number(p.height) || 100))),
       accessories: Array.isArray(p.accessories) ? p.accessories.map(a=>({shape:a.shape,color:color(a.color,'#222222'),design:a.design||''})) : null,
       accessory: ['ninguno', 'anteojos', 'gorro', 'moño', 'vincha', 'corona', 'auriculares', 'estrella', 'custom'].includes(p.accessory) ? p.accessory : 'ninguno'
     };
@@ -245,7 +245,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     for (let i = 0; i < n; i++) puff(w.c + (Math.random() - .5) * rpx(w.s) * 1.7, y, (6 + Math.random() * 8 + w.s * 1.2) * K / .8, 'rgba(140,125,105,.35)', (Math.random() - .5) * 60, -8 - Math.random() * 22, 600 + Math.random() * 400);
   }
   function crumbs(w) {
-    const f = floorY(), y = f - w.y - (200 - w.g.my - 2) * K;
+    const f = floorY(), y = f - w.y - w.ev - (200 - w.g.my - 2) * K;
     for (let i = 0; i < 7; i++) puff(w.c + (Math.random() - .5) * 8, y, 3 + Math.random() * 2, '#c9a36a', (Math.random() - .5) * 50, f - y, 700 + Math.random() * 300, 'cubic-bezier(.5,0,1,.7)');
   }
   function quake(a) {
@@ -297,7 +297,46 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (w.debt) return [R + 2, Math.max(R + 2, PW - R - 10)];
     return [PW > 0 ? PW + R + 4 : R, W - R];
   }
-  const at = (w, svgX, svgY) => [w.c + (svgX - X) * K * w.dirS, floorY() - w.y - (200 - svgY) * K];
+  const at = (w, svgX, svgY) => [w.c + (svgX - X) * K * w.dirS, floorY() - w.y - w.ev - (200 - svgY) * K];
+
+  // La tarima: un segundo piso de madera con un escalón a cada lado. Quien pasa por ahí sube y baja de un salto.
+  const DH = 40;
+  let deck = null, DX = 0, DWp = 0, giant = false;
+  const stepW = () => 16 * K / .44;
+  function groundAt(x) {
+    if (!deck || deck.hidden) return 0;
+    const d = Math.abs(x - DX);
+    return d < DWp / 2 ? DH * K : d < DWp / 2 + stepW() ? DH * K / 2 : 0;
+  }
+  function placeDeck() {
+    const room = SW - PW, w = Math.round(Math.min(150 * K / .44, room * .26)), x = Math.round(PW + room * (SW < 500 ? .3 : .36));
+    if (!deck || !deck.isConnected) {
+      deck = document.createElement('div');
+      deck.className = 'munecos-deck'; deck.setAttribute('aria-hidden', 'true');
+      stage.querySelector('.munecos-ground').after(deck);
+    }
+    const hide = room < 240 || !!podiumEl, key = `${x}|${w}|${K.toFixed(3)}|${hide}`;
+    if (deck.dataset.k === key) return;
+    deck.dataset.k = key; DX = x; DWp = w; deck.hidden = hide;
+    const sw = stepW(), t = 6 * K, H = (DH + 12) * K, Wt = w + 2 * sw, mid = DH * K / 2, n = Math.max(2, Math.round(w / (22 * K)));
+    const box = (x0, y0, bw) => `<rect x="${x0}" y="${y0}" width="${bw}" height="${H - y0}" fill="#a8763f" stroke="#7a5230" stroke-width="${1.2 * K}"/><rect x="${x0}" y="${y0}" width="${bw}" height="${t}" fill="#c99a5e" stroke="#7a5230" stroke-width="${1.2 * K}"/>`;
+    let planks = '';
+    for (let i = 1; i < n; i++) planks += `<line x1="${sw + w * i / n}" y1="${t}" x2="${sw + w * i / n}" y2="${H}" stroke="#7a5230" stroke-width="${K}" opacity=".45"/>`;
+    deck.innerHTML = `<svg viewBox="0 0 ${Wt} ${H}" width="100%" height="100%">${box(0, mid, sw + 2)}${box(Wt - sw - 2, mid, sw + 2)}${box(sw, 0, w)}${planks}<rect x="${sw}" y="${H - 3 * K}" width="${w}" height="${3 * K}" fill="#000" opacity=".15"/></svg>`;
+    Object.assign(deck.style, { left: `${x - w / 2 - sw}px`, width: `${Wt}px`, height: `${H}px`, bottom: `calc(1.375rem + env(safe-area-inset-bottom) + ${17 * K + DH * K - (H - t / 2)}px)` });
+  }
+  // Sube o baja hasta el piso que tiene abajo: hacia arriba con un saltito, hacia abajo cayendo.
+  function climb(w) {
+    if (w.state === 'drag' || w.state === 'fall') return;
+    const t = groundAt(w.c);
+    if (Math.abs(t - w.gt) > 1) { w.gf = w.ev; w.gt = t; w.gu = 0; }
+    if (w.gu >= 1) { w.gt = t; w.ev = t; return; }
+    const up = w.gt > w.gf;
+    w.gu = Math.min(1, w.gu + (up ? .08 : .12));
+    const u = w.gu;
+    w.ev = w.gf + (w.gt - w.gf) * (up ? Math.sin(u * Math.PI / 2) : u * u) + (up ? Math.sin(Math.PI * u) * 7 * K : 0);
+    if (u >= 1) { w.ev = w.gt; w.land = up ? 5 : 8; if (!up) dust(w, 2); }
+  }
   // Cada tanto alguien libre le tira un tomate a alguien del corral.
   function throwTomato() {
     const targets = ws.filter(w => w.debt && ['walk', 'idle', 'dizzy', 'toFence', 'shake', 'beg', 'cry', 'dig', 'sign', 'lament', 'sleep'].includes(w.state) && w.c < PW);
@@ -397,7 +436,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     const look = lookOf(p);
     const w = { id: p.id, name: p.name, items: p.items, el, color: look.clothing_color, look, c: cx, dir, dirS: dir,
       bub: el.querySelector('.muneco-bub'), inf: el.querySelector('.muneco-inf'), tag: el.querySelector('.muneco-tag'),
-      p: Math.random() * 6, a: 1, y: 0, j: 0, jv: 0, hl: 0, hv: 0, pl: 0, ang: 0, land: 0, talk: 0, cool: 0, chew: 0, bt: 60 + Math.random() * 200, bf: 0, ppx: 0, ppy: 0, half: 0, state: 'walk', st: 0, pend: null, debt: !!p.debt, inside: false, target: null, amp: 1, dragged: 0, sw: 0, vx: 0, vy: 0, tx: 0, ty: 0,
+      p: Math.random() * 6, a: 1, y: 0, ev: 0, gt: 0, gf: 0, gu: 1, j: 0, jv: 0, hl: 0, hv: 0, pl: 0, ang: 0, land: 0, talk: 0, cool: 0, chew: 0, bt: 60 + Math.random() * 200, bf: 0, ppx: 0, ppy: 0, half: 0, state: 'walk', st: 0, pend: null, debt: !!p.debt, inside: false, target: null, amp: 1, dragged: 0, sw: 0, vx: 0, vy: 0, tx: 0, ty: 0,
       rank: p.rank || 0, age: p.debt_days || 0, chef: !!round && round.collector === p.id, ordered: !!round && round.ordered.includes(p.id) };
     el.style.setProperty('--c', w.color);
     w.tag.textContent = p.name;
@@ -453,18 +492,21 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   }
   function size(w) {
     Object.assign(w.el.style, { width: `${300 * K}px`, height: `${200 * K}px` });
-    w.bub.style.bottom = `${Math.min((200 - tw(w) + 6) * K, stage.clientHeight - 48)}px`;
+    w.bub.style.bottom = `${Math.min((200 - tw(w) + 6) * K, stage.clientHeight - 48 - DH * K)}px`;
     render(w);
   }
   function fitScale() {
     SW = stage.clientWidth; BW = btn ? btn.offsetWidth + 24 : 4;
-    const minTop = ws.reduce((m, w) => Math.min(m, tw(w)), topOf(0));
+    // Los gigantes (más de 200 %) no achican al resto: sobresalen por arriba de la franja.
+    const minTop = ws.reduce((m, w) => Math.min(m, topOf(w.s, Math.min(200, w.look.height))), topOf(0));
     const avail = stage.clientHeight - parseFloat(getComputedStyle(stage).paddingBottom || 0) - 30;
     // Más chicos que el alto disponible, para que no se encimen.
     // En pantallas angostas también según el ancho que ocupan todos juntos.
     const wide = ws.reduce((t, w) => t + 2 * RX(w.s), 0);
-    const k = Math.min(.44 * Z, avail / (195 - minTop) * .75, wide ? SW * .8 / wide * Z : 1);
+    const k = Math.min(.44 * Z, avail / (195 - minTop + DH) * .75, wide ? SW * .8 / wide * Z : 1);
     if (Math.abs(k - K) > .001) { K = k; ws.forEach(size); }
+    giant = ws.some(w => (200 - tw(w) + DH) * K > stage.clientHeight);
+    if (stage.querySelector('.munecos-ground')) placeDeck();
     stage.style.setProperty('--mk', (K / .44).toFixed(3)); // césped y fondo acompañan el tamaño de los muñecos
   }
 
@@ -479,6 +521,8 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
       if (prev === 'keep' && ball && ball.keeper === w) endBall(false);
       if (prev === 'laugh' || prev === 'dance' || prev === 'podium') { if (s !== 'fall' && s !== 'drag') w.y = 0; }
     }
+    // Al levantarlo o tirarlo, la altura de la tarima pasa a ser parte del vuelo.
+    if ((s === 'drag' || s === 'fall') && w.ev) { w.y += w.ev; w.ev = 0; w.gt = 0; w.gu = 1; }
     w.state = s; w.st = 0;
     if (s === 'idle') {
       w.action = pick(['bite', 'bite', 'look', 'pat']);
@@ -1174,7 +1218,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
           if (Math.random() < .5) talk(w, pick(J.wall));
           if (s >= 6) { dust(w, 3); quake(3); }
         }
-        if (w.y <= 0) land(w);
+        if (w.y <= groundAt(w.c)) land(w);
         break;
       }
     }
@@ -1338,7 +1382,8 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     // En andas gira sobre el centro del cuerpo, no sobre los pies.
     const carried = w.state === 'hauled' && w.carry;
     if (carried || w.wasCarried) { r.div.style.transformOrigin = carried ? `50% ${g.cy / 2}%` : ''; w.wasCarried = carried; }
-    w.el.style.transform = `translate(${w.c - 150 * K}px,${-w.y}px)`;
+    if (reduce) w.ev = groundAt(w.c);
+    w.el.style.transform = `translate(${w.c - 150 * K}px,${-w.y - w.ev}px)`;
     if (w.plc) {
       if (!w.plc.isConnected) w.plc = null;
       else {
@@ -1444,15 +1489,15 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   // Al tocar el piso: los flacos rebotan, los medianos se aplastan, los gordos hacen temblar todo
   // y los planetas largan una onda que hace volar a los más livianos.
   function land(w) {
-    const t = tier(w.s), hit = -w.vy, bounce = [.55, .32, .1, 0][t];
-    w.y = 0;
+    const t = tier(w.s), hit = -w.vy, bounce = [.55, .32, .1, 0][t], gh = groundAt(w.c);
+    w.y = gh;
     w.amp = [1, 1.7, 2.5, 3.3][t] * Math.min(1.3, .35 + hit / 14);
     w.land = 12; w.jv += Math.min(5, hit * .4);
     dust(w, Math.round([2, 5, 10, 18][t] * Math.min(1.6, .3 + hit / 10)));
     if (t >= 1 && hit > 5) blast(w, t, hit);
     if (t >= 2) quake(Math.min(16, hit * (t === 3 ? 1.1 : .6)));
     if (hit * bounce > 2.5) { w.vy = hit * bounce; w.vx *= .7; return; }
-    w.vx = 0; w.vy = 0; w.sw = 0;
+    w.vx = 0; w.vy = 0; w.sw = 0; w.y = 0; w.ev = w.gt = gh; w.gu = 1;
     if (t >= 2 && hit > 6) shockwave(w, hit * (t === 3 ? 1 : .45));
     talk(w, pick(J.land[t]));
     const [lo, hi] = bounds(w, stage.clientWidth);
@@ -1533,9 +1578,9 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (g !== gen) return;
     if (!root || !root.isConnected) { running = false; return; }
     const W = stage.clientWidth; SW = W;
-    paintPen(W);
-    ws.forEach(w => step(w, W));
-    stage.classList.toggle('is-flying', tomatoes > 0 || ws.some(w => w.state === 'drag' || w.state === 'fall'));
+    paintPen(W); placeDeck();
+    ws.forEach(w => { climb(w); step(w, W); });
+    stage.classList.toggle('is-flying', giant || tomatoes > 0 || ws.some(w => w.state === 'drag' || w.state === 'fall'));
     tickCloseup();
     if (visible) {
       collide(); chat(); greet(); lament(); extras();
@@ -1841,7 +1886,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   function paintHeight(form) {
     const preview = form.querySelector('[data-height-preview]'), p = everyone.find(o => o.id === Number(form.dataset.heightForm));
     if (!preview || !p) return;
-    const look = lookOf({ ...p, height: form.querySelector('[name="height"]')?.value }), s = stageOf(p.items), top = topOf(s, 200) - 8;
+    const look = lookOf({ ...p, height: form.querySelector('[name="height"]')?.value }), s = stageOf(p.items), top = topOf(s, 400) - 8;
     preview.innerHTML = draw(look, s).replace('viewBox="0 0 300 200"', `viewBox="${X - RX(s) - 40} ${top} ${2 * (RX(s) + 40)} ${200 - top}"`);
     preview.style.setProperty('--c', look.clothing_color);
   }
