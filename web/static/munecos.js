@@ -230,7 +230,11 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   let gen = 0, root, stage, btn, me = 0, ws = [], K = .6, visible = false, running = false, refreshTimer = 0, lastFetch = 0;
   const others = w => ws.filter(o => o !== w).map(o => o.name);
   const rpx = s => Math.max(RX(s) * K, 10);
-  const floorY = () => stage.clientHeight - parseFloat(getComputedStyle(stage).paddingBottom || 0) - 22;
+  // El piso y el ancho de la franja se miden solo cuando cambia el tamaño: leerlos en cada cuadro
+  // obligaba al navegador a recalcular toda la página.
+  let FY = 0;
+  const measureFloor = () => { FY = stage.clientHeight - parseFloat(getComputedStyle(stage).paddingBottom || 0) - 22; };
+  const floorY = () => FY;
 
   function puff(x, y, sz, col, dx, dy, dur, ease) {
     const d = document.createElement('span');
@@ -302,7 +306,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   // El puente: un segundo piso a lo largo de la franja para repartir a la gente en dos alturas.
   // Se sube y se baja por las escaleras de las puntas; los de abajo pasan por debajo.
   const BHU = 60, STEPS = 5;
-  const BRIDGE_OK = new Set(['walk', 'idle', 'sleep', 'yawn', 'dance', 'laugh', 'cheer', 'hop', 'joy', 'dizzy', 'crouch', 'roll', 'lament', 'sign', 'five']);
+  const BRIDGE_OK = new Set(['walk', 'idle', 'sleep', 'yawn', 'dance', 'laugh', 'cheer', 'hop', 'joy', 'dizzy', 'crouch', 'roll', 'lament', 'sign', 'five', 'catch']);
   let bridge = null, giant = false, upN = 0, upT = 0;
   const B = { x0: 0, x1: 0, sw: 0, h: 0, holes: [] };
   const inHole = (x, m = 0) => B.holes.some(h => x > B.x0 + h.a - m && x < B.x0 + h.b + m);
@@ -325,7 +329,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     w.el.style.zIndex = String(zOf(w));
   }
   function placeBridge() {
-    const room = SW - PW, hide = reduce || room < 300;
+    const room = SW - PW, hide = reduce || room < 300 || !!podiumEl;
     if (!bridge || !bridge.isConnected) {
       bridge = document.createElement('div');
       bridge.className = 'munecos-bridge'; bridge.setAttribute('aria-hidden', 'true');
@@ -386,7 +390,8 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   const HEAVY = 4; // desde el nivel 5 de tamaño (los niveles empiezan en 1)
   // Cuánto hay que levantarlo para que, dado vuelta, apoye en el pasto.
   // Girado 165°, lo más bajo es la cabeza: apoya en el pasto y se hunde un poco entre las matitas.
-  const flipLift = w => Math.max(0, w.g.cy + (w.g.cy - w.g.hy + w.g.hr) * .97 - FL - 4) * K;
+  // En los muy altos el centro queda arriba y hay que bajarlo (valor negativo) para que no flote.
+  const flipLift = w => (w.g.cy + (w.g.cy - w.g.hy) * .966 + w.g.hr - FL - 4) * K;
   function breakBridge(w) {
     const R = rpx(w.s);
     B.holes.push({ a: w.c - R * 1.15 - B.x0, b: w.c + R * 1.15 - B.x0, until: performance.now() + 25000 });
@@ -602,7 +607,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     render(w);
   }
   function fitScale() {
-    SW = stage.clientWidth; BW = btn ? btn.offsetWidth + 24 : 4;
+    SW = stage.clientWidth; BW = btn ? btn.offsetWidth + 24 : 4; measureFloor();
     // Los gigantes (más de 200 %) no achican al resto: sobresalen por arriba de la franja.
     const minTop = ws.reduce((m, w) => Math.min(m, topOf(w.s, Math.min(200, w.look.height))), topOf(0));
     const avail = stage.clientHeight - parseFloat(getComputedStyle(stage).paddingBottom || 0) - 30;
@@ -687,7 +692,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     const ms = ws.filter(o => o.state === 'walk' && !o.cool).sort((a, b) => a.c - b.c);
     for (let i = 0; i < ms.length - 1; i++) {
       const a = ms[i], b = ms[i + 1], need = rpx(a.s) + rpx(b.s), gap = b.c - a.c;
-      if (a.dir === 1 && b.dir === -1 && a.debt === b.debt && gap > need * .85 && gap < need * 1.5) {
+      if (a.dir === 1 && b.dir === -1 && a.debt === b.debt && (a.lvl || 0) === (b.lvl || 0) && gap > need * .85 && gap < need * 1.5) {
         if (Math.random() < .4) { a.five = b; b.five = a; setState(a, 'five'); setState(b, 'five'); }
         a.cool = b.cool = 300;
         return;
@@ -1764,7 +1769,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
   function loop(g) {
     if (g !== gen) return;
     if (!root || !root.isConnected) { running = false; return; }
-    const W = stage.clientWidth; SW = W;
+    const W = SW;
     paintPen(W); placeBridge();
     if (B.holes.length && B.holes[0].until < performance.now()) { B.holes.shift(); paintHoles(); }
     upN = ws.filter(w => w.lvl).length; upT = Math.floor(ws.filter(w => !w.debt).length / 2);
@@ -2108,6 +2113,8 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (!el || el.dataset.ready) return;
     el.dataset.ready = '1';
     root = el; stage = el.querySelector('.munecos-stage'); btn = el.querySelector('.munecos-toggle');
+    // La franja también cambia de tamaño sin que cambie la ventana (barra de desplazamiento, zoom, página de pedido).
+    if (window.ResizeObserver && !stage.dataset.watch) { stage.dataset.watch = '1'; new ResizeObserver(() => { if (root && visible && stage.isConnected && stage.clientWidth) fitScale(); }).observe(stage); }
     if (!stage.querySelector('.munecos-ground')) stage.insertAdjacentHTML('afterbegin', '<div class="munecos-scenery" aria-hidden="true"></div><div class="munecos-ground" aria-hidden="true"></div>');
     me = Number(el.dataset.me) || 0; ws = []; running = false; gen++; pen = board = null; penW = -1; PW = 0;
     round = podium = podiumEl = table = ball = null;
