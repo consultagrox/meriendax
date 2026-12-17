@@ -313,10 +313,12 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     const f = Math.min(1, (x - B.x0) / B.sw, (B.x1 - x) / B.sw);
     return B.h * Math.ceil(f * STEPS) / STEPS;
   }
+  // Adelante los de abajo y, en cada piso, los más flacos: los de arriba nunca tapan a los de abajo.
+  const zOf = w => (w.lvl ? 10 : 20) - w.s;
   function setLvl(w, l) {
     if ((w.lvl || 0) === l) return;
     w.lvl = l;
-    if (l && bridge) bridge.after(w.el); else stage.appendChild(w.el); // los de arriba quedan detrás de los de abajo
+    w.el.style.zIndex = String(zOf(w));
   }
   function placeBridge() {
     const room = SW - PW, hide = reduce || room < 300;
@@ -528,7 +530,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     w.r = { div: q('muneco-body'), body: q('bodyG'), lL: q('lgL'), lR: q('lgR'), belly: q('bellyG'), head: q('head'), hairBack: q('hairBack'), aB: q('armB'), aF: q('armF'), food: q('food'), pups: w.inf.querySelectorAll('.pup'), lids: q('lids'), customEyes:q('custom-eyes'), mN: q('mN'), mC: q('mC') };
     w.inf.querySelectorAll('.orbit').forEach(o => { const k = +o.dataset.k; Object.assign(o.style, { transformOrigin: `${X}px ${w.g.cy}px`, animationDuration: `${3.5 + k * 1.7}s`, animationDelay: `-${k}s` }); });
     w.v = Math.max(.2, 1.1 - w.s * .11);
-    w.el.style.zIndex = String(20 - w.s);
+    w.el.style.zIndex = String(zOf(w));
     dress(w);
     size(w);
   }
