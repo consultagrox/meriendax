@@ -28,6 +28,10 @@ type MunecoPerson struct {
 	Username string `db:"appearance_seed" json:"-"`
 	// Debt: debe algo de una recepción cerrada; su muñeco va al corral de la vergüenza.
 	Debt bool `json:"debt" db:"debt"`
+	// DebtDays: días desde que cerró la recepción más vieja que todavía debe.
+	DebtDays int64 `json:"debt_days,omitempty" db:"-"`
+	// Rank: puesto en el ranking del mes (1 a 3), 0 si no está en el podio.
+	Rank int `json:"rank,omitempty" db:"-"`
 	MunecoAppearance
 	Accessories []EquippedAccessory `json:"accessories" db:"-"`
 }
@@ -36,6 +40,17 @@ type munecosData struct {
 	Me         int64          `json:"me"`
 	People     []MunecoPerson `json:"people"`
 	Thresholds []int64        `json:"thresholds"`
+	// Round: la recepción abierta, si hay una.
+	Round *munecosRound `json:"round,omitempty"`
+	// Podium: los tres primeros del mes anterior, solo los primeros días del mes.
+	Podium      []int64 `json:"podium,omitempty"`
+	PodiumMonth string  `json:"podium_month,omitempty"`
+}
+
+// munecosRound es la recepción abierta: quién la organiza y quiénes ya pidieron.
+type munecosRound struct {
+	Collector int64   `json:"collector"`
+	Ordered   []int64 `json:"ordered"`
 }
 
 // Conteo mensual compartido por los personajes y el ranking del inicio.
@@ -99,5 +114,80 @@ func (s *Server) munecos(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return writeJSON(w, munecosData{Me: CurrentUser(r).ID, People: people, Thresholds: thresholds})
+	data := munecosData{Me: CurrentUser(r).ID, People: people, Thresholds: thresholds}
+	now := time.Now()
+	if err := s.munecosExtras(r, now, &data); err != nil {
+		return err
+	}
+	return writeJSON(w, data)
+}
+
+// podiumDays es cuántos días del mes nuevo se festeja el podio del mes anterior.
+const podiumDays = 3
+
+// munecosExtras suma lo que los muñecos muestran además de su aspecto: el ranking, la deuda
+// más vieja, la recepción abierta y el podio del mes que terminó.
+func (s *Server) munecosExtras(r *http.Request, now time.Time, data *munecosData) error {
+	byID := map[int64]*MunecoPerson{}
+	for i := range data.People {
+		byID[data.People[i].ID] = &data.People[i]
+	}
+	leaders, err := s.monthLeaders(r, now)
+	if err != nil {
+		return err
+	}
+	for i, l := range leaders {
+		if p := byID[l.ID]; p != nil {
+			p.Rank = i + 1
+		}
+	}
+	var ages []struct {
+		UserID int64 `db:"user_id"`
+		Days   int64 `db:"days"`
+	}
+	if err := s.DB.SelectContext(r.Context(), &ages, `SELECT o.user_id,
+		CAST(MAX(0,julianday(datetime('now','-3 hours'))-julianday(MIN(COALESCE(r.ended_at,r.created_at)))) AS INTEGER) days
+		FROM orders o JOIN rounds r ON r.id=o.round_id
+		WHERE o.user_id IS NOT NULL AND o.status='active' AND r.status='closed'
+		AND (SELECT COALESCE(SUM(i.quantity*i.unit_price),0) FROM order_items i WHERE i.order_id=o.id)>o.paid_amount
+		GROUP BY o.user_id`); err != nil {
+		return err
+	}
+	for _, a := range ages {
+		if p := byID[a.UserID]; p != nil {
+			p.DebtDays = a.Days
+		}
+	}
+	var open []struct {
+		Collector int64  `db:"collector_id"`
+		UserID    *int64 `db:"user_id"`
+	}
+	if err := s.DB.SelectContext(r.Context(), &open, `SELECT r.collector_id,o.user_id FROM rounds r
+		LEFT JOIN orders o ON o.round_id=r.id AND o.status='active' AND o.user_id IS NOT NULL
+		WHERE r.status='open'`); err != nil {
+		return err
+	}
+	if len(open) > 0 {
+		data.Round = &munecosRound{Collector: open[0].Collector, Ordered: []int64{}}
+		for _, o := range open {
+			if o.UserID != nil {
+				data.Round.Ordered = append(data.Round.Ordered, *o.UserID)
+			}
+		}
+	}
+	local := now.In(Asuncion)
+	if local.Day() <= podiumDays {
+		last := local.AddDate(0, 0, -local.Day())
+		podium, err := s.monthLeaders(r, last)
+		if err != nil {
+			return err
+		}
+		for _, l := range podium {
+			data.Podium = append(data.Podium, l.ID)
+		}
+		if len(data.Podium) > 0 {
+			data.PodiumMonth = last.Format("2006-01")
+		}
+	}
+	return nil
 }

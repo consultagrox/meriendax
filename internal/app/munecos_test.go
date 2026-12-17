@@ -89,4 +89,33 @@ func TestMunecosDebt(t *testing.T) {
 			t.Errorf("%s: deuda %v, se esperaba %v", name, debt[name], d)
 		}
 	}
+	// Ranking del mes (empatados en unidades, por nombre), recepción abierta y deuda vieja.
+	a.S.DB.MustExec("UPDATE rounds SET created_at=datetime('now','-3 hours'),ended_at=datetime('now','-3 hours')")
+	got = munecosData{}
+	if err := json.Unmarshal([]byte(carla.get(munecosPath).Body), &got); err != nil {
+		t.Fatal(err)
+	}
+	rank := map[string]int{}
+	for _, p := range got.People {
+		rank[p.Name] = p.Rank
+		if p.Name == "Ana" && p.DebtDays != 0 {
+			t.Errorf("Ana: %d días de deuda, se esperaba 0", p.DebtDays)
+		}
+	}
+	if rank["Ana"] != 1 || rank["Beto"] != 2 || rank["Diego"] != 3 || rank["Carla"] != 0 {
+		t.Errorf("ranking inesperado: %v", rank)
+	}
+	if got.Round == nil || got.Round.Collector != collector || len(got.Round.Ordered) != 1 || got.Round.Ordered[0] != diego {
+		t.Errorf("recepción abierta inesperada: %+v", got.Round)
+	}
+	a.S.DB.MustExec("UPDATE rounds SET ended_at=datetime('now','-3 hours','-9 days') WHERE id=?", closed)
+	got = munecosData{}
+	if err := json.Unmarshal([]byte(carla.get(munecosPath).Body), &got); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range got.People {
+		if p.Name == "Ana" && p.DebtDays != 9 {
+			t.Errorf("Ana: %d días de deuda, se esperaban 9", p.DebtDays)
+		}
+	}
 }

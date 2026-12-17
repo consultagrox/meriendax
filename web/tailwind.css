@@ -1137,3 +1137,19 @@
 .home-leader-total small { display: block; margin-top: .25rem; font-size: .6875rem; color: var(--color-ink-muted); }
 .home-leaders > p { margin-bottom: 0; font-size: .875rem; }
 @media (max-width: 1099px) { .home-layout { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+
+/* El pasto se toca: doble clic tira una pelota, un toque largo hace sonar el silbato. */
+.munecos-ground { pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
+.munecos-ground::before, .munecos-ground::after { pointer-events: none; }
+html:not(.munecos-on) .munecos-ground { pointer-events: none; }
+/* Mesita de la recepción abierta, podio del mes, pelota y arcos. */
+.munecos-table { position: absolute; z-index: 1; bottom: calc(1.375rem + env(safe-area-inset-bottom) + 2px * var(--mk, 1)); width: calc(76px * var(--mk, 1)); height: calc(34px * var(--mk, 1)); transform: translateX(-50%); pointer-events: none; }
+.munecos-table svg { display: block; overflow: visible; }
+.munecos-podium { position: absolute; z-index: 1; display: flex; align-items: flex-end; pointer-events: none; transform-origin: 50% 100%; }
+.munecos-podium span { flex: 1; display: flex; justify-content: center; padding-top: .15em; border-radius: 3px 3px 0 0; background: linear-gradient(#fbe7a1, #e9c45a); box-shadow: inset 0 -3px 0 rgb(0 0 0 / .12); color: #8a6414; font-family: var(--font-numbers); font-weight: 800; line-height: 1; }
+.munecos-podium span:first-child { background: linear-gradient(#eef1f5, #c3cad4); color: #5d6675; }
+.munecos-podium span:last-child { background: linear-gradient(#f1d2b4, #cf9763); color: #7a4a22; }
+.munecos-ball { position: absolute; left: 0; top: 0; z-index: 21; pointer-events: none; }
+.munecos-ball svg { display: block; }
+.munecos-goal { position: absolute; z-index: 2; pointer-events: none; border: 0 solid #fdfdfd; border-top-width: 3px; border-left-width: 3px; border-radius: 2px 2px 0 0; background: repeating-linear-gradient(0deg, rgb(70 70 70 / .22) 0 1px, transparent 1px 5px), repeating-linear-gradient(90deg, rgb(70 70 70 / .22) 0 1px, transparent 1px 5px); filter: drop-shadow(0 1px 0 rgb(0 0 0 / .35)); }
+.munecos-goal.is-left { border-left-width: 0; border-right-width: 3px; }
