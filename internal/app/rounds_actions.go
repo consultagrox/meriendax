@@ -28,7 +28,7 @@ func roundForAction(ctx context.Context, tx *sqlx.Tx, id int64) (*Round, error) 
 // actorInTx relee la cuenta dentro de la transacción para validar su rol vigente.
 func actorInTx(r *http.Request, tx *sqlx.Tx) (*User, error) {
 	u := *CurrentUser(r)
-	err := tx.GetContext(r.Context(), &u.IsAdmin, "SELECT is_admin FROM users WHERE id=? AND approval_status='approved'", u.ID)
+	err := tx.QueryRowContext(r.Context(), "SELECT is_admin,can_organize FROM users WHERE id=? AND approval_status='approved'", u.ID).Scan(&u.IsAdmin, &u.CanOrganize)
 	if db.IsNoRows(err) {
 		return nil, FailTo("/ingresar", "Iniciá sesión para continuar.")
 	}
@@ -49,6 +49,9 @@ func (s *Server) startRound(w http.ResponseWriter, r *http.Request) error {
 		u, err := actorInTx(r, tx)
 		if err != nil {
 			return err
+		}
+		if !u.Organizes() {
+			return Fail(organizeForbidden)
 		}
 		var open int64
 		err = tx.GetContext(ctx, &open, "SELECT id FROM rounds WHERE status='open'")

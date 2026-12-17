@@ -52,7 +52,7 @@ func (s *Server) withUser(next http.Handler) http.Handler {
 			return
 		}
 		var u User
-		err := s.DB.GetContext(r.Context(), &u, "SELECT id,name,nickname,payment_alias,is_admin,COALESCE(auth_token,'') auth_token,must_change_password FROM users WHERE id=? AND approval_status='approved'", sess.UID)
+		err := s.DB.GetContext(r.Context(), &u, "SELECT id,name,nickname,payment_alias,is_admin,can_organize,COALESCE(auth_token,'') auth_token,must_change_password FROM users WHERE id=? AND approval_status='approved'", sess.UID)
 		if err != nil || !equalTokens(u.AuthToken, sess.AuthToken) {
 			sess.UID, sess.AuthToken = 0, ""
 			sess.Changed()

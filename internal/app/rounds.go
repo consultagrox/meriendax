@@ -9,13 +9,13 @@ import (
 )
 
 // routesRounds: recepciones, pedidos y pagos.
-// organizeForbidden: solo los administradores abren recepciones.
-const organizeForbidden = "Solo los administradores organizan la recepción de pedidos."
+// organizeForbidden: abren recepciones los administradores y quienes tienen el permiso.
+const organizeForbidden = "No tenés permiso para organizar la recepción de pedidos."
 
 func (s *Server) routesRounds(mux *http.ServeMux) {
 	mux.HandleFunc("GET /historial", s.RequireUser(s.historyPage))
-	mux.HandleFunc("GET /recepciones/nueva", s.RequireAdmin(organizeForbidden, s.organizePage))
-	mux.HandleFunc("POST /recepciones", s.RequireAdmin(organizeForbidden, s.startRound))
+	mux.HandleFunc("GET /recepciones/nueva", s.RequireOrganizer(s.organizePage))
+	mux.HandleFunc("POST /recepciones", s.RequireOrganizer(s.startRound))
 	mux.HandleFunc("GET /recepciones/{id}", s.RequireUser(s.orderPage))
 	mux.HandleFunc("POST /recepciones/{id}/cerrar", s.RequireUser(s.finishRound("close")))
 	mux.HandleFunc("POST /recepciones/{id}/cancelar", s.RequireUser(s.finishRound("cancel")))

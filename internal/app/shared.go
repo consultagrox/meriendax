@@ -63,6 +63,19 @@ func (s *Server) RequireAdmin(msg string, fn HandlerFunc) http.HandlerFunc {
 	})
 }
 
+// RequireOrganizer exige una cuenta que pueda abrir recepciones.
+func (s *Server) RequireOrganizer(fn HandlerFunc) http.HandlerFunc {
+	return s.RequireUser(func(w http.ResponseWriter, r *http.Request) error {
+		if !CurrentUser(r).Organizes() {
+			if r.Method == http.MethodGet {
+				return forbidden(organizeForbidden)
+			}
+			return Fail(organizeForbidden)
+		}
+		return fn(w, r)
+	})
+}
+
 // ---------- Contexto de una recepción ----------
 
 // RoundStatusLabels traduce el estado de una recepción.

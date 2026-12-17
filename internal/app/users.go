@@ -16,6 +16,7 @@ func (s *Server) routesUsers(mux *http.ServeMux) {
 	mux.HandleFunc("GET /usuarios", s.RequireAdmin(usersForbidden, s.usersPage))
 	mux.HandleFunc("POST /usuarios", s.RequireAdmin(usersForbidden, s.addPerson))
 	mux.HandleFunc("POST /usuarios/{id}/rol", s.RequireAdmin(usersForbidden, s.userAction("role")))
+	mux.HandleFunc("POST /usuarios/{id}/organiza", s.RequireAdmin(usersForbidden, s.userAction("organize")))
 	mux.HandleFunc("POST /usuarios/{id}/contrasena", s.RequireAdmin(usersForbidden, s.userAction("password")))
 	mux.HandleFunc("POST /usuarios/{id}/restablecer", s.RequireAdmin(usersForbidden, s.userAction("reset")))
 	mux.HandleFunc("POST /usuarios/{id}/perfil", s.RequireAdmin(usersForbidden, s.adminProfile))
@@ -30,6 +31,7 @@ type memberRow struct {
 	ID           int64  `db:"id"`
 	Name         string `db:"name"`
 	IsAdmin      bool   `db:"is_admin"`
+	CanOrganize  bool   `db:"can_organize"`
 	CreatedAt    string `db:"created_at"`
 	OrderCount   int64  `db:"order_count"`
 	MustChange   bool   `db:"must_change_password"`
@@ -45,7 +47,7 @@ func (s *Server) usersPage(w http.ResponseWriter, r *http.Request) error {
 		Admins  []memberRow
 		People  []memberRow
 	}{Search: NewSearch(r, "Buscar por nombre")}
-	q := `SELECT u.id,u.name,u.nickname,u.payment_alias,u.is_admin,u.created_at,u.must_change_password,COALESCE((SELECT height FROM character_heights WHERE user_id=u.id),100) character_height,
+	q := `SELECT u.id,u.name,u.nickname,u.payment_alias,u.is_admin,u.can_organize,u.created_at,u.must_change_password,COALESCE((SELECT height FROM character_heights WHERE user_id=u.id),100) character_height,
 		(SELECT COUNT(*) FROM orders o WHERE o.user_id=u.id) order_count FROM users u`
 	var args []any
 	if data.Search.Q != "" {
@@ -133,6 +135,13 @@ func (s *Server) userAction(action string) HandlerFunc {
 					}
 				}
 				_, err = tx.ExecContext(r.Context(), "UPDATE users SET is_admin=? WHERE id=?", admin, targetID)
+				return err
+			case "organize":
+				on, err := FormInt(r, "can_organize", 0, 1)
+				if err != nil {
+					return err
+				}
+				_, err = tx.ExecContext(r.Context(), "UPDATE users SET can_organize=? WHERE id=?", on, targetID)
 				return err
 			case "password":
 				password := r.PostForm.Get("new_password")

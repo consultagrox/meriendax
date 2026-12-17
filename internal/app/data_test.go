@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"database/sql"
+	"fmt"
 	"mime/multipart"
 	"net/http"
 	"net/url"
@@ -72,6 +73,11 @@ func withCopy(t *testing.T, data []byte, stmts ...string) []byte {
 		t.Fatal(err)
 	}
 	for _, s := range stmts {
+		// Una copia de antes de la versión 20 no tiene el permiso de organizar recepciones.
+		var v int
+		if _, err := fmt.Sscanf(s, "PRAGMA user_version=%d", &v); err == nil && v < 20 {
+			d.MustExec("ALTER TABLE users DROP COLUMN can_organize")
+		}
 		d.MustExec(s)
 	}
 	d.Close()

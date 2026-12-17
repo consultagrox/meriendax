@@ -9,10 +9,15 @@ type User struct {
 	ID           int64  `db:"id"`
 	Name         string `db:"name"`
 	IsAdmin      bool   `db:"is_admin"`
-	AuthToken    string `db:"auth_token"`
+	// CanOrganize: sin ser administradora, puede abrir recepciones (y cobrar las suyas).
+	CanOrganize bool   `db:"can_organize"`
+	AuthToken   string `db:"auth_token"`
 	// MustChange: la cuenta ingresó con la contraseña inicial y tiene que cambiarla.
 	MustChange bool `db:"must_change_password"`
 }
+
+// Organizes indica si la cuenta puede abrir recepciones.
+func (u *User) Organizes() bool { return u != nil && (u.IsAdmin || u.CanOrganize) }
 
 // CurrentUser devuelve la cuenta de la solicitud o nil.
 func CurrentUser(r *http.Request) *User {
