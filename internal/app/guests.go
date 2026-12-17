@@ -176,7 +176,7 @@ func (s *Server) guestReviewPage(w http.ResponseWriter, r *http.Request) error {
 			return "", nil
 		}
 		var name string
-		err := s.DB.GetContext(ctx, &name, "SELECT COALESCE(NULLIF(nickname,''),'Sin apodo') FROM users WHERE id=?", *id)
+		err := s.DB.GetContext(ctx, &name, "SELECT COALESCE(NULLIF(nickname,''),name) FROM users WHERE id=?", *id)
 		if db.IsNoRows(err) {
 			return "", nil
 		}
@@ -197,7 +197,7 @@ func (s *Server) guestReviewPage(w http.ResponseWriter, r *http.Request) error {
 		// Sin sugerencia por dispositivo: si el nombre escrito coincide con una sola persona, se propone esa.
 		var matches []guestPerson
 		if order.GuestName != "" {
-			if err := s.DB.SelectContext(ctx, &matches, "SELECT id,COALESCE(NULLIF(nickname,''),'Sin apodo') name FROM users WHERE approval_status='approved' AND (search_contains(COALESCE(NULLIF(nickname,''),'Sin apodo'),?)=1 OR search_contains(?,COALESCE(NULLIF(nickname,''),'Sin apodo'))=1) LIMIT 2", order.GuestName, order.GuestName); err != nil {
+			if err := s.DB.SelectContext(ctx, &matches, "SELECT id,COALESCE(NULLIF(nickname,''),name) name FROM users WHERE approval_status='approved' AND (search_contains(COALESCE(NULLIF(nickname,''),name),?)=1 OR search_contains(?,COALESCE(NULLIF(nickname,''),name))=1) LIMIT 2", order.GuestName, order.GuestName); err != nil {
 				return err
 			}
 		}
@@ -211,16 +211,16 @@ func (s *Server) guestReviewPage(w http.ResponseWriter, r *http.Request) error {
 	for _, it := range d.Items {
 		d.Total += it.Quantity * it.UnitPrice
 	}
-	q := "SELECT id,name username,COALESCE(NULLIF(nickname,''),'Sin apodo') name FROM users WHERE approval_status='approved'"
+	q := "SELECT id,name username,COALESCE(NULLIF(nickname,''),name) name FROM users WHERE approval_status='approved'"
 	var args []any
 	if d.Search.Q != "" {
-		q += " AND (search_contains(COALESCE(NULLIF(nickname,''),'Sin apodo'),?)=1 OR search_contains(name,?)=1)"
+		q += " AND (search_contains(COALESCE(NULLIF(nickname,''),name),?)=1 OR search_contains(name,?)=1)"
 		args = append(args, d.Search.Q, d.Search.Q)
 	}
 	if d.Pager, err = s.Paginate(r, &d.People, q+" ORDER BY sort_key(name),id", args, 15, "p"); err != nil {
 		return err
 	}
-	err = s.DB.SelectContext(ctx, &d.History, `SELECT h.created_at,COALESCE(NULLIF(u.nickname,''),'Sin apodo') reviewer,COALESCE(NULLIF(n.nickname,''),CASE WHEN n.id IS NOT NULL THEN 'Sin apodo' ELSE '' END) assigned_name FROM guest_link_reviews h
+	err = s.DB.SelectContext(ctx, &d.History, `SELECT h.created_at,COALESCE(NULLIF(u.nickname,''),u.name) reviewer,COALESCE(NULLIF(n.nickname,''),CASE WHEN n.id IS NOT NULL THEN n.name ELSE '' END) assigned_name FROM guest_link_reviews h
 		JOIN users u ON u.id=h.reviewed_by LEFT JOIN users n ON n.id=h.new_user_id WHERE h.order_id=? ORDER BY h.id DESC LIMIT 10`, order.ID)
 	if err != nil {
 		return err

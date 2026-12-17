@@ -70,8 +70,8 @@ func TestHomeLeadersUseCharacterMonthlyQuantities(t *testing.T) {
 	// Nicknames and totals update when the home page is rendered again.
 	a.S.DB.MustExec("UPDATE users SET nickname='' WHERE id=?", ids[0])
 	leaders, err = a.S.monthLeaders(r, time.Now())
-	if err != nil || leaders[0].Name != "Sin apodo" {
-		t.Fatal("se reveló el usuario de una cuenta sin apodo", leaders, err)
+	if err != nil || leaders[0].Name != "LoginUno" {
+		t.Fatal("una cuenta sin apodo tiene que mostrarse con su usuario", leaders, err)
 	}
 	if body := a.newClient().get("/").Body; strings.Contains(body, "home-leaders") {
 		t.Fatal("ranking visible sin sesión")

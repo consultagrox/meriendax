@@ -66,7 +66,7 @@ func (s *Server) MonthItems(r *http.Request, now time.Time) ([]MunecoPerson, err
 func (s *Server) monthItems(r *http.Request, now time.Time, userID int64) ([]MunecoPerson, error) {
 	month := now.In(Asuncion).Format("2006-01")
 	var people []MunecoPerson
-	query := `SELECT u.id,COALESCE(NULLIF(u.nickname,''),'Sin apodo') name,u.name appearance_seed,
+	query := `SELECT u.id,COALESCE(NULLIF(u.nickname,''),u.name) name,u.name appearance_seed,
 		` + monthlyItemCountSQL + ` items,
 		EXISTS(SELECT 1 FROM orders o JOIN rounds r ON r.id=o.round_id WHERE o.user_id=u.id AND o.status='active' AND r.status='closed'
 			AND (SELECT COALESCE(SUM(i.quantity*i.unit_price),0) FROM order_items i WHERE i.order_id=o.id)>o.paid_amount) debt,
@@ -79,7 +79,7 @@ func (s *Server) monthItems(r *http.Request, now time.Time, userID int64) ([]Mun
 		query += " AND u.id=?"
 		args = append(args, userID)
 	}
-	err := s.DB.SelectContext(r.Context(), &people, query+" ORDER BY sort_key(COALESCE(NULLIF(u.nickname,''),'Sin apodo')),u.id", args...)
+	err := s.DB.SelectContext(r.Context(), &people, query+" ORDER BY sort_key(COALESCE(NULLIF(u.nickname,''),u.name)),u.id", args...)
 	for i := range people {
 		if people[i].ClothingColor == "" {
 			skinColor, skinID := people[i].SkinColor, people[i].SkinItemID

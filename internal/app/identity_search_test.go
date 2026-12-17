@@ -57,8 +57,10 @@ func TestSearchNicknameAndPrivateUsername(t *testing.T) {
 	mustContain(t, observer.get(base+"?q=visitante").Body, "Visitante especial")
 	a.S.DB.MustExec("UPDATE users SET nickname='' WHERE id=?", person)
 	page := observer.get(base + "?q=loginreservado901")
-	mustContain(t, page.Body, "Sin apodo")
-	if strings.Contains(page.Body, "LoginReservado901") || strings.Contains(observer.get(munecosPath).Body, "LoginReservado901") {
-		t.Fatal("una cuenta sin apodo reveló el nombre de acceso")
+	// Sin apodo, se la muestra con su usuario.
+	mustContain(t, page.Body, "LoginReservado901")
+	mustContain(t, observer.get(munecosPath).Body, "LoginReservado901")
+	if strings.Contains(page.Body, "Sin apodo") {
+		t.Fatal("una cuenta sin apodo tiene que mostrarse con su usuario")
 	}
 }
