@@ -320,7 +320,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if ((w.lvl || 0) === l) return;
     w.lvl = l;
     if (!l) w.doom = 0;
-    // Los gordos (de la mitad de los tamaños para arriba) casi siempre rompen el puente.
+    // Los gordos (desde el nivel 5 de tamaño) casi siempre rompen el puente.
     else if (w.s >= HEAVY && Math.random() < .85) w.doom = 1;
     w.el.style.zIndex = String(zOf(w));
   }
@@ -383,7 +383,7 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     notBall: ['¡Que no soy la pelota!', '¡¿Me pateaste?!', 'Soy una persona, no un balón', 'Al menos fue gol, ¿no?'],
     upright: ['¡Gracias, equipo!', 'Ni una palabra de esto', 'El puente estaba flojo, eh', 'Ya fue, sigo con hambre']
   });
-  const HEAVY = 5;
+  const HEAVY = 4; // desde el nivel 5 de tamaño (los niveles empiezan en 1)
   // Cuánto hay que levantarlo para que, dado vuelta, apoye en el pasto.
   // Girado 165°, lo más bajo es la cabeza: apoya en el pasto y se hunde un poco entre las matitas.
   const flipLift = w => Math.max(0, w.g.cy + (w.g.cy - w.g.hy + w.g.hr) * .97 - FL - 4) * K;
