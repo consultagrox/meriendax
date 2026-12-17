@@ -1829,6 +1829,22 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     else document.documentElement.classList.remove('munecos-on');
   }
 
+  // Quien deja la franja suelta a los que estaban con él: ayudantes, compañeros de visita, presas y blancos.
+  function forget(w) {
+    w.el.remove();
+    if (closeup && closeup.w === w) closeCloseup();
+    if (ball && (ball.keeper === w || ball.kept === w || ball.last === w)) { if (ball.last === w) ball.last = null; if (ball.keeper === w || ball.kept === w) endBall(false); }
+    for (const o of ws) {
+      if (o.patient === w) { o.patient = null; if (o.state === 'help' || (o.state === 'goto' && o.then === 'help')) setState(o, 'walk'); }
+      if (o.helpers) o.helpers = o.helpers.filter(h => h !== w);
+      if (o.crew) o.crew = o.crew.filter(h => h !== w);
+      if (o.fool === w) o.fool = null;
+      if (o.five === w) o.five = null;
+      if (o.target === w) o.target = null;
+      if (o.pal === w) { o.pal = null; if (['visit', 'visited', 'bribe', 'toFence'].includes(o.state)) setState(o, 'walk'); }
+      if (o.prey === w) { o.prey = null; if (['chase', 'haul'].includes(o.state)) { o.y = 0; setState(o, 'walk'); } }
+    }
+  }
   function sync(data) {
     me = data.me;
     mine = (data.people || []).find(p => p.id === me) || null;
@@ -1847,7 +1863,9 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
       if (mine) people.push(mine);
     }
     const W = stage.clientWidth, ids = new Set(people.map(p => p.id));
-    ws = ws.filter(w => { if (ids.has(w.id)) return true; w.el.remove(); return false; });
+    const gone = ws.filter(w => !ids.has(w.id));
+    ws = ws.filter(w => ids.has(w.id));
+    gone.forEach(forget);
     for (const p of [...people].sort((a, b) => a.id - b.id)) {
       let w = ws.find(o => o.id === p.id);
       if (!w) {
@@ -1909,17 +1927,22 @@ ${cheeks}${mouthBack}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy=
     if (!root || !root.isConnected) return;
     lastFetch = Date.now();
     grabMoment();
+    let data;
     try {
       const res = await fetch(root.dataset.src, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
       if (!res.ok || !(res.headers.get('Content-Type') || '').includes('application/json')) return;
-      sync(await res.json());
+      data = await res.json();
+    } catch { return; /* sin conexión: quedan como están */ }
+    // Un error al aplicar los datos sí queda registrado: antes se perdía junto con los de la conexión.
+    try {
+      sync(data);
       document.querySelectorAll('[data-height-form]').forEach(paintHeight);
       paintHead();
       paintEmpty();
       playMoment();
       if (!running && visible) start();
       playPodium();
-    } catch { /* sin conexión: quedan como están */ }
+    } catch (err) { console.error('Muñecos:', err); }
   }
   function soon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, 400); }
 
