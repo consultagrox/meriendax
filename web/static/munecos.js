@@ -16,7 +16,7 @@
   const COLORS = ['#E8735A', '#4F8FD9', '#5BB58A', '#9B7BE0', '#F0A030', '#D4537E', '#2BB3C0', '#8D6E63', '#A8B83A', '#6C7A9C'];
   const KEY_Z = 'munecos-zoom';
   const KEY = 'munecos-mostrar'; // solo se guarda cuando la persona toca el botón
-  const MAX_PEOPLE = 14;
+  const MAX_PEOPLE = 20;
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const backOut = u => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
   const hash = s => { let h = 2166136261; for (const ch of s.toLowerCase()) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
